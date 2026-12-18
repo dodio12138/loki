@@ -21,3 +21,7 @@ uv venv .venv && uv pip install --python .venv/bin/python -e ".[api,dev]"
 - 文本试验场「雾港」：[docs/01-testbed.md](docs/01-testbed.md)
 - 谋杀范本（密室等 5 个范本的剧情编排与多结局）：[docs/02-murder-templates.md](docs/02-murder-templates.md)
 - 知识库（⭐ SimGrammar 等）：[docs/kb/](docs/kb/README.md)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
