@@ -1,0 +1,78 @@
+{
+  "id": "fog_harbor",
+  "title": "雾港",
+  "tone": "阴郁、潮湿，带一点黑色幽默。人物说话简短，各怀心事。",
+  "canon": [
+    "死者不会复活，也不会再说话或行动。",
+    "潮汐女神从不直接显灵；所有'神迹'都应有凡人或自然的解释（哪怕玩家看不出来）。",
+    "盗贼公会的规矩：欠债必还，恩情必报。",
+    "灯塔二十年前熄灭，此后港口沉过三艘船。真相不能凭空改写，只能逐步揭露。",
+    "Loki 只能借天气、物品、流言和凡人之口发声；不能直接改变玩家的生命和金钱。"
+  ],
+  "motifs": ["恩将仇报", "以德报怨", "宿命回响", "沉默的证人", "海上来的陌生人", "被收买的朋友"],
+  "lore": [
+    {"keys": ["temple", "orsa", "潮汐"], "text": "雾港人信奉潮汐女神。神殿的钟在涨潮时敲响；祭司奥尔莎相信女神在用风暴惩罚这座城。"},
+    {"keys": ["lighthouse", "greybeard", "灯塔"], "text": "旧灯塔二十年前的一个风暴夜熄灭，之后三艘船在礁石上沉没。镇上没人愿意提起那晚。"},
+    {"keys": ["thieves_guild", "vex", "rook", "slums"], "text": "盗贼公会盘踞鼠巷，头目维克丝以耐心著称。公会成员互称'老鼠'，背叛者会被扔进港口。"},
+    {"keys": ["town_watch", "helga", "harbor"], "text": "港务长海尔格兼管守卫，与维克丝明争暗斗多年，但始终抓不到她的把柄。"},
+    {"keys": ["mira", "tavern"], "text": "锚与灯酒馆是全城消息最灵通的地方。米拉什么都听得到，也什么都敢说——除了她自己的事。"},
+    {"keys": ["pip"], "text": "皮普是鼠巷长大的孤儿，替公会跑腿换口饭吃，崇拜鲁克。"}
+  ],
+  "sifter_patterns": [
+    {
+      "name": "mercy_thrice",
+      "description": "玩家一次又一次放过同一个敌人",
+      "steps": [
+        {"types": ["spare"], "match": {"actor": "player", "target": "?enemy"}},
+        {"types": ["spare"], "match": {"actor": "player", "target": "?enemy"}},
+        {"types": ["spare"], "match": {"actor": "player", "target": "?enemy"}}
+      ],
+      "window": 480, "notify_at": 2
+    },
+    {
+      "name": "bitten_hand",
+      "description": "受过玩家恩惠的人反过来伤害了玩家（恩将仇报）",
+      "steps": [
+        {"types": ["help", "give", "spare"], "match": {"actor": "player", "target": "?n"}},
+        {"types": ["attacked", "ambush", "wounded", "player_down"], "match": {"actor": "?n", "target": "player"}}
+      ],
+      "window": 240, "notify_at": 2
+    },
+    {
+      "name": "habitual_thief",
+      "description": "玩家正在变成一个惯偷",
+      "steps": [
+        {"types": ["steal", "caught_stealing"], "match": {"actor": "player"}},
+        {"types": ["steal", "caught_stealing"], "match": {"actor": "player"}},
+        {"types": ["steal", "caught_stealing"], "match": {"actor": "player"}}
+      ],
+      "window": 240, "notify_at": 2
+    },
+    {
+      "name": "haunted_return",
+      "description": "玩家回到了自己杀过人的地方",
+      "steps": [
+        {"types": ["kill"], "match": {"actor": "player", "target": "?victim", "location": "?place"}},
+        {"types": ["move"], "match": {"actor": "player", "location": "?place"}, "min_gap": 36}
+      ],
+      "window": 480, "notify_at": 2
+    },
+    {
+      "name": "greybeard_trust",
+      "description": "沉默的老乞丐渐渐对玩家敞开心扉",
+      "steps": [
+        {"types": ["talk", "give", "help"], "match": {"actor": "player", "target": "greybeard"}},
+        {"types": ["talk", "give", "help"], "match": {"actor": "player", "target": "greybeard"}, "min_gap": 12},
+        {"types": ["talk", "give", "help"], "match": {"actor": "player", "target": "greybeard"}, "min_gap": 12}
+      ],
+      "window": 480, "notify_at": 2
+    }
+  ],
+  "rules": [
+    {"name": "storm_dawn", "when": [["trigger", "==", "dawn"], ["clock.storm_season", ">=", 6], ["weather", "!=", "storm"]],
+     "do": [{"verb": "set_weather", "args": {"kind": "storm"}}], "note": "风暴季的黎明，风暴准时到来"},
+    {"name": "dawn_review", "when": [["trigger", "==", "dawn"], ["day", "mod", [2, 0]]],
+     "escalate": "T1", "note": "每两天黎明做一次例行审视"},
+    {"name": "dawn_quiet", "when": [["trigger", "==", "dawn"]], "do": [], "note": "平静的黎明，无需插手"}
+  ]
+}
