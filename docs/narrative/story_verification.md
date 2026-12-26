@@ -78,7 +78,24 @@
 | 鹰溪桥上 | 22 | 无误 | en.wikisource |
 | 竹林中 | 22 | 无误 | [ja.wikisource](https://ja.wikisource.org/wiki/藪の中) |
 | 祝福 | 22 | 事件无误；删掉 1 条导演安排，它替四婶作了决定 | [zh.wikisource](https://zh.wikisource.org/wiki/祝福) |
+| 范进中举 | 22 | 无误 | zh.wikisource 儒林外史第 3 回 |
+| 猴爪 | 22 | 无误 | en.wikisource |
+| 白苍鹭 | 22 | 无误 | en.wikisource |
+| 生火 | 22 | 无误 | en.wikisource，1908 年版 |
+| 促织 | 22 | 无误 | zh.wikisource 聊斋志异第 4 卷 |
+| 枕中记 | 22 | 无误 | zh.wikisource |
+| 一个人需要多少土地 | 22 | 无误 | en.wikisource，Maude 英译 |
+| 外套 | 22 | 无误；两个官员是否同一人存疑 | en.wikisource，Field 英译。这个译本给两人用了同一头衔，俄文原文没核到 |
+| 海的女儿 | 22 | 无误 | Hersholt 英译 |
+| 带小狗的女人 | 22 | 无误 | Garnett 英译 |
+| 杜十娘 | 22 | 无误 | zh.wikisource 警世通言第 32 卷 |
+| 皇帝的新装 | 20 | 无误 | Hersholt 英译 |
+| 窦娥冤 | 22 | 无误 | zh.wikisource |
+| 赵氏孤儿 | 22 | 无误 | zh.wikisource |
+| 鸿门宴 | 22 | 无误 | zh.wikisource 史记卷 7 |
+| 打赌 | 22 | 无误 | Garnett 英译 |
+| 驿站长 | 22 | 事件无误；1 条悬念的类型标签不合规，改为 setup | ru.wikisource 俄文原文 |
+| 园会 | 22 | 事件无误；改掉一处夹杂的英文 | Gutenberg 1429 |
 
-4 篇 87 个事件没有发现事实错误。样本还少，不能就此认定错误率为零。前两篇的模型名写错，已按页面改成 GPT-6.3 Astra。导演安排里有个别条目偏弱：它把人物自己的提问写成了导演给的场合（鹰溪桥上 e5）。
+到目前 22 篇 481 个事件没有发现事实错误（第一批 23 篇有 5 篇出错）。这是模型对模型的核对，复述没提到的细节不算核过，所以不能说错误率为零。前两篇的模型名写错，已按页面改成 GPT-6.3 Astra。导演安排里有个别条目偏弱：它把人物自己的提问写成了导演给的场合（鹰溪桥上 e5）。
 
-2026-12-26 07:32，标完 4 篇后 ChatGPT 网页额度用完，范进中举和猴爪没有发出。

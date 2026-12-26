@@ -109,7 +109,7 @@
     "longrange"
    ],
    "split": "train",
-   "ref": "https://zh.wikisource.org/wiki/感天動地竇娥冤"
+   "ref": "https://zh.wikisource.org/zh-hant/竇娥冤"
   },
   {
    "id": "zhao_orphan",
@@ -259,7 +259,7 @@
     "bond"
    ],
    "split": "train",
-   "ref": "https://en.wikisource.org/wiki/Bible_(King_James)/Genesis"
+   "ref": "https://www.gutenberg.org/files/10/10-h/10-h.htm"
   },
   {
    "id": "savitri",
@@ -279,7 +279,7 @@
     "longrange"
    ],
    "split": "train",
-   "ref": "https://www.gutenberg.org/ebooks/3435"
+   "ref": "https://www.gutenberg.org/files/3435/3435-h/3435-h.htm"
   },
   {
    "id": "anansi_stories",
@@ -288,7 +288,7 @@
     "pursuit"
    ],
    "split": "train",
-   "ref": "https://www.gutenberg.org/ebooks/66923"
+   "ref": "https://www.gutenberg.org/cache/epub/66923/pg66923-images.html"
   },
   {
    "id": "garden_party",

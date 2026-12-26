@@ -1,0 +1,417 @@
+{
+ "schema": "loki-sft/1",
+ "system": "你是叙事导演的结构模型。按任务标签作答，只输出一个 JSON，引用只用输入里出现过的编号。",
+ "groups": {
+  "understand": [
+   "story.causes",
+   "story.belief",
+   "story.order",
+   "story.open",
+   "host.qa"
+  ],
+  "predict": [
+   "story.next",
+   "story.delta",
+   "host.transition",
+   "host.effect"
+  ],
+  "direct": [
+   "story.direct",
+   "host.legal",
+   "search.choose",
+   "search.propose"
+  ]
+ },
+ "recipes": {
+  "understand": {
+   "tasks": [
+    "story.causes",
+    "story.belief",
+    "story.order",
+    "story.open",
+    "host.qa"
+   ],
+   "train_rows": 4259
+  },
+  "predict": {
+   "tasks": [
+    "story.next",
+    "story.delta",
+    "host.transition",
+    "host.effect"
+   ],
+   "train_rows": 6001
+  },
+  "core": {
+   "tasks": [
+    "story.causes",
+    "story.belief",
+    "story.order",
+    "story.open",
+    "host.qa",
+    "story.next",
+    "story.delta",
+    "host.transition",
+    "host.effect",
+    "story.direct",
+    "host.legal"
+   ],
+   "train_rows": 13055
+  },
+  "core_search": {
+   "tasks": [
+    "story.causes",
+    "story.belief",
+    "story.order",
+    "story.open",
+    "host.qa",
+    "story.next",
+    "story.delta",
+    "host.transition",
+    "host.effect",
+    "story.direct",
+    "host.legal",
+    "search.choose",
+    "search.propose"
+   ],
+   "train_rows": 16140
+  }
+ },
+ "files": {
+  "train": {
+   "rows": 16140,
+   "sha256": "4599ca85121703a0cec04d9977ddc505876021d8390265942b4b20ecace87e36"
+  },
+  "val": {
+   "rows": 1961,
+   "sha256": "f62f8e694fc6b46d27a3d19d8940f0541ac676dda228ac21f75eebffcbfc83f6"
+  },
+  "test": {
+   "rows": 2140,
+   "sha256": "e9bae9280a6d9ceabc62b4ce310d4b4052fa867b231a97bdf35ca80b5c520193"
+  }
+ },
+ "tasks": {
+  "host.effect": {
+   "train": 2722,
+   "val": 240,
+   "test": 360
+  },
+  "host.legal": {
+   "train": 2663,
+   "val": 240,
+   "test": 300
+  },
+  "host.qa": {
+   "train": 2850,
+   "val": 300,
+   "test": 300
+  },
+  "host.transition": {
+   "train": 2169,
+   "val": 286,
+   "test": 300
+  },
+  "search.choose": {
+   "train": 1831,
+   "val": 233,
+   "test": 360
+  },
+  "search.propose": {
+   "train": 1254,
+   "val": 201,
+   "test": 300
+  },
+  "story.belief": {
+   "train": 481,
+   "val": 87,
+   "test": 43
+  },
+  "story.causes": {
+   "train": 605,
+   "val": 106,
+   "test": 51
+  },
+  "story.delta": {
+   "train": 503,
+   "val": 88,
+   "test": 43
+  },
+  "story.direct": {
+   "train": 132,
+   "val": 21,
+   "test": 0
+  },
+  "story.next": {
+   "train": 607,
+   "val": 106,
+   "test": 51
+  },
+  "story.open": {
+   "train": 127,
+   "val": 21,
+   "test": 12
+  },
+  "story.order": {
+   "train": 196,
+   "val": 32,
+   "test": 20
+  }
+ },
+ "families": {
+  "host/test": [
+   "exile_vote",
+   "fog:lighthouse",
+   "loop_inn",
+   "orchard_truce",
+   "siege_bread",
+   "tide_cave"
+  ],
+  "host/train": [
+   "archive_room",
+   "bad_debt",
+   "bell_cat",
+   "chain_gift",
+   "crossed_gifts",
+   "false_alibi",
+   "hidden_profile",
+   "jury_room",
+   "melting_ice",
+   "no_culprit",
+   "proud_smith",
+   "rope_team",
+   "sealed_letter",
+   "split_guild",
+   "split_witness",
+   "two_beds",
+   "two_keys",
+   "water_council",
+   "winter_loan"
+  ],
+  "host/val": [
+   "captain_change",
+   "echo_chamber",
+   "ferry_wait",
+   "lantern_fair",
+   "long_haul"
+  ],
+  "story/test": [
+   "story.enemy_of_the_people",
+   "story.the_necklace",
+   "story.zadig_dog_and_horse"
+  ],
+  "story/train": [
+   "story.androcles_and_the_lion",
+   "story.belling_the_cat",
+   "story.bremen_town_musicians",
+   "story.chalk_circle",
+   "story.cuo_zhan_cui_ning",
+   "story.cuzhi",
+   "story.damon_and_pythias",
+   "story.dou_e_yuan",
+   "story.du_shiniang",
+   "story.fan_jin",
+   "story.fisherman_and_his_wife",
+   "story.garden_party",
+   "story.gift_of_the_magi",
+   "story.hongmen_banquet",
+   "story.how_much_land",
+   "story.in_a_grove",
+   "story.lady_with_the_dog",
+   "story.little_mermaid",
+   "story.lysistrata",
+   "story.monkeys_paw",
+   "story.murders_in_the_rue_morgue",
+   "story.oedipus_rex",
+   "story.owl_creek_bridge",
+   "story.pied_piper_of_hamelin",
+   "story.red_headed_league",
+   "story.rumpelstiltskin",
+   "story.speckled_band",
+   "story.sun_quan_decides_for_war",
+   "story.the_enormous_turnip",
+   "story.the_happy_prince",
+   "story.the_overcoat",
+   "story.to_build_a_fire",
+   "story.white_heron",
+   "story.zhao_orphan",
+   "story.zhenzhongji",
+   "story.zhufu"
+  ],
+  "story/val": [
+   "story.birthday_gifts_heist",
+   "story.blue_carbuncle",
+   "story.emperors_new_clothes",
+   "story.station_master",
+   "story.the_bet",
+   "story.zhongshan_wolf"
+  ]
+ },
+ "cap": {
+  "train": 150,
+  "val": 60,
+  "test": 60
+ },
+ "stories": 45,
+ "host_runs": 1392,
+ "dropped": {
+  "host.effect/封顶": 10842,
+  "host.legal/封顶": 4514,
+  "host.legal/重复": 1953,
+  "host.qa/封顶": 5016,
+  "host.qa/重复": 186,
+  "host.transition/封顶": 2065,
+  "host.transition/答案冲突": 17,
+  "host.transition/重复": 4571,
+  "search.choose/封顶": 1040,
+  "search.propose/封顶": 353,
+  "search.propose/答案冲突": 335,
+  "search.propose/重复": 781
+ },
+ "guessing": {
+  "host.effect": {
+   "always": 0.003,
+   "cue": 0.008
+  },
+  "host.legal": {
+   "always": 0.48,
+   "cue": 0.48
+  },
+  "host.qa": {
+   "always": 0.113,
+   "cue": 0.217
+  },
+  "host.transition": {
+   "always": 0.197,
+   "cue": 0.197
+  },
+  "search.choose": {
+   "always": 0.022,
+   "cue": 0.022
+  },
+  "search.propose": {
+   "always": 0.127,
+   "cue": 0.127
+  },
+  "story.belief": {
+   "always": 0.465,
+   "cue": 0.465
+  },
+  "story.causes": {
+   "always": 0.078,
+   "cue": 0.078
+  },
+  "story.delta": {
+   "always": 0.047,
+   "cue": 0.047
+  },
+  "story.next": {
+   "always": 0.0,
+   "cue": 0.0
+  },
+  "story.open": {
+   "always": 0.0,
+   "cue": 0.0
+  },
+  "story.order": {
+   "always": 0.05,
+   "cue": 0.05
+  }
+ },
+ "tokens": {
+  "host.effect": {
+   "p50": 393,
+   "p95": 488,
+   "max": 566,
+   "target_p50": 15,
+   "target_max": 42
+  },
+  "host.legal": {
+   "p50": 517,
+   "p95": 625,
+   "max": 685,
+   "target_p50": 10,
+   "target_max": 18
+  },
+  "host.qa": {
+   "p50": 247,
+   "p95": 480,
+   "max": 547,
+   "target_p50": 6,
+   "target_max": 10
+  },
+  "host.transition": {
+   "p50": 193,
+   "p95": 244,
+   "max": 337,
+   "target_p50": 16,
+   "target_max": 101
+  },
+  "search.choose": {
+   "p50": 356,
+   "p95": 477,
+   "max": 555,
+   "target_p50": 36,
+   "target_max": 42
+  },
+  "search.propose": {
+   "p50": 543,
+   "p95": 639,
+   "max": 684,
+   "target_p50": 35,
+   "target_max": 47
+  },
+  "story.belief": {
+   "p50": 369,
+   "p95": 747,
+   "max": 1024,
+   "target_p50": 5,
+   "target_max": 6
+  },
+  "story.causes": {
+   "p50": 428,
+   "p95": 788,
+   "max": 1051,
+   "target_p50": 26,
+   "target_max": 94
+  },
+  "story.delta": {
+   "p50": 507,
+   "p95": 855,
+   "max": 1137,
+   "target_p50": 41,
+   "target_max": 117
+  },
+  "story.direct": {
+   "p50": 587,
+   "p95": 935,
+   "max": 1099,
+   "target_p50": 73,
+   "target_max": 93
+  },
+  "story.next": {
+   "p50": 513,
+   "p95": 862,
+   "max": 1137,
+   "target_p50": 79,
+   "target_max": 134
+  },
+  "story.open": {
+   "p50": 533,
+   "p95": 1002,
+   "max": 1229,
+   "target_p50": 12,
+   "target_max": 40
+  },
+  "story.order": {
+   "p50": 703,
+   "p95": 943,
+   "max": 996,
+   "target_p50": 7,
+   "target_max": 7
+  }
+ },
+ "vocab": "Qwen3-1.7B-Q8_0.gguf",
+ "human_review": "pending",
+ "not_blind": "测试家族在开发中看过汇总，不能当盲测"
+}
