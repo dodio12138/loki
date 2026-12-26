@@ -1,0 +1,119 @@
+{
+ "ok": true,
+ "problems": [],
+ "rows": {
+  "observations": 4656,
+  "labels": 4656,
+  "rollouts": 150630,
+  "rejected": 1225,
+  "understanding": 8652,
+  "gold": 1440,
+  "sft": 3464,
+  "preferences": 35611
+ },
+ "samples_by_split": {
+  "train": 2838,
+  "val": 573,
+  "test": 1245
+ },
+ "samples_by_mechanism": {
+  "mystery": 1652,
+  "reciprocity": 1729,
+  "collective": 1275
+ },
+ "samples_by_family": {
+  "archive_room": 126,
+  "bad_debt": 168,
+  "bell_cat": 196,
+  "captain_change": 190,
+  "chain_gift": 203,
+  "crossed_gifts": 32,
+  "echo_chamber": 141,
+  "exile_vote": 181,
+  "false_alibi": 179,
+  "ferry_wait": 83,
+  "fog:lighthouse": 258,
+  "hidden_profile": 93,
+  "jury_room": 217,
+  "long_haul": 159,
+  "loop_inn": 243,
+  "melting_ice": 126,
+  "no_culprit": 70,
+  "orchard_truce": 176,
+  "proud_smith": 195,
+  "rope_team": 75,
+  "sealed_letter": 236,
+  "siege_bread": 153,
+  "split_guild": 47,
+  "split_witness": 141,
+  "tide_cave": 234,
+  "two_beds": 198,
+  "two_keys": 141,
+  "water_council": 123,
+  "winter_loan": 272
+ },
+ "candidates_per_sample": 5.39,
+ "min_candidates": 2,
+ "pairs": {
+  "uncertain": 26082,
+  "tie": 15199,
+  "depends": 2077,
+  "prefer": 18335,
+  "insufficient": 9
+ },
+ "best": {
+  "act": 1688,
+  "no_op": 2118,
+  "tie_with_no_op": 848,
+  "none": 2
+ },
+ "preferences": {
+  "total": 18335,
+  "cost_only": 2400,
+  "noop_chosen": 4948,
+  "noop_rejected": 609,
+  "basis": {
+   "A": 9109,
+   "P": 7346,
+   "C": 5871,
+   "T": 4577,
+   "cost": 2400,
+   "I": 1265,
+   "F": 931,
+   "M": 819
+  }
+ },
+ "verbs_best": {
+  "opportunity": 855,
+  "no_op": 2966,
+  "hint": 1571,
+  "invite": 369,
+  "recall": 184,
+  "floor": 48
+ },
+ "understanding_tasks": {
+  "direct_cause": 2618,
+  "cause_or_sequence": 1327,
+  "motive": 918,
+  "who_knows": 1434,
+  "goal_status": 2160,
+  "open_dependency": 195
+ },
+ "understanding_majority": {
+  "motive": 0.58,
+  "goal_status": 0.5,
+  "who_knows": 0.5,
+  "open_dependency": 0.16,
+  "cause_or_sequence": 0.5,
+  "direct_cause": 0.11
+ },
+ "goal_outcomes": {
+  "failed": 721,
+  "open": 505,
+  "satisfied": 1414
+ },
+ "best_position_z": 1.86,
+ "replayed_samples": 172,
+ "duplicates_dropped": 416,
+ "faults": 0
+}
