@@ -6,6 +6,8 @@
 - [雾港 NPC 社交垂直切片 V1.0](../Loki_NPC_Social_Slice_Development_and_Acceptance_V1.0.md)
 - [Phase II 叙事量化与导演训练规格 V1.0](../Loki_Narrative_Director_Training_Spec_V1.0.md)
 
+- [Narrative Lab V1.0 开发实施规范](Loki_Narrative_Lab_Implementation_Spec_V1.0.md)：导演权限、通用舞台、组合候选、偏好数据、阶段验收及 Agent 起手式（计划，非已完成实验）。
+
 ## 独立版本
 | 文档 | 主要内容 | 状态 |
 |---|---|---|
