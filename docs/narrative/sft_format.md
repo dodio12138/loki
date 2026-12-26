@@ -1,10 +1,10 @@
 # 统一监督样本：loki-sft/2
 
-2026-12-26。程序在 `src/loki/training/sft.py`，清单在 `eval/narrative/n4/sft_v3_manifest.json`。数据在本机 `data/narrative/sft_v3/`，不入库；同目录的 `samples.md` 每个任务有一条可读样例。
+2026-12-26。程序在 `src/loki/training/sft.py`，清单在 `eval/narrative/n4/sft_v4_manifest.json`。数据在本机 `data/narrative/sft_v4/`，不入库；同目录的 `samples.md` 每个任务有一条可读样例。
 
 ```bash
 loki lab sft --stories data/narrative/story_traces/verified --host data/narrative/v2 \
-  --out data/narrative/sft_v3 --vocab models/Qwen3-1.7B-Q8_0.gguf --samples data/narrative/sft_v3/samples.md
+  --out data/narrative/sft_v4 --vocab models/Qwen3-1.7B-Q8_0.gguf --samples data/narrative/sft_v4/samples.md
 ```
 
 约半分钟。`--vocab` 只读词表，用来量长度。
@@ -19,34 +19,34 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 
 | 能力 | 任务 | 学什么 | 训练 / 验证 / 测试 |
 |---|---|---|---:|
-| A 结构理解 | `story.causes` | 一件事由哪些事引起，各起什么作用 | 605 / 106 / 51 |
-| | `story.belief` | 某人此刻知道、误信、怀疑还是不知道 | 481 / 87 / 43 |
-| | `story.order` | 讲述顺序和真实先后不同 | 196 / 32 / 20 |
-| | `story.open` | 哪些悬念还没有结果 | 127 / 21 / 12 |
+| A 结构理解 | `story.causes` | 一件事由哪些事引起，各起什么作用 | 912 / 126 / 51 |
+| | `story.belief` | 某人此刻知道、误信、怀疑还是不知道 | 715 / 101 / 43 |
+| | `story.order` | 讲述顺序和真实先后不同 | 324 / 40 / 20 |
+| | `story.open` | 哪些悬念还没有结果 | 191 / 25 / 12 |
 | | `host.qa` | 宿主实录的因果、动机、知情、目标 | 2,850 / 300 / 300 |
-| B 状态预测 | `story.next` | 接下来一种有来由的发展 | 607 / 106 / 51 |
-| | `story.delta` | 这件事改变了谁的认知、收了和开了哪些悬念 | 503 / 88 / 43 |
+| B 状态预测 | `story.next` | 接下来一种有来由的发展 | 924 / 125 / 51 |
+| | `story.delta` | 这件事改变了谁的认知、收了和开了哪些悬念 | 772 / 105 / 43 |
 | | `host.transition` | 局面加上这一刻的事，哪些状态变了 | 2,169 / 286 / 300 |
 | | `host.effect` | 导演执行一个动作后，多次推演可能走向哪里 | 2,722 / 240 / 360 |
-| C 导演提案 | `story.direct` | 此刻能动什么环境、消息或场合，留给谁决定 | 132 / 21 / 0 |
+| C 导演提案 | `story.direct` | 此刻能动什么环境、消息或场合，留给谁决定 | 250 / 28 / 0 |
 | | `host.legal` | 这个提案现在能不能执行，为什么 | 2,663 / 240 / 300 |
 | | `search.choose` | 从固定候选里选一个 | 1,831 / 233 / 360 |
 | | `search.propose` | 不给候选，自己提一个动作 | 1,254 / 201 / 300 |
 
-合计 16,140 / 1,961 / 2,140 条。最长 1,251 个 token（Qwen3 词表，不含对话模板的标记）。
+合计 17,577 / 2,050 / 2,140 条。最长 1,271 个 token（Qwen3 词表，不含对话模板的标记）。
 
 任务名前半截就是来源：`story` 是公版作品标注，`host` 是真实宿主，`search` 是搜索教师的代理标签。对照实验按 `recipes` 取：
 
 | 组 | 内容 | 训练条数 |
 |---|---|---:|
-| `understand` | 全部 A | 4,259 |
-| `predict` | 全部 B | 6,001 |
-| `core` | A + B + `story.direct` + `host.legal` | 13,055 |
-| `core_search` | 再加搜索教师的两类 | 16,140 |
+| `understand` | 全部 A | 4,992 |
+| `predict` | 全部 B | 6,587 |
+| `core` | A + B + `story.direct` + `host.legal` | 14,492 |
+| `core_search` | 再加搜索教师的两类 | 17,577 |
 
 ## 划分
 
-按家族：故事 36 / 6 / 3，宿主 19 / 5 / 6。故事的划分写死在 `src/loki/training/story_splits.json`。原来按排名切，加一篇新故事就会让旧故事换集合；现在新故事必须先登记，没登记直接报错。同源的宿主舞台和故事要在同一集合，目前登记了两对：`bell_cat` 和《给猫系铃》，`crossed_gifts` 和《麦琪的礼物》。
+按家族：故事 53 / 7 / 3，宿主 19 / 5 / 6。故事的划分写死在 `src/loki/training/story_splits.json`。原来按排名切，加一篇新故事就会让旧故事换集合；现在新故事必须先登记，没登记直接报错。同源的宿主舞台和故事要在同一集合，目前登记了两对：`bell_cat` 和《给猫系铃》，`crossed_gifts` 和《麦琪的礼物》。
 
 **这些测试家族都不是盲测**，开发时看过。
 
@@ -66,8 +66,8 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 
 ## 要知道的
 
-1. **故事样本占训练集的 16%（2,651 条）**，来自 36 个家族。训练时要按来源加权，否则会被宿主数据盖住。这个量还不能说明跨作品泛化。
-2. **故事来源的导演提案刚开始有**：训练 132 条、验证 21 条、测试 0 条。旧标注没有这一项，要补标。标注里的安排是从原作编排反推的，由模型写成，不是作者自述。
+1. **故事样本占训练集的 23%（4,088 条）**，来自 53 个家族。训练时要按来源加权，否则会被宿主数据盖住。这个量还不能说明跨作品泛化。
+2. **故事来源的导演提案还很少**：训练 250 条、验证 28 条、测试 0 条。旧标注没有这一项，要补标。标注里的安排是从原作编排反推的，由模型写成，不是作者自述。
 3. **搜索教师自己不稳。** 3,230 个局面里有 335 个（10%），局面完全一样，它给出的动作却不同。这些没有进 `search.propose`，但 `search.choose` 的候选排列不同，查不出来，仍然在里面。
 4. `story.next` 只示范一种走向，不是唯一答案，评测时不能按字面对错算分。
 5. `story.delta` 的认知变化不是穷举，标注没写不等于没变。

@@ -54,71 +54,70 @@
      "verb": 0.773
     },
     "story.belief": {
-     "n": 87,
-     "families": 6,
+     "n": 101,
+     "families": 7,
      "clean": 1.0,
      "parsed": 1.0,
-     "score": 0.535
+     "score": 0.54
     },
     "story.causes": {
-     "n": 106,
-     "families": 6,
+     "n": 126,
+     "families": 7,
      "cites_real": 1.0,
      "clean": 1.0,
      "parsed": 1.0,
-     "role": 0.112,
-     "score": 0.117
+     "role": 0.063,
+     "score": 0.081
     },
     "story.delta": {
-     "n": 88,
-     "families": 6,
-     "beliefs": 0.276,
-     "cites_real": 0.788,
+     "n": 105,
+     "families": 7,
+     "beliefs": 0.296,
+     "cites_real": 0.793,
      "clean": 1.0,
-     "closes": 0.093,
-     "opens": 0.441,
+     "closes": 0.122,
+     "opens": 0.437,
      "parsed": 1.0,
-     "score": 0.27
+     "score": 0.285
     },
     "story.direct": {
-     "n": 21,
-     "families": 3,
-     "cites_real": 0.619,
+     "n": 28,
+     "families": 4,
+     "cites_real": 0.071,
      "clean": 1.0,
-     "like_original_because": 0.11,
-     "like_original_verb": 0.381,
+     "like_original_because": 0.044,
+     "like_original_verb": 0.036,
      "parsed": 1.0,
      "score": 1.0
     },
     "story.next": {
-     "n": 106,
-     "families": 6,
-     "cites_real": 0.725,
+     "n": 125,
+     "families": 7,
      "clean": 1.0,
      "like_original_actor": 0.0,
-     "like_original_because": 0.176,
-     "like_original_type": 0.0,
+     "like_original_because": 0.03,
+     "like_original_type": 0.023,
      "parsed": 1.0,
      "score": 1.0
     },
     "story.open": {
-     "n": 21,
-     "families": 6,
+     "n": 25,
+     "families": 7,
      "cites_real": 1.0,
      "clean": 1.0,
      "parsed": 1.0,
-     "score": 0.434
+     "score": 0.455
     },
     "story.order": {
-     "n": 32,
-     "families": 4,
+     "n": 40,
+     "families": 5,
      "cites_real": 1.0,
      "clean": 1.0,
      "parsed": 1.0,
-     "score": 0.031
+     "score": 0.075
     }
    },
-   "overall": 0.327,
+   "overall": 0.332,
    "overall_note": "各任务平均，不含 story.next 和 story.direct"
   },
   "表面规则": {
@@ -174,35 +173,35 @@
      "verb": 0.773
     },
     "story.belief": {
-     "n": 87,
-     "families": 6,
+     "n": 101,
+     "families": 7,
      "clean": 1.0,
      "parsed": 1.0,
-     "score": 0.535
+     "score": 0.54
     },
     "story.causes": {
-     "n": 106,
-     "families": 6,
+     "n": 126,
+     "families": 7,
      "cites_real": 1.0,
      "clean": 1.0,
      "parsed": 1.0,
-     "role": 0.274,
-     "score": 0.582
+     "role": 0.3,
+     "score": 0.591
     },
     "story.delta": {
-     "n": 88,
-     "families": 6,
-     "beliefs": 0.276,
+     "n": 105,
+     "families": 7,
+     "beliefs": 0.296,
      "clean": 1.0,
-     "closes": 0.509,
-     "opens": 0.559,
+     "closes": 0.512,
+     "opens": 0.563,
      "parsed": 1.0,
-     "score": 0.448
+     "score": 0.457
     },
     "story.direct": {
-     "n": 21,
-     "families": 3,
-     "missing": 21,
+     "n": 28,
+     "families": 4,
+     "missing": 28,
      "clean": 0.0,
      "like_original_because": 0.0,
      "like_original_verb": 0.0,
@@ -210,9 +209,9 @@
      "score": 0.0
     },
     "story.next": {
-     "n": 106,
-     "families": 6,
-     "missing": 106,
+     "n": 125,
+     "families": 7,
+     "missing": 125,
      "clean": 0.0,
      "like_original_actor": 0.0,
      "like_original_because": 0.0,
@@ -221,23 +220,23 @@
      "score": 0.0
     },
     "story.open": {
-     "n": 21,
-     "families": 6,
+     "n": 25,
+     "families": 7,
      "cites_real": 1.0,
      "clean": 1.0,
      "parsed": 1.0,
-     "score": 0.638
+     "score": 0.639
     },
     "story.order": {
-     "n": 32,
-     "families": 4,
+     "n": 40,
+     "families": 5,
      "cites_real": 1.0,
      "clean": 1.0,
      "parsed": 1.0,
      "score": 0.5
     }
    },
-   "overall": 0.513,
+   "overall": 0.515,
    "overall_note": "各任务平均，不含 story.next 和 story.direct"
   }
  }
