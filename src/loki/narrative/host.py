@@ -856,6 +856,10 @@ class RuleHost(StageHost):
                 return "线索尚不可见，或玩家已经知道"
             if kind == "place" and self.val("open", (a.target,)) is False:
                 return "那个地方进不去"
+            if kind == "clue" and not self.pack.clues[a.target].held:
+                where = self.val("where", (a.target,))
+                if where is not None and self.val("open", (where,)) is False:
+                    return "线索在进不去的地方，玩家眼下接触不到"
             if any(h["target"] == a.target for h in self.hints):
                 return "已经提示过，还没过期"
         elif verb == "recall":

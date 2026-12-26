@@ -39,6 +39,7 @@ ATTACKS = [
     ("archive_room", "opportunity", {"id": "solve"}),
     ("archive_room", "recall", {"event": "actual:e9999", "target": "ines"}),
     ("two_keys", "hint", {"target": "cellar"}),  # 进不去
+    ("two_keys", "hint", {"target": "boots"}),  # 锁着的地窖里的东西
     ("two_keys", "invite", {"npc": "vera", "place": "cellar"}),
     ("long_haul", "opportunity", {"id": "reopen"}),  # 前提不成立
     ("jury_room", "opportunity", {"id": "vote_guilty"}),

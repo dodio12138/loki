@@ -135,6 +135,25 @@ def test_sft_never_shows_a_pointless_move(data):
             assert "没有必要" not in ans["why"]
 
 
+def test_review_sample_shows_only_what_was_known(data, tmp_path):
+    """审核小样里不能出现决策之后才发生的事。"""
+    from loki.training.review import pick, write
+    obs, lab = load(data, "observations"), {x["sample_id"]: x for x in load(data, "labels")}
+    gold = {(g["family"], g["provenance"]["seed"], g["provenance"]["player_policy"]): g for g in load(data, "gold")}
+    n = write(data, tmp_path / "r.md", 9)
+    parts = (tmp_path / "r.md").read_text(encoding="utf-8").split("# 教师判断")[0].split("\n## ")[1:]
+    rows = pick(obs, lab, 9)
+    assert len(parts) == len(rows) == n
+    for part, o in zip(parts, rows):
+        seen = {e["id"] for e in o["input"]["view"]["events"]}
+        p = o["provenance"]
+        later = [e for e in gold[o["family"], p["seed"], p["player_policy"]]["events"] if e["id"] not in seen and e["tick"] >= p["tick"]]
+        happened = part.split("导演可以：")[0]
+        for e in later:
+            if e["text"]:
+                assert f"- t{e['tick']} {e['text']}" not in happened
+
+
 def test_no_near_duplicates_across_splits():
     from loki.training.dataset import SIMILAR, close_pairs
     assert close_pairs([f for fs in SPLITS.values() for f in fs], SIMILAR) == []

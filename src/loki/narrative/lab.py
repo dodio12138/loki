@@ -215,6 +215,11 @@ def cmd_stories(a: argparse.Namespace) -> None:
     print(json.dumps(write(a.src, a.out), ensure_ascii=False, indent=1))
 
 
+def cmd_review(a: argparse.Namespace) -> None:
+    from loki.training.review import write
+    print(f"{write(a.path, a.out, a.n)} 个局面 → {a.out}")
+
+
 def cmd_score(a: argparse.Namespace) -> None:
     from loki.training.frozen import score, table
     print(table([r for sp in a.splits.split(",") for r in score(a.path, sp)]))
@@ -277,6 +282,11 @@ def main(argv: list[str]) -> None:
     s.add_argument("src")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_stories)
+    s = sub.add_parser("review", help="导出人工审核小样")
+    s.add_argument("path")
+    s.add_argument("--out", required=True)
+    s.add_argument("-n", type=int, default=24)
+    s.set_defaults(fn=cmd_review)
     s = sub.add_parser("score", help="冻结局面评测：各策略与教师标签的差距")
     s.add_argument("path")
     s.add_argument("--splits", default="train,val,test")
