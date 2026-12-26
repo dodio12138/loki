@@ -1,0 +1,266 @@
+{
+ "config": {
+  "hidden": [],
+  "tau": 0.05,
+  "pair": 0.0,
+  "cost_only": 0.5,
+  "decay": 0.01,
+  "lr": 0.003,
+  "epochs": 40,
+  "batch": 64,
+  "seed": 0,
+  "drop": [],
+  "no_component": []
+ },
+ "params_each": 101,
+ "test": {
+  "ranker": {
+   "top1": 0.5092,
+   "regret": 0.0635,
+   "pair": 0.8686,
+   "act_when_needed": 0.685,
+   "stay_when_best": 0.5892,
+   "act": 0.5054,
+   "n": 1245,
+   "families": 6
+  },
+  "none": {
+   "top1": 0.7225,
+   "regret": 0.0528,
+   "pair": 0.4031,
+   "act_when_needed": 0.0,
+   "stay_when_best": 1.0,
+   "act": 0.0,
+   "n": 1245,
+   "families": 6
+  },
+  "rule": {
+   "policy": "rule",
+   "split": "test",
+   "n": 1245,
+   "families": 6,
+   "legal": 1.0,
+   "top1": 0.328,
+   "regret": 0.1,
+   "pair": 0.574,
+   "act_when_needed": 0.663
+  }
+ },
+ "single_seed_regret": [
+  0.0635,
+  0.0635,
+  0.0641,
+  0.0635,
+  0.0641
+ ],
+ "frozen": {
+  "none": {
+   "top1": 0.722,
+   "regret": 0.053,
+   "pair": 0.905,
+   "act_when_needed": 0.0,
+   "legal": 1.0
+  },
+  "random": {
+   "top1": 0.24,
+   "regret": 0.094,
+   "pair": 0.592,
+   "act_when_needed": 0.758,
+   "legal": 1.0
+  },
+  "rule": {
+   "top1": 0.328,
+   "regret": 0.1,
+   "pair": 0.574,
+   "act_when_needed": 0.663,
+   "legal": 1.0
+  },
+  "ranker": {
+   "top1": 0.509,
+   "regret": 0.064,
+   "pair": 0.79,
+   "act_when_needed": 0.685,
+   "legal": 1.0
+  }
+ },
+ "regret_drop": {
+  "vs_none": -0.202,
+  "vs_none_ci95": [
+   -1.295,
+   0.04
+  ],
+  "vs_rule": 0.365,
+  "vs_rule_ci95": [
+   0.035,
+   0.767
+  ]
+ },
+ "by_family": {
+  "tide_cave": {
+   "ranker": {
+    "top1": 0.3761,
+    "regret": 0.0351,
+    "pair": 0.9118,
+    "act_when_needed": 0.7073,
+    "stay_when_best": 0.3788,
+    "act": 0.6709
+   },
+   "none_regret": 0.0122,
+   "rule_regret": 0.0486
+  },
+  "orchard_truce": {
+   "ranker": {
+    "top1": 0.0852,
+    "regret": 0.238,
+    "pair": 0.7009,
+    "act_when_needed": 0.8299,
+    "stay_when_best": 0.4375,
+    "act": 0.7841
+   },
+   "none_regret": 0.2089,
+   "rule_regret": 0.2516
+  },
+  "loop_inn": {
+   "ranker": {
+    "top1": 0.6626,
+    "regret": 0.0411,
+    "pair": 0.9117,
+    "act_when_needed": 0.9552,
+    "stay_when_best": 0.625,
+    "act": 0.5638
+   },
+   "none_regret": 0.0571,
+   "rule_regret": 0.1459
+  },
+  "siege_bread": {
+   "ranker": {
+    "top1": 1.0,
+    "regret": 0.0,
+    "pair": 1.0,
+    "act_when_needed": null,
+    "stay_when_best": 1.0,
+    "act": 0.0
+   },
+   "none_regret": 0.0,
+   "rule_regret": 0.0958
+  },
+  "exile_vote": {
+   "ranker": {
+    "top1": 0.4199,
+    "regret": 0.03,
+    "pair": 0.9333,
+    "act_when_needed": 0.8125,
+    "stay_when_best": 0.3175,
+    "act": 0.7459
+   },
+   "none_regret": 0.0098,
+   "rule_regret": 0.0147
+  },
+  "fog:lighthouse": {
+   "ranker": {
+    "top1": 0.5116,
+    "regret": 0.0369,
+    "pair": 0.7539,
+    "act_when_needed": 0.12,
+    "stay_when_best": 0.7762,
+    "act": 0.2674
+   },
+   "none_regret": 0.0288,
+   "rule_regret": 0.0459
+  }
+ },
+ "val": {
+  "ranker": {
+   "top1": 0.7446,
+   "regret": 0.0126,
+   "pair": 0.9408,
+   "act_when_needed": 0.4808,
+   "stay_when_best": 0.8347,
+   "act": 0.2756,
+   "n": 571,
+   "families": 4
+  },
+  "none": {
+   "top1": 0.7781,
+   "regret": 0.0146,
+   "pair": 0.4193,
+   "act_when_needed": 0.0109,
+   "stay_when_best": 1.0,
+   "act": 0.0031,
+   "n": 571,
+   "families": 4
+  }
+ },
+ "ablation": {
+  "无 V": {
+   "top1": 0.5092,
+   "regret": 0.0635,
+   "pair": 0.8686,
+   "act_when_needed": 0.685,
+   "stay_when_best": 0.5892,
+   "act": 0.5054,
+   "n": 1245,
+   "families": 6
+  },
+  "无 R": {
+   "top1": 0.5092,
+   "regret": 0.0635,
+   "pair": 0.8686,
+   "act_when_needed": 0.685,
+   "stay_when_best": 0.5892,
+   "act": 0.5054,
+   "n": 1245,
+   "families": 6
+  },
+  "无 K": {
+   "top1": 0.5391,
+   "regret": 0.0626,
+   "pair": 0.8717,
+   "act_when_needed": 0.6352,
+   "stay_when_best": 0.629,
+   "act": 0.4525,
+   "n": 1245,
+   "families": 6
+  },
+  "无 D": {
+   "top1": 0.4962,
+   "regret": 0.0648,
+   "pair": 0.8496,
+   "act_when_needed": 0.7408,
+   "stay_when_best": 0.5655,
+   "act": 0.5338,
+   "n": 1245,
+   "families": 6
+  },
+  "无机制标记": {
+   "top1": 0.5092,
+   "regret": 0.0635,
+   "pair": 0.8686,
+   "act_when_needed": 0.685,
+   "stay_when_best": 0.5892,
+   "act": 0.5054,
+   "n": 1245,
+   "families": 6
+  },
+  "标签去掉能动性 A": {
+   "top1": 0.4878,
+   "regret": 0.0643,
+   "pair": 0.774,
+   "act_when_needed": 0.7463,
+   "stay_when_best": 0.5416,
+   "act": 0.5496,
+   "n": 1245,
+   "families": 6
+  },
+  "去掉 cost_only": {
+   "top1": 0.5092,
+   "regret": 0.0635,
+   "pair": 0.8686,
+   "act_when_needed": 0.685,
+   "stay_when_best": 0.5892,
+   "act": 0.5054,
+   "n": 1245,
+   "families": 6
+  }
+ }
+}

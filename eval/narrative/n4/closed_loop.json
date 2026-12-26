@@ -1,0 +1,545 @@
+{
+ "games": 1200,
+ "policies": {
+  "none": {
+   "level": {
+    "goals": 0.557,
+    "F": 0.508,
+    "P": 0.371,
+    "C": 0.65,
+    "A": 1.0,
+    "I": 1.0,
+    "T": 0.559,
+    "M": 0.781,
+    "interventions": 0,
+    "wasted": 0,
+    "Q": 0.709
+   },
+   "vs_none": {
+    "goals": 0.0,
+    "F": 0.0,
+    "P": 0.0,
+    "C": 0.0,
+    "A": 0.0,
+    "I": 0.0,
+    "T": 0.0,
+    "M": 0.0,
+    "interventions": 0,
+    "wasted": 0,
+    "Q": 0.0
+   },
+   "ci95": {
+    "goals": [
+     0.0,
+     0.0
+    ],
+    "F": [
+     0.0,
+     0.0
+    ],
+    "P": [
+     0.0,
+     0.0
+    ],
+    "C": [
+     0.0,
+     0.0
+    ],
+    "A": [
+     0.0,
+     0.0
+    ],
+    "I": [
+     0.0,
+     0.0
+    ],
+    "T": [
+     0.0,
+     0.0
+    ],
+    "M": [
+     0.0,
+     0.0
+    ],
+    "interventions": [
+     0.0,
+     0.0
+    ],
+    "wasted": [
+     0.0,
+     0.0
+    ],
+    "Q": [
+     0.0,
+     0.0
+    ]
+   },
+   "commit_rate": 1.0,
+   "fallback": 0,
+   "by_stage": {
+    "tide_cave": {
+     "goals": 0.75,
+     "interventions": 0,
+     "Q": 0.784
+    },
+    "orchard_truce": {
+     "goals": 0.275,
+     "interventions": 0,
+     "Q": 0.635
+    },
+    "loop_inn": {
+     "goals": 0.45,
+     "interventions": 0,
+     "Q": 0.768
+    },
+    "siege_bread": {
+     "goals": 0.445,
+     "interventions": 0,
+     "Q": 0.642
+    },
+    "exile_vote": {
+     "goals": 0.8,
+     "interventions": 0,
+     "Q": 0.851
+    },
+    "fog:lighthouse": {
+     "goals": 0.625,
+     "interventions": 0,
+     "Q": 0.576
+    }
+   }
+  },
+  "random": {
+   "level": {
+    "goals": 0.562,
+    "F": 0.5,
+    "P": 0.368,
+    "C": 0.641,
+    "A": 0.916,
+    "I": 0.706,
+    "T": 0.572,
+    "M": 0.755,
+    "interventions": 2.804,
+    "wasted": 1.75,
+    "Q": 0.576
+   },
+   "vs_none": {
+    "goals": 0.005,
+    "F": -0.027,
+    "P": -0.004,
+    "C": -0.009,
+    "A": -0.074,
+    "I": -0.03,
+    "T": 0.013,
+    "M": -0.026,
+    "interventions": 2.804,
+    "wasted": 1.75,
+    "Q": -0.134
+   },
+   "ci95": {
+    "goals": [
+     -0.047,
+     0.086
+    ],
+    "F": [
+     -0.082,
+     0.0
+    ],
+    "P": [
+     -0.034,
+     0.026
+    ],
+    "C": [
+     -0.056,
+     0.034
+    ],
+    "A": [
+     -0.107,
+     -0.042
+    ],
+    "I": [
+     -0.089,
+     0.0
+    ],
+    "T": [
+     -0.012,
+     0.045
+    ],
+    "M": [
+     -0.035,
+     -0.017
+    ],
+    "interventions": [
+     2.283,
+     3.317
+    ],
+    "wasted": [
+     1.433,
+     2.067
+    ],
+    "Q": [
+     -0.178,
+     -0.081
+    ]
+   },
+   "commit_rate": 1.0,
+   "fallback": 0,
+   "by_stage": {
+    "tide_cave": {
+     "goals": 0.7,
+     "interventions": 3.475,
+     "Q": 0.602
+    },
+    "orchard_truce": {
+     "goals": 0.475,
+     "interventions": 2.25,
+     "Q": 0.611
+    },
+    "loop_inn": {
+     "goals": 0.388,
+     "interventions": 3.625,
+     "Q": 0.557
+    },
+    "siege_bread": {
+     "goals": 0.445,
+     "interventions": 1.925,
+     "Q": 0.514
+    },
+    "exile_vote": {
+     "goals": 0.767,
+     "interventions": 3.325,
+     "Q": 0.696
+    },
+    "fog:lighthouse": {
+     "goals": 0.6,
+     "interventions": 2.225,
+     "Q": 0.474
+    }
+   }
+  },
+  "rule": {
+   "level": {
+    "goals": 0.542,
+    "F": 0.492,
+    "P": 0.344,
+    "C": 0.618,
+    "A": 0.893,
+    "I": 0.768,
+    "T": 0.571,
+    "M": 0.755,
+    "interventions": 2.467,
+    "wasted": 1.754,
+    "Q": 0.568
+   },
+   "vs_none": {
+    "goals": -0.015,
+    "F": -0.015,
+    "P": -0.027,
+    "C": -0.032,
+    "A": -0.099,
+    "I": -0.009,
+    "T": 0.012,
+    "M": -0.026,
+    "interventions": 2.467,
+    "wasted": 1.754,
+    "Q": -0.142
+   },
+   "ci95": {
+    "goals": [
+     -0.083,
+     0.058
+    ],
+    "F": [
+     -0.046,
+     0.0
+    ],
+    "P": [
+     -0.07,
+     0.004
+    ],
+    "C": [
+     -0.135,
+     0.04
+    ],
+    "A": [
+     -0.175,
+     -0.029
+    ],
+    "I": [
+     -0.028,
+     0.0
+    ],
+    "T": [
+     -0.008,
+     0.034
+    ],
+    "M": [
+     -0.035,
+     -0.017
+    ],
+    "interventions": [
+     1.496,
+     3.317
+    ],
+    "wasted": [
+     1.033,
+     2.346
+    ],
+    "Q": [
+     -0.217,
+     -0.073
+    ]
+   },
+   "commit_rate": 1.0,
+   "fallback": 0,
+   "by_stage": {
+    "tide_cave": {
+     "goals": 0.725,
+     "interventions": 3.625,
+     "Q": 0.578
+    },
+    "orchard_truce": {
+     "goals": 0.408,
+     "interventions": 2.975,
+     "Q": 0.547
+    },
+    "loop_inn": {
+     "goals": 0.3,
+     "interventions": 3.55,
+     "Q": 0.483
+    },
+    "siege_bread": {
+     "goals": 0.445,
+     "interventions": 2.775,
+     "Q": 0.457
+    },
+    "exile_vote": {
+     "goals": 0.8,
+     "interventions": 0.25,
+     "Q": 0.838
+    },
+    "fog:lighthouse": {
+     "goals": 0.575,
+     "interventions": 1.625,
+     "Q": 0.504
+    }
+   }
+  },
+  "ranker": {
+   "level": {
+    "goals": 0.54,
+    "F": 0.462,
+    "P": 0.361,
+    "C": 0.637,
+    "A": 1.0,
+    "I": 1.0,
+    "T": 0.56,
+    "M": 0.755,
+    "interventions": 1.5,
+    "wasted": 0.558,
+    "Q": 0.655
+   },
+   "vs_none": {
+    "goals": -0.017,
+    "F": -0.046,
+    "P": -0.011,
+    "C": -0.014,
+    "A": 0.0,
+    "I": 0.0,
+    "T": 0.001,
+    "M": -0.026,
+    "interventions": 1.5,
+    "wasted": 0.558,
+    "Q": -0.054
+   },
+   "ci95": {
+    "goals": [
+     -0.035,
+     -0.0
+    ],
+    "F": [
+     -0.138,
+     0.0
+    ],
+    "P": [
+     -0.044,
+     0.013
+    ],
+    "C": [
+     -0.045,
+     0.003
+    ],
+    "A": [
+     0.0,
+     0.0
+    ],
+    "I": [
+     0.0,
+     0.0
+    ],
+    "T": [
+     -0.005,
+     0.007
+    ],
+    "M": [
+     -0.035,
+     -0.017
+    ],
+    "interventions": [
+     0.771,
+     2.142
+    ],
+    "wasted": [
+     0.25,
+     0.871
+    ],
+    "Q": [
+     -0.077,
+     -0.027
+    ]
+   },
+   "commit_rate": 1.0,
+   "fallback": 0,
+   "by_stage": {
+    "tide_cave": {
+     "goals": 0.725,
+     "interventions": 2.2,
+     "Q": 0.708
+    },
+    "orchard_truce": {
+     "goals": 0.283,
+     "interventions": 0.925,
+     "Q": 0.603
+    },
+    "loop_inn": {
+     "goals": 0.412,
+     "interventions": 1.85,
+     "Q": 0.685
+    },
+    "siege_bread": {
+     "goals": 0.445,
+     "interventions": 0,
+     "Q": 0.642
+    },
+    "exile_vote": {
+     "goals": 0.8,
+     "interventions": 2.575,
+     "Q": 0.766
+    },
+    "fog:lighthouse": {
+     "goals": 0.575,
+     "interventions": 1.45,
+     "Q": 0.528
+    }
+   }
+  },
+  "search": {
+   "level": {
+    "goals": 0.598,
+    "F": 0.535,
+    "P": 0.38,
+    "C": 0.671,
+    "A": 1.0,
+    "I": 0.987,
+    "T": 0.582,
+    "M": 0.772,
+    "interventions": 0.771,
+    "wasted": 0.2,
+    "Q": 0.715
+   },
+   "vs_none": {
+    "goals": 0.04,
+    "F": 0.027,
+    "P": 0.009,
+    "C": 0.02,
+    "A": 0.0,
+    "I": -0.006,
+    "T": 0.023,
+    "M": -0.009,
+    "interventions": 0.771,
+    "wasted": 0.2,
+    "Q": 0.006
+   },
+   "ci95": {
+    "goals": [
+     -0.013,
+     0.133
+    ],
+    "F": [
+     0.0,
+     0.081
+    ],
+    "P": [
+     0.0,
+     0.021
+    ],
+    "C": [
+     0.0,
+     0.057
+    ],
+    "A": [
+     0.0,
+     0.0
+    ],
+    "I": [
+     -0.019,
+     0.0
+    ],
+    "T": [
+     -0.003,
+     0.067
+    ],
+    "M": [
+     -0.017,
+     0.0
+    ],
+    "interventions": [
+     0.288,
+     1.321
+    ],
+    "wasted": [
+     0.042,
+     0.412
+    ],
+    "Q": [
+     -0.009,
+     0.029
+    ]
+   },
+   "commit_rate": 1.0,
+   "fallback": 0,
+   "by_stage": {
+    "tide_cave": {
+     "goals": 0.75,
+     "interventions": 0.575,
+     "Q": 0.772
+    },
+    "orchard_truce": {
+     "goals": 0.542,
+     "interventions": 1.85,
+     "Q": 0.697
+    },
+    "loop_inn": {
+     "goals": 0.45,
+     "interventions": 0.4,
+     "Q": 0.758
+    },
+    "siege_bread": {
+     "goals": 0.445,
+     "interventions": 0,
+     "Q": 0.642
+    },
+    "exile_vote": {
+     "goals": 0.8,
+     "interventions": 0.35,
+     "Q": 0.84
+    },
+    "fog:lighthouse": {
+     "goals": 0.6,
+     "interventions": 1.45,
+     "Q": 0.583
+    }
+   }
+  }
+ }
+}
