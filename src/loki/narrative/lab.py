@@ -215,6 +215,17 @@ def cmd_stories(a: argparse.Namespace) -> None:
     print(json.dumps(write(a.src, a.out), ensure_ascii=False, indent=1))
 
 
+def cmd_check(a: argparse.Namespace) -> None:
+    from loki.narrative.check import run, show
+    rows = run(a.stages.split(",") if a.stages else list_stages(blind=a.blind), a.workers, a.blind)
+    if a.summary:  # 盲测舞台只报总数，不泄露内容
+        ok = [r for r in rows if r["ok"]]
+        print(f"{len(ok)}/{len(rows)} 合格；平均空间 {mean(r['room'] for r in rows):.3f}，决策 {mean(r['decisions'] for r in rows):.1f}/局")
+    else:
+        print(show(rows))
+    sys.exit(0 if all(r["ok"] for r in rows) else 1)
+
+
 def cmd_review(a: argparse.Namespace) -> None:
     from loki.training.review import write
     print(f"{write(a.path, a.out, a.n)} 个局面 → {a.out}")
@@ -282,6 +293,12 @@ def main(argv: list[str]) -> None:
     s.add_argument("src")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_stories)
+    s = sub.add_parser("check", help="舞台质检：可解、不重复、留给导演的空间")
+    s.add_argument("stages", nargs="?", help="逗号分隔；省略则查全部")
+    s.add_argument("--blind", action="store_true", help="查封存的盲测舞台")
+    s.add_argument("--summary", action="store_true", help="只报总数")
+    s.add_argument("--workers", type=int, default=8)
+    s.set_defaults(fn=cmd_check)
     s = sub.add_parser("review", help="导出人工审核小样")
     s.add_argument("path")
     s.add_argument("--out", required=True)

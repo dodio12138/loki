@@ -264,13 +264,18 @@ def library() -> dict[str, Any]:
     }
 
 
-def list_stages() -> list[str]:
-    return sorted(p.stem for p in PACKS_DIR.glob("*.json") if not p.stem.startswith("_"))
+def list_stages(blind: bool = False) -> list[str]:
+    """blind=True 列出封存的盲测舞台。它们不出现在默认列表里，也不参与训练和调试。"""
+    d = PACKS_DIR / "blind" if blind else PACKS_DIR
+    return sorted(p.stem for p in d.glob("*.json") if not p.stem.startswith("_"))
 
 
 @lru_cache(maxsize=128)
 def load_stage(stage_id: str) -> StagePack:
-    pack = StagePack.model_validate(json.loads((PACKS_DIR / f"{stage_id}.json").read_text(encoding="utf-8")))
+    path = PACKS_DIR / f"{stage_id}.json"
+    if not path.exists():
+        path = PACKS_DIR / "blind" / f"{stage_id}.json"
+    pack = StagePack.model_validate(json.loads(path.read_text(encoding="utf-8")))
     problems = lint(pack)
     if problems:
         raise ValueError(f"舞台 {stage_id} 不合格：" + "；".join(problems))
