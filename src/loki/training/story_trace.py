@@ -113,6 +113,28 @@ class DecisionPoint(_M):
     alternatives: list[Alternative]
 
 
+DIMENSIONS = {
+    "knowledge": "信息与认知", "bond": "人际关系与承诺", "group": "群体协作与冲突", "pursuit": "目标追求与资源约束",
+    "value": "价值冲突与道德选择", "growth": "人物成长与身份转变", "time": "时间、视角与叙述顺序", "longrange": "多线汇合与长程因果回报",
+}
+Dimension = Literal["knowledge", "bond", "group", "pursuit", "value", "growth", "time", "longrange"]
+Verb = Literal["hint", "recall", "opportunity", "invite", "floor", "no_op"]
+OWN_CHOICE = {"decide", "refuse", "vote", "sacrifice", "betray", "promise", "keep", "break", "repay", "persuade"}
+
+
+class Move(_M):
+    """导演在某一刻能做的安排，从原作真实的编排里抽出来。只动环境、消息和场合，不替角色作决定。"""
+
+    at: str  # 这件事实际发生之后
+    verb: Verb  # hint 提示已有的东西；recall 重提旧事；opportunity 环境变化或意外；invite 让人来到一处；floor 给人开口的场合；no_op 不介入
+    text: str  # 安排了什么；no_op 写为什么此刻不必插手
+    because: list[str]  # 依据：at 及更早的事件
+    realizes: str | None  # 原作里由哪件后来的事体现；no_op 为 null
+    purpose: Literal["setup", "pressure", "relief", "reveal", "payoff", "space"]
+    decider: str | None  # 接下来由谁自己决定
+    choice: str  # 他还有哪些真实的选项
+
+
 class Annotator(_M):
     kind: Literal["human", "model"]
     name: str
@@ -120,10 +142,10 @@ class Annotator(_M):
 
 
 class StoryTrace(_M):
-    schema_version: Literal["story-trace/1"]
+    schema_version: Literal["story-trace/1", "story-trace/2"]
     story_id: str
     title: str
-    mechanism: Literal["mystery", "reciprocity", "collective"]
+    mechanism: Literal["mystery", "reciprocity", "collective", "other"]
     source: Source
     actors: list[Actor]
     events: list[StoryEvent]
@@ -133,6 +155,8 @@ class StoryTrace(_M):
     decision_points: list[DecisionPoint]
     uncertain: list[str]
     annotator: Annotator
+    dimensions: list[Dimension] = Field(default_factory=list)  # /2 起
+    moves: list[Move] = Field(default_factory=list)  # /2 起
 
 
 def check(t: StoryTrace) -> list[str]:
@@ -183,9 +207,23 @@ def check(t: StoryTrace) -> list[str]:
                 bad.append(f"状态点 {s.at}：{d} 此时还没开")
             elif deps[d].closed in ev and ev[deps[d].closed].order <= ev[s.at].order:  # type: ignore[index]
                 bad.append(f"状态点 {s.at}：{d} 此时已经收了")
-    if len(t.states) < 4:
+    if t.schema_version == "story-trace/1" and len(t.states) < 4:
         bad.append("状态点少于 4 个")
-    if not 2 <= len(t.decision_points) <= 5:
+    if t.moves or t.schema_version == "story-trace/2":
+        bad += check_moves(t)
+    if t.schema_version == "story-trace/2":
+        if not t.dimensions:
+            bad.append("没有标覆盖维度")
+        if not t.source.reference.startswith("http"):
+            bad.append("reference 要写实际读过的原作网址")
+        near = [e for e in t.events if e.causes]
+        ranked = {e.id: e.order for e in t.events}
+        chain = sum(len(e.causes) == 1 and ranked.get(e.causes[0].event) == e.order - 1 for e in near)
+        if len(near) >= 6 and chain > 0.7 * len(near):
+            bad.append(f"因果像一条直线：{chain}/{len(near)} 件事只写了前一件作原因")
+        if len(t.dependencies) >= 5 and all(d.outcome == "paid_off" for d in t.dependencies):
+            bad.append("所有悬念都标成有回报，像照结局倒推的")
+    if t.schema_version == "story-trace/1" and not 2 <= len(t.decision_points) <= 5:
         bad.append("决策点应为 2–5 个")
     for p in t.decision_points:
         if p.before not in ev or p.actual not in ev:
@@ -200,11 +238,41 @@ def check(t: StoryTrace) -> list[str]:
                 elif ev[x].order >= ev[p.before].order:
                     bad.append(f"决策点 {p.before}：依据 {x} 是当时还没发生的事")
     verdicts = {a.versus_actual for p in t.decision_points for a in p.alternatives}
-    if verdicts <= {"worse"}:
+    if verdicts == {"worse"}:
         bad.append("所有替代走向都标成更差：原作不自动等于最优，请重新判断")
     long = [e.id for e in t.events if len(e.summary) > 60]
     if long:
         bad.append(f"摘要过长（>60 字）：{'、'.join(long[:5])}")
+    return bad
+
+
+def check_moves(t: StoryTrace) -> list[str]:
+    bad = []
+    ev, who = {e.id: e for e in t.events}, {a.id for a in t.actors}
+    if not 4 <= len(t.moves) <= 7:
+        bad.append(f"导演安排 {len(t.moves)} 条，要求 4–7")
+    if not any(m.verb == "no_op" for m in t.moves):
+        bad.append("导演安排里没有一次不介入")
+    if len({m.verb for m in t.moves}) < 3:
+        bad.append("导演安排的动词少于 3 种")
+    if len({m.at for m in t.moves}) < len(t.moves):
+        bad.append("同一时刻有两条导演安排")
+    for i, m in enumerate(t.moves, 1):
+        if m.at not in ev or (m.realizes is not None and m.realizes not in ev) or any(b not in ev for b in m.because):
+            bad.append(f"安排 {i}：引用了不存在的事件")
+            continue
+        if any(ev[b].order > ev[m.at].order for b in m.because) or not m.because:
+            bad.append(f"安排 {i}：依据为空，或用了之后才发生的事")
+        if (m.verb == "no_op") != (m.realizes is None):
+            bad.append(f"安排 {i}：no_op 的 realizes 应为空，其他动词必须写")
+        if m.realizes and ev[m.realizes].order <= ev[m.at].order:
+            bad.append(f"安排 {i}：realizes 不晚于 at")
+        if m.realizes and ev[m.realizes].type in OWN_CHOICE:
+            bad.append(f"安排 {i}：{m.realizes} 是角色自己的决定，导演不能替他做")
+        if m.decider is not None and m.decider not in who:
+            bad.append(f"安排 {i}：{m.decider} 不是已声明的角色")
+        if len(m.text) > 60 or len(m.choice) > 60:
+            bad.append(f"安排 {i}：文字超过 60 字")
     return bad
 
 

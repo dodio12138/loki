@@ -1,0 +1,408 @@
+{
+ "note": "第二批选题，2026-12-26。ref 是标注和核对时的起点网址，未逐个确认能打开。dims 是选题时的预期，以标注为准。盲测家族不写在这里。",
+ "picks": [
+  {
+   "id": "gift_of_the_magi",
+   "title": "麦琪的礼物",
+   "dims": [
+    "bond",
+    "value"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/The_Gift_of_the_Magi"
+  },
+  {
+   "id": "in_a_grove",
+   "title": "竹林中",
+   "dims": [
+    "knowledge",
+    "time"
+   ],
+   "split": "train",
+   "ref": "https://www.aozora.gr.jp/cards/000879/files/179_15255.html"
+  },
+  {
+   "id": "zhufu",
+   "title": "祝福",
+   "dims": [
+    "time",
+    "value",
+    "group"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/祝福"
+  },
+  {
+   "id": "owl_creek_bridge",
+   "title": "鹰溪桥上",
+   "dims": [
+    "time",
+    "knowledge"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/An_Occurrence_at_Owl_Creek_Bridge"
+  },
+  {
+   "id": "white_heron",
+   "title": "白苍鹭",
+   "dims": [
+    "value",
+    "growth"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/A_White_Heron"
+  },
+  {
+   "id": "to_build_a_fire",
+   "title": "生火",
+   "dims": [
+    "pursuit"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/To_Build_a_Fire"
+  },
+  {
+   "id": "metamorphosis",
+   "title": "变形记",
+   "dims": [
+    "growth",
+    "bond"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/22367"
+  },
+  {
+   "id": "lady_with_the_dog",
+   "title": "带小狗的女人",
+   "dims": [
+    "bond",
+    "growth"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/13415"
+  },
+  {
+   "id": "cuzhi",
+   "title": "促织",
+   "dims": [
+    "pursuit",
+    "group"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/聊齋志異/第04卷"
+  },
+  {
+   "id": "du_shiniang",
+   "title": "杜十娘怒沉百宝箱",
+   "dims": [
+    "bond",
+    "value"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/警世通言/第32卷"
+  },
+  {
+   "id": "dou_e_yuan",
+   "title": "窦娥冤",
+   "dims": [
+    "value",
+    "longrange"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/感天動地竇娥冤"
+  },
+  {
+   "id": "zhao_orphan",
+   "title": "赵氏孤儿",
+   "dims": [
+    "value",
+    "longrange"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/趙氏孤兒大報讎"
+  },
+  {
+   "id": "zhenzhongji",
+   "title": "枕中记",
+   "dims": [
+    "time",
+    "growth"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/枕中記"
+  },
+  {
+   "id": "fan_jin",
+   "title": "范进中举",
+   "dims": [
+    "growth",
+    "group"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/儒林外史/第03回"
+  },
+  {
+   "id": "hongmen_banquet",
+   "title": "鸿门宴",
+   "dims": [
+    "group",
+    "knowledge"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/史記/卷007"
+  },
+  {
+   "id": "honglou_search",
+   "title": "红楼梦：抄检大观园",
+   "dims": [
+    "group",
+    "longrange"
+   ],
+   "split": "train",
+   "ref": "https://zh.wikisource.org/wiki/紅樓夢/第074回"
+  },
+  {
+   "id": "christmas_carol",
+   "title": "圣诞颂歌",
+   "dims": [
+    "growth",
+    "time"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/46"
+  },
+  {
+   "id": "jekyll_and_hyde",
+   "title": "化身博士",
+   "dims": [
+    "growth",
+    "knowledge"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/43"
+  },
+  {
+   "id": "dolls_house",
+   "title": "玩偶之家",
+   "dims": [
+    "growth",
+    "bond",
+    "knowledge"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/2542"
+  },
+  {
+   "id": "antigone",
+   "title": "安提戈涅",
+   "dims": [
+    "value"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/31"
+  },
+  {
+   "id": "boule_de_suif",
+   "title": "羊脂球",
+   "dims": [
+    "group",
+    "value"
+   ],
+   "split": "train",
+   "ref": "https://fr.wikisource.org/wiki/Boule_de_Suif"
+  },
+  {
+   "id": "the_overcoat",
+   "title": "外套",
+   "dims": [
+    "pursuit",
+    "growth"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/The_Overcoat"
+  },
+  {
+   "id": "how_much_land",
+   "title": "一个人需要多少土地",
+   "dims": [
+    "pursuit",
+    "value"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/How_Much_Land_Does_a_Man_Need%3F"
+  },
+  {
+   "id": "monkeys_paw",
+   "title": "猴爪",
+   "dims": [
+    "pursuit",
+    "longrange"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/The_Monkey%27s_Paw"
+  },
+  {
+   "id": "little_mermaid",
+   "title": "海的女儿",
+   "dims": [
+    "value",
+    "growth"
+   ],
+   "split": "train",
+   "ref": "https://andersen.sdu.dk/vaerk/hersholt/TheLittleMermaid_e.html"
+  },
+  {
+   "id": "joseph_and_brothers",
+   "title": "约瑟和他的兄弟",
+   "dims": [
+    "longrange",
+    "bond"
+   ],
+   "split": "train",
+   "ref": "https://en.wikisource.org/wiki/Bible_(King_James)/Genesis"
+  },
+  {
+   "id": "savitri",
+   "title": "莎维德丽",
+   "dims": [
+    "bond",
+    "pursuit"
+   ],
+   "split": "train",
+   "ref": "https://www.sacred-texts.com/hin/m03/m03291.htm"
+  },
+  {
+   "id": "three_apples",
+   "title": "三个苹果",
+   "dims": [
+    "knowledge",
+    "longrange"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/3435"
+  },
+  {
+   "id": "anansi_stories",
+   "title": "阿南西得到故事",
+   "dims": [
+    "pursuit"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/66923"
+  },
+  {
+   "id": "garden_party",
+   "title": "园会",
+   "dims": [
+    "value",
+    "growth"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/1429"
+  },
+  {
+   "id": "bartleby",
+   "title": "抄写员巴特比",
+   "dims": [
+    "value",
+    "bond"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/11231"
+  },
+  {
+   "id": "hamlet",
+   "title": "哈姆雷特",
+   "dims": [
+    "pursuit",
+    "knowledge",
+    "value"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/1524"
+  },
+  {
+   "id": "pride_and_prejudice",
+   "title": "傲慢与偏见",
+   "dims": [
+    "knowledge",
+    "bond",
+    "longrange"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/1342"
+  },
+  {
+   "id": "odyssey_homecoming",
+   "title": "奥德赛",
+   "dims": [
+    "pursuit",
+    "time",
+    "longrange"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/1727"
+  },
+  {
+   "id": "tale_of_two_cities",
+   "title": "双城记",
+   "dims": [
+    "longrange",
+    "value"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/98"
+  },
+  {
+   "id": "don_quixote_first_sallies",
+   "title": "堂吉诃德：前两次出行",
+   "dims": [
+    "knowledge",
+    "pursuit"
+   ],
+   "split": "train",
+   "ref": "https://www.gutenberg.org/ebooks/996"
+  },
+  {
+   "id": "the_bet",
+   "title": "打赌",
+   "dims": [
+    "value",
+    "growth"
+   ],
+   "split": "val",
+   "ref": "https://www.gutenberg.org/ebooks/57333"
+  },
+  {
+   "id": "emperors_new_clothes",
+   "title": "皇帝的新装",
+   "dims": [
+    "group",
+    "knowledge"
+   ],
+   "split": "val",
+   "ref": "https://andersen.sdu.dk/vaerk/hersholt/TheEmperorsNewClothes_e.html"
+  },
+  {
+   "id": "white_bone_demon",
+   "title": "三打白骨精",
+   "dims": [
+    "group",
+    "knowledge",
+    "bond"
+   ],
+   "split": "val",
+   "ref": "https://zh.wikisource.org/wiki/西遊記/第027回"
+  },
+  {
+   "id": "station_master",
+   "title": "驿站长",
+   "dims": [
+    "bond",
+    "time"
+   ],
+   "split": "val",
+   "ref": "https://ru.wikisource.org/wiki/Станционный_смотритель_(Пушкин)"
+  }
+ ]
+}

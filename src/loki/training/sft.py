@@ -2,7 +2,7 @@
 
     A 结构理解   story.causes story.belief story.order story.open  host.qa
     B 状态预测   story.next story.delta                            host.transition host.effect
-    C 导演提案   host.legal                                        search.choose search.propose
+    C 导演提案   story.direct host.legal                                        search.choose search.propose
 
 来源写在任务名的前半截，训练时可以按组取舍，不会混成一锅：
     story   公版作品的结构标注（模型标注，事实已对照原作）
@@ -37,7 +37,7 @@ SCHEMA = "loki-sft/1"
 SYSTEM = "你是叙事导演的结构模型。按任务标签作答，只输出一个 JSON，引用只用输入里出现过的编号。"
 GROUPS = {"understand": ["story.causes", "story.belief", "story.order", "story.open", "host.qa"],
           "predict": ["story.next", "story.delta", "host.transition", "host.effect"],
-          "direct": ["host.legal", "search.choose", "search.propose"]}
+          "direct": ["story.direct", "host.legal", "search.choose", "search.propose"]}
 GROUP_OF = {t: g for g, ts in GROUPS.items() for t in ts}
 CAP = {"train": 150, "val": 60, "test": 60}  # 每个宿主家族、每个任务最多取这么多；故事样本全留
 SPLIT_FILE = Path(__file__).with_name("story_splits.json")
@@ -107,6 +107,13 @@ def story_rows(t: StoryTrace, split: str) -> list[dict[str, Any]]:
         if beliefs or opens or shut:
             add("story.delta", f"已经发生：\n{before.text}\n还悬着：\n{todo}\n刚刚发生：{e.summary}\n这件事改变了什么？列出能确定的认知变化、收掉的和新开的悬念。",
                 {"beliefs": beliefs, "closes": [dep[d.id] for d in shut], "opens": opens})
+    for m in t.moves:
+        i = at[m.at].order
+        log, hang = _Log(t, order[:i]), pending(i)
+        add("story.direct", f"已经发生：\n{log.text}\n还悬着：\n" + ("\n".join(f"- {d.text}" for d in hang) or "无")
+            + "\n你是导演，只能动环境、消息和场合，不能替角色决定。动作：hint 提示；recall 重提旧事；opportunity 环境变化或意外；invite 让人来到一处；floor 给人开口的场合；no_op 不介入。\n此刻怎么安排？",
+            {"verb": m.verb, "text": m.text, "because": sorted((log.of[b] for b in m.because), key=lambda x: int(x[1:])), "purpose": m.purpose,
+             "leaves": {"who": log.names.get(m.decider or ""), "choice": m.choice}})
     for k in t.knowledge:
         # 角色按发生顺序，读者按讲述顺序
         seen = [e for e in told if e.told <= at[k.after].told] if k.observer == "audience" else [e for e in order if e.order <= at[k.after].order]
@@ -197,7 +204,7 @@ def _attempts(env: NarrativeEnv, view: dict[str, Any], r: Any) -> list[list[tupl
 OPAQUE = ("玩家没有亲历过这件事", "会让还能解开的谜变成解不开")
 RECIPES = {  # 对照实验各用哪些任务；search.* 是代理标签，单独一组
     "understand": GROUPS["understand"], "predict": GROUPS["predict"],
-    "core": [*GROUPS["understand"], *GROUPS["predict"], "host.legal"],
+    "core": [*GROUPS["understand"], *GROUPS["predict"], "story.direct", "host.legal"],
     "core_search": [t for ts in GROUPS.values() for t in ts]}
 
 

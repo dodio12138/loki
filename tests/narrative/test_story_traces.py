@@ -126,3 +126,52 @@ def test_preferences_need_a_stability_check(tmp_path, monkeypatch, rel, ready):
         (tmp_path / "reliability.json").write_text(json.dumps({"total": rel[0], "changed": rel[1]}), encoding="utf-8")
     man = write(tmp_path, tmp_path / "out")
     assert man["preference_ready"] is ready and bool(man["preference_blockers"]) is not ready and man["stories"] == 1
+
+
+# ---------------------------------------------------------------- story-trace/2：导演安排
+
+
+def move(at, verb, realizes, because=None, **kw):
+    return {"at": at, "verb": verb, "text": "天色暗了下来", "because": because or [at], "realizes": realizes, "purpose": "space",
+            "decider": "an", "choice": "回去，或者留下", **kw}
+
+
+def trace2(**kw):
+    d = trace(schema_version="story-trace/2", dimensions=["bond"], states=[], decision_points=[],
+              moves=[move("e2", "opportunity", "e3"), move("e3", "hint", "e4"), move("e5", "no_op", None), move("e6", "floor", "e8")])
+    d["source"]["reference"] = "https://example.org/boat"
+    d["events"][4]["causes"].append({"event": "e2", "kind": "enables"})
+    d["events"][6]["causes"].append({"event": "e2", "kind": "motivates"})
+    d.update(kw)
+    return d
+
+
+def test_v2_fixture_is_valid():
+    assert check(StoryTrace.model_validate(trace2())) == []
+
+
+@pytest.mark.parametrize("edit,why", [
+    (lambda d: d.update(dimensions=[]), "覆盖维度"),
+    (lambda d: d["source"].update(reference="凭记忆"), "网址"),
+    (lambda d: d["moves"].pop(), "要求 4–7"),
+    (lambda d: d["moves"][2].update(verb="recall", realizes="e8"), "没有一次不介入"),
+    (lambda d: d["moves"][1].update(because=["e7"]), "之后才发生"),
+    (lambda d: d["moves"][2].update(realizes="e8"), "no_op"),
+    (lambda d: d["moves"][3].update(realizes="e2"), "不晚于"),
+    (lambda d: d["moves"][1].update(realizes="e5"), "自己的决定"),
+    (lambda d: [e.update(causes=[{"event": f"e{e['order'] - 1}", "kind": "causes"}]) for e in d["events"] if e["order"] > 1], "一条直线"),
+])
+def test_v2_checker_catches(edit, why):
+    d = trace2()
+    edit(d)
+    assert any(why in b for b in check(StoryTrace.model_validate(d)))
+
+
+def test_director_samples_see_only_the_past():
+    from loki.training.sft import problems, story_rows
+    rows = story_rows(StoryTrace.model_validate(trace2()), "train")
+    assert problems(rows) == []
+    got = [x for x in rows if x["task"] == "story.direct"]
+    assert len(got) == 4
+    first = got[0]["messages"][1]["content"]
+    assert "阿南答应天黑前还" in first and "起了大风" not in first and "天色暗了" not in first
