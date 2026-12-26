@@ -225,17 +225,22 @@ def _public(h: "RuleHost", e: Any) -> dict[str, Any]:
             "place": e.location, "causes": e.causes, "by_director": e.by_loki}
 
 
+SECRET = frozenset({"truth", "obs", "claim", "heard", "decision.vote", "sway", "concluded"})
+
+
+def public_state(h: "RuleHost") -> dict[str, Any]:
+    """导演看得到公开局面和谁知道什么，看不到真相、线索内容、个人看重程度、尚未公开的投票。"""
+    return {f"{p}({','.join(a)})": v for (p, a), v in sorted(h.scope.facts.items(), key=str)
+            if p not in SECRET and not p.startswith(("group.", "policy.", "decision.", "clock."))}
+
+
 def view(h: "RuleHost", principal: str) -> dict[str, Any]:
     f, chron = h.scope.facts, h.loki.memory.chronicle
     if principal == "teacher":
         return {"truth": h.val("truth", ()), "facts": {f"{p}({','.join(a)})": v for (p, a), v in sorted(f.items(), key=str)},
                 "projection": project(h), "outcome": h.outcome()}
     if principal == "director":
-        # 导演看得到公开局面和谁知道什么，看不到真相、线索内容、个人看重程度、尚未公开的投票
-        secret = {"truth", "obs", "claim", "heard", "decision.vote", "sway", "concluded"}
-        public = {f"{p}({','.join(a)})": v for (p, a), v in sorted(f.items(), key=str)
-                  if p not in secret and not p.startswith(("group.", "policy.", "decision.", "clock."))}
-        return {"stage": {"mechanism": h.mechanism, "horizon": h.horizon}, "state": public,
+        return {"stage": {"mechanism": h.mechanism, "horizon": h.horizon}, "state": public_state(h),
                 "events": [_public(h, e) for e in chron[-16:]], "offers": [dict(o) for o in h.offers],
                 "hints": [x["target"] for x in h.hints], "projection": project(h)}
     if principal == "player" or principal.startswith("actor:"):

@@ -215,6 +215,14 @@ def cmd_stories(a: argparse.Namespace) -> None:
     print(json.dumps(write(a.src, a.out), ensure_ascii=False, indent=1))
 
 
+def cmd_sft(a: argparse.Namespace) -> None:
+    from loki.training.sft import samples, write
+    man = write(a.stories, a.host, a.out, a.vocab, a.workers)
+    if a.samples:
+        Path(a.samples).write_text(samples(a.out), encoding="utf-8")
+    print(json.dumps({k: man[k] for k in ("files", "tasks", "dropped", "tokens")}, ensure_ascii=False, indent=1))
+
+
 def cmd_check(a: argparse.Namespace) -> None:
     from loki.narrative.check import run, show
     rows = run(a.stages.split(",") if a.stages else list_stages(blind=a.blind), a.workers, a.blind)
@@ -293,6 +301,14 @@ def main(argv: list[str]) -> None:
     s.add_argument("src")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_stories)
+    s = sub.add_parser("sft", help="把故事标注和宿主数据合成统一的监督样本")
+    s.add_argument("--stories", required=True)
+    s.add_argument("--host", required=True)
+    s.add_argument("--out", required=True)
+    s.add_argument("--vocab", help="GGUF 文件，只读词表，用来量长度")
+    s.add_argument("--samples", help="另写一份给人读的小样")
+    s.add_argument("--workers", type=int, default=8)
+    s.set_defaults(fn=cmd_sft)
     s = sub.add_parser("check", help="舞台质检：可解、不重复、留给导演的空间")
     s.add_argument("stages", nargs="?", help="逗号分隔；省略则查全部")
     s.add_argument("--blind", action="store_true", help="查封存的盲测舞台")

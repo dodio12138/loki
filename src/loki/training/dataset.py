@@ -283,8 +283,8 @@ REASON = {"C": "让后面的事有来由", "A": "把主动权留给玩家", "I":
           "P": "局面能往前走", "T": "松紧合适", "M": "保持推理公平", "cost": "没有必要的介入"}
 
 
-def render_prompt(inp: dict[str, Any]) -> str:
-    """学生输入的唯一来源。只接受 observation 里的 input，碰不到标签文件。"""
+def render_scene(inp: dict[str, Any]) -> list[str]:
+    """局面部分，不含候选。"""
     v = inp["view"]
     p = v["projection"]
     lines = [f"机制 {v['stage']['mechanism']}｜第 {p['tick']} 刻，还剩 {p['left']}｜剩余干预 {inp['budget']}",
@@ -298,7 +298,12 @@ def render_prompt(inp: dict[str, Any]) -> str:
         lines.append("知情：" + "；".join(f"{x['npc']}知道{x['clue']}{'（在场）' if x['here'] else ''}" for x in k["holders"]))
     lines.append("未了：" + ("；".join(f"{d['id']} 已{d['age']}刻{'，到期' if d['overdue'] else ''}" for d in p["D"]) or "无"))
     lines.append("近事：" + "；".join(f"{e['id']} t{e['tick']} {e['type']} {e['actor'] or ''}>{e['target'] or ''}" for e in v["events"][-10:]))
-    lines.append("候选：")
+    return lines
+
+
+def render_prompt(inp: dict[str, Any]) -> str:
+    """学生输入的唯一来源。只接受 observation 里的 input，碰不到标签文件。"""
+    lines = [*render_scene(inp), "候选："]
     lines += [f"  {c['id']} [{c['authority'] or '-'}] {c['text']}{' 作用:' + ','.join(c['effects']) if c['effects'] else ''} 依据:{','.join(c['refs']) or '无'}" for c in inp["candidates"]]
     return "\n".join(lines)
 

@@ -1,0 +1,31 @@
+{
+ "note": "故事家族的划分，2026-12-26 冻结。新故事要在这里登记，旧的不许改动。lineage：同一个因果骨架的宿主舞台和故事必须在同一集合。",
+ "stories": {
+  "androcles_and_the_lion": "train",
+  "belling_the_cat": "train",
+  "birthday_gifts_heist": "val",
+  "blue_carbuncle": "val",
+  "bremen_town_musicians": "train",
+  "chalk_circle": "train",
+  "cuo_zhan_cui_ning": "train",
+  "damon_and_pythias": "train",
+  "enemy_of_the_people": "test",
+  "fisherman_and_his_wife": "train",
+  "lysistrata": "train",
+  "murders_in_the_rue_morgue": "train",
+  "oedipus_rex": "train",
+  "pied_piper_of_hamelin": "train",
+  "red_headed_league": "train",
+  "rumpelstiltskin": "train",
+  "speckled_band": "train",
+  "sun_quan_decides_for_war": "train",
+  "the_enormous_turnip": "train",
+  "the_happy_prince": "train",
+  "the_necklace": "test",
+  "zadig_dog_and_horse": "test",
+  "zhongshan_wolf": "val"
+ },
+ "lineage": {
+  "bell_cat": "belling_the_cat"
+ }
+}

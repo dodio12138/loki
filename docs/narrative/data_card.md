@@ -36,6 +36,8 @@ loki lab score data/narrative/v2
 
 **和现行路线的关系**（见 [N4 训练路线补充](N4_Language_Model_Training_Addendum.md)）：宿主轨迹主要用来监督“状态怎么变”；`sft` 和 `preferences` 里的选择来自搜索代理，是单独的可选训练组，不和作品示范混在一起。故事标注要先对照原作核对，才进训练。
 
+统一成训练格式后的样本、分组和注意事项见 [loki-sft/1](sft_format.md)。
+
 ## 划分
 
 按故事家族，写死在 `dataset.py` 的 `SPLITS`：训练 19、验证 5、测试 6（含真实雾港宿主上的灯塔）。每个集合都有三种机制。
