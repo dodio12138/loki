@@ -104,3 +104,15 @@ def test_habit_flags_formulaic_labels(tmp_path):
     assert man["habit"]["guess_by_type"] == 1.0 and man["preference_ready"] is False
     assert man["habit"]["table"] == {"event": {"worse": 2}, "information": {"better": 1}, "none": {"tie": 2}}
     assert habit([])["guess_by_type"] is None
+
+
+@pytest.mark.parametrize("rel,ready", [(None, False), ((9, 2), False), ((90, 30), False), ((100, 4), True)])
+def test_preferences_need_a_stability_check(tmp_path, monkeypatch, rel, ready):
+    """没有惯性还不够：重判不稳定、或者根本没测过，都不能拿去做偏好训练。"""
+    from loki.training import story_data
+    monkeypatch.setattr(story_data, "HABIT_MAX", 1.1)
+    (tmp_path / "a.json").write_text(json.dumps(trace(), ensure_ascii=False), encoding="utf-8")
+    if rel:
+        (tmp_path / "reliability.json").write_text(json.dumps({"total": rel[0], "changed": rel[1]}), encoding="utf-8")
+    man = write(tmp_path, tmp_path / "out")
+    assert man["preference_ready"] is ready and bool(man["preference_blockers"]) is not ready and man["stories"] == 1

@@ -17,6 +17,8 @@ from loki.narrative.host import rng, sha
 from loki.training.story_trace import DecisionPoint, StoryTrace, check
 
 SCHEMA = "story-samples/1"
+RETEST_MIN = 0.90  # 规则不变时重判，至少这么多条不变，偏好标签才算稳定
+RETEST_N = 60  # 重判条数少于这个，稳定性就当没测过
 HABIT_MAX = 0.70  # 只看候选类型就能猜中这么多，偏好标签就不可信（先定下，不看结果再调）
 SPLIT_AT = (0.70, 0.85)  # 训练 70% / 验证 15% / 测试 15%，每种机制各自切
 
@@ -24,6 +26,8 @@ SPLIT_AT = (0.70, 0.85)  # 训练 70% / 验证 15% / 测试 15%，每种机制�
 def load_traces(d: str | Path) -> tuple[list[StoryTrace], list[str]]:
     good, bad = [], []
     for f in sorted(Path(d).rglob("*.json")):
+        if f.name == "reliability.json":
+            continue
         raw = json.loads(f.read_text(encoding="utf-8"))
         for x in raw if isinstance(raw, list) else [raw]:
             t = StoryTrace.model_validate(x)
@@ -166,12 +170,20 @@ def write(src: str | Path, out: str | Path) -> dict[str, Any]:
     b, out = build(src), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     h = habit(b["decisions"])
-    usable = h["guess_by_type"] is not None and h["guess_by_type"] < HABIT_MAX
+    f = Path(src) / "reliability.json"
+    rel = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"total": 0, "changed": 0}
+    why = []
+    if h["guess_by_type"] is None or h["guess_by_type"] >= HABIT_MAX:
+        why.append("只看候选类型就能猜中太多标签")
+    if rel["total"] < RETEST_N:
+        why.append(f"稳定性没测够：只重判了 {rel['total']} 条，变了 {rel['changed']} 条")
+    elif 1 - rel["changed"] / rel["total"] < RETEST_MIN:
+        why.append(f"重判不稳定：{rel['total']} 条变了 {rel['changed']} 条")
     for name in ("decisions", "understanding"):
         (out / f"story_{name}.jsonl").write_text(
             "".join(json.dumps(x, ensure_ascii=False, sort_keys=True) + "\n" for x in b[name]), encoding="utf-8")
     man = {"schema": SCHEMA, "stories": b["stories"], "splits": b["splits"], "annotators": b["annotators"], "rejected": b["bad"],
-           "rows": {k: len(b[k]) for k in ("decisions", "understanding")}, "habit": h, "preference_ready": usable,
+           "rows": {k: len(b[k]) for k in ("decisions", "understanding")}, "habit": h, "preference_ready": not why, "preference_blockers": why, "retest": rel,
            "human_review": "pending"}
     (out / "stories_manifest.json").write_text(json.dumps(man, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return man

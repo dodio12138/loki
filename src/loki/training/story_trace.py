@@ -201,7 +201,8 @@ def check(t: StoryTrace) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    files = [f for a in argv for f in (sorted(Path(a).rglob("*.json")) if Path(a).is_dir() else [Path(a)])]
+    files = [f for a in argv for f in (sorted(Path(a).rglob("*.json")) if Path(a).is_dir() else [Path(a)])
+             if f.name != "reliability.json"]
     failed = 0
     for f in files:
         try:
