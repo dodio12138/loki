@@ -25,9 +25,9 @@ from loki.narrative.project import DUE_AFTER, entropy
 from loki.protocol import Event, VerbCall, VerbReceipt, VerbSpec
 
 OPPORTUNITIES = {
-    "storm": ("complication", "风暴压向港口"),
-    "visitor": ("setup", "一条陌生的船靠了岸"),
-    "lit": ("omen", "旧灯塔又亮了一下"),
+    "storm": ("complication", "风暴压向港口", "weather()=storm"),
+    "visitor": ("setup", "一条陌生的船靠了岸", "arrives(visitor)=harbor"),
+    "lit": ("omen", "旧灯塔又亮了一下", "lit(lighthouse)=true"),
 }
 TOPICS = ["昨夜", "撞门", "灰须"]
 INVITE_MIN = -0.3  # 对玩家的态度低于这个数就不会应邀
@@ -298,8 +298,9 @@ class FogStage(StageHost):
             out.append(Option(verb, args, beat, tuple(refs), text))
             return True
 
-        for oid, (beat, text) in sorted(OPPORTUNITIES.items()):
-            add("opportunity", {"id": oid}, beat, [], text)
+        for oid, (beat, text, effect) in sorted(OPPORTUNITIES.items()):
+            if add("opportunity", {"id": oid}, beat, [], text):
+                out[-1] = out[-1]._replace(effects=(effect,))
         here = w.player.location
         ties = {v["npc"]: [v["event"]] for v in self.refusals.values()}
         n = 0

@@ -37,6 +37,7 @@ class Candidate(BaseModel):
     cost: int = 0
     origin: Literal["base", "composed"] = "base"
     text: str = ""
+    effects: list[str] = Field(default_factory=list)  # 这一步直接改变什么（舞台公开声明的）
 
     @property
     def key(self) -> str:
@@ -288,7 +289,7 @@ class DirectorRuntime:
             for o in host.options():
                 if AUTHORITY.get(o.verb) in self.authority:
                     raw.append({"verb": o.verb, "args": o.args, "authority": AUTHORITY[o.verb], "beat": o.beat,
-                                "refs": list(o.refs), "cost": 1, "text": o.text})
+                                "refs": list(o.refs), "cost": 1, "text": o.text, "effects": list(o.effects)})
             raw = raw[:MAX_CANDIDATES]
             have = {option_key(r["verb"], r.get("args", {})) for r in raw}
             for p in self.plans:  # 已提交计划的下一步：每次都按当前局面重新验

@@ -31,7 +31,7 @@ from loki.narrative.policies import (
 )
 from loki.narrative.stage import load_stage, similarity, structure_signature
 
-DATASET = "narrative-lab/1"
+DATASET = "narrative-lab/2"  # 2：候选写明机会的直接作用
 SPLITS: dict[str, list[str]] = {
     "train": ["archive_room", "two_keys", "false_alibi", "melting_ice", "split_witness", "no_culprit", "sealed_letter",
               "chain_gift", "winter_loan", "proud_smith", "two_beds", "crossed_gifts", "bad_debt",
@@ -67,7 +67,7 @@ def observation(req: Request, env: NarrativeEnv, sid: str, behavior: str, run: d
                        "snapshot": req.state_digest, "tick": req.tick, "revision": req.revision},
         "input": {"reasons": req.reasons, "budget": req.budget, "view": req.view,
                   "candidates": [{"id": c.id, "verb": c.verb, "args": c.args, "authority": c.authority,
-                                  "refs": c.refs, "cost": c.cost, "origin": c.origin, "text": c.text}
+                                  "refs": c.refs, "cost": c.cost, "origin": c.origin, "text": c.text, "effects": c.effects}
                                  for c in req.candidates]},
     }
 
@@ -299,7 +299,7 @@ def render_prompt(inp: dict[str, Any]) -> str:
     lines.append("未了：" + ("；".join(f"{d['id']} 已{d['age']}刻{'，到期' if d['overdue'] else ''}" for d in p["D"]) or "无"))
     lines.append("近事：" + "；".join(f"{e['id']} t{e['tick']} {e['type']} {e['actor'] or ''}>{e['target'] or ''}" for e in v["events"][-10:]))
     lines.append("候选：")
-    lines += [f"  {c['id']} [{c['authority'] or '-'}] {c['text']} 依据:{','.join(c['refs']) or '无'}" for c in inp["candidates"]]
+    lines += [f"  {c['id']} [{c['authority'] or '-'}] {c['text']}{' 作用:' + ','.join(c['effects']) if c['effects'] else ''} 依据:{','.join(c['refs']) or '无'}" for c in inp["candidates"]]
     return "\n".join(lines)
 
 

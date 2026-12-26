@@ -91,6 +91,7 @@ class Option(NamedTuple):
     beat: str
     refs: tuple[str, ...]
     text: str
+    effects: tuple[str, ...] = ()  # 舞台声明过的直接作用；角色会不会响应不在内
 
 
 def rng(*parts: Any) -> random.Random:
@@ -943,15 +944,15 @@ class RuleHost(StageHost):
         here = f.get(("at", ("player",)))
         deps = self.dependencies()
 
-        def add(verb: str, args: dict[str, str], beat: str, refs: list[str], text: str) -> bool:
+        def add(verb: str, args: dict[str, str], beat: str, refs: list[str], text: str, effects: list[str] | None = None) -> bool:
             if self.precheck(verb, args):
                 return False
-            out.append(Option(verb, args, beat, tuple(r for r in dict.fromkeys(refs) if r), text))
+            out.append(Option(verb, args, beat, tuple(r for r in dict.fromkeys(refs) if r), text, tuple(effects or ())))
             return True
 
         for oid in sorted(self.st.opps):
             o, when, _ = self.st.opps[oid]
-            add("opportunity", {"id": oid}, o.beat, self._sources(when, None, {}), o.text)
+            add("opportunity", {"id": oid}, o.beat, self._sources(when, None, {}), o.text, o.do)
         ties = {e: d["refs"] for d in deps for e in d["entities"]}
         mates = [n for n in self.st.npcs if f.get(("at", (n,))) == here]
         unknown = [c for c in self.pack.clues if not f.get(("knows", ("player", c)))]
