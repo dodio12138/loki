@@ -1,8 +1,12 @@
 # Narrative Lab 状态
 
-更新：2026-12-26　分支 `feat/narrative-lab`（基线 `main` = `2fdcb8a`，未 push）
+更新：2026-12-26　分支 `feat/narrative-lab`（基线 `main` = `2fdcb8a`）
 
-**阶段：N0–N2 完成；N3 数据通过机器审计，人工审核未做。N4 第一轮小 ranker 已训练，G09 未通过（见 `model_card_ranker.md`）。下一步是补故事家族，不是加大模型。**
+**阶段：N0–N2 完成；N3 数据通过机器审计，人工审核未做。N4 第一轮小 ranker 已训练，G09 未通过（见 `model_card_ranker.md`）。原实验结论保留；最新开发优先级见下方 N4 补充。**
+
+## 最新 N4 研究决定
+
+参见 [小语言模型直接结构 SFT 训练路线](N4_Language_Model_Training_Addendum.md)。先校验 Story Trace JSON 并转换为结构理解、状态预测和导演决策监督样本，直接训练已有语言能力的小模型。冻结第一轮 ranker 为对照；不要求先优化 ranker 或训练额外评分器；暂不使用跨集评分，人工/半自动结构核查，偏好训练及在线 RL 后置。此决定未改变既有 G09 FAIL、未执行训练及 BLOCKED 事实。
 
 ## 验收对照
 
