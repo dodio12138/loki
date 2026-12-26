@@ -191,6 +191,23 @@ def answer(tok: Any, m: Any, rows: list[dict[str, Any]], file: Path, batch: int,
     return True
 
 
+def loss_of(m: Any, b: dict[str, list[list[int]]]) -> tuple[Any, int]:
+    """回答部分的损失之和，和它的 token 数。
+
+    只给每条自己的回答位置算词表输出：词表有 15 万项，整段都算，一批就要好几 GB 显存。
+    LoRA 是直接装进底座里的，所以从底座取隐藏状态，结果和走 m(...) 一样。
+    """
+    import torch
+    t = {k: torch.tensor(v, device=m.device) for k, v in b.items()}
+    want = t["labels"][:, 1:]
+    on = want != IGNORE
+    base = m.get_base_model()
+    with torch.autocast(m.device.type, dtype=torch.float16, enabled=m.device.type == "cuda"):
+        hidden = base.model(input_ids=t["input_ids"], attention_mask=t["attention_mask"], use_cache=False).last_hidden_state
+        out = base.lm_head(hidden[:, :-1][on])
+    return torch.nn.functional.cross_entropy(out.float(), want[on], reduction="sum"), int(on.sum())
+
+
 def val_loss(tok: Any, m: Any, rows: list[dict[str, Any]], limit: int, batch: int) -> dict[str, float]:
     """按来源分开算，再取平均：宿主样本多，混在一起会盖住故事。"""
     import torch
@@ -198,13 +215,12 @@ def val_loss(tok: Any, m: Any, rows: list[dict[str, Any]], limit: int, batch: in
     got: dict[str, list[float]] = {}
     for s in sorted({source(x) for x in rows}):
         xs = [e for x in rows if source(x) == s and (e := encode(tok, x, limit))]
+        xs.sort(key=lambda e: len(e["input_ids"]))  # 长短相近的放一批，少补空
         total = n = 0.0
         for i in range(0, len(xs), batch):
-            b = {k: torch.tensor(v, device=m.device) for k, v in pad(xs[i:i + batch], tok.pad_token_id).items()}
-            k = int((b["labels"] != IGNORE).sum())
-            with torch.no_grad(), torch.autocast(m.device.type, dtype=torch.float16, enabled=m.device.type == "cuda"):
-                total += float(m(**b).loss) * k
-            n += k
+            with torch.no_grad():
+                x, k = loss_of(m, pad(xs[i:i + batch], tok.pad_token_id))
+            total, n = total + float(x), n + k
         got[s] = [total, n]
     out = {s: round(t / n, 4) for s, (t, n) in got.items() if n}
     return {**out, "mean": round(sum(out.values()) / len(out), 4)}
@@ -266,9 +282,10 @@ def train(a: argparse.Namespace, until: float) -> bool:
     note(out, event="resume" if ck else "start", step=step, rows=len(rows), too_long=dropped,
          shares=shares(src, a.story_share), trainable=sum(p.numel() for p in params),
          device=torch.cuda.get_device_name() if cuda else "cpu", torch=torch.__version__)
-    begun, seen = time.time(), 0.0
+    spent, seen = 0.0, 0.0  # spent 只算训练，不含验证和存盘
     n0 = step
     while step < a.steps:
+        t0 = time.time()
         m.train()
         torch.manual_seed(a.seed * 100_003 + step)  # 丢弃掩码也由步数决定
         for g in opt.param_groups:
@@ -278,10 +295,7 @@ def train(a: argparse.Namespace, until: float) -> bool:
         words = sum(sum(t != IGNORE for t in r) for b in batches for r in b["labels"])
         loss_sum = 0.0
         for b in batches:
-            t = {k: torch.tensor(v, device=m.device) for k, v in b.items()}
-            k = int((t["labels"] != IGNORE).sum())
-            with torch.autocast(m.device.type, dtype=torch.float16, enabled=cuda):
-                loss = m(**t).loss * k / words
+            loss = loss_of(m, b)[0] / words
             scaler.scale(loss).backward()
             loss_sum += float(loss.detach())
         scaler.unscale_(opt)
@@ -291,14 +305,16 @@ def train(a: argparse.Namespace, until: float) -> bool:
         opt.zero_grad(set_to_none=True)
         step += 1
         seen += loss_sum
+        spent += time.time() - t0
         stop = time.time() > until
         if step % a.log == 0:
-            note(out, event="train", step=step, loss=round(seen / a.log, 4), sec_per_step=round((time.time() - begun) / (step - n0), 2))
+            note(out, event="train", step=step, loss=round(seen / a.log, 4), sec_per_step=round(spent / (step - n0), 2),
+                 peak_gb=round(torch.cuda.max_memory_allocated() / 2**30, 2) if cuda else None)
             seen = 0.0
         if step % a.check == 0 or step == a.steps or stop:
             v = None
             if step % a.check == 0 or step == a.steps:
-                v = val_loss(tok, m, val, a.limit, a.batch * 2)
+                v = val_loss(tok, m, val, a.limit, a.answer_batch)
                 note(out, event="val", step=step, **v)
                 if best is None or v["mean"] < best["mean"]:
                     best = {"step": step, "mean": v["mean"]}
@@ -321,8 +337,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--recipe", default="core")
     p.add_argument("--split", default="val", choices=["val", "test"])
     p.add_argument("--hours", type=float, default=8.0, help="到点就存盘退出，下次接着跑")
-    p.add_argument("--batch", type=int, default=8)
-    p.add_argument("--accum", type=int, default=2)
+    p.add_argument("--batch", type=int, default=2, help="一次进显卡几条；T4 只有 15 GB，长样本放不下 8 条")
+    p.add_argument("--accum", type=int, default=8, help="攒几批更新一次；每步实际用 batch × accum 条")
+    p.add_argument("--answer-batch", type=int, default=16, help="答题和算验证损失时一批几条，不影响训练")
     p.add_argument("--steps", type=int, default=2000)
     p.add_argument("--lr", type=float, default=2e-4)
     p.add_argument("--warmup", type=int, default=50)
@@ -347,7 +364,7 @@ def main(argv: list[str] | None = None) -> None:
     elif not (out / "done.json").exists():
         raise SystemExit("还没训练完")
     tok, m = load(a.model, out / "best" if a.mode == "eval" else None, False)
-    ok = answer(tok, m, rows, out / f"pred_{a.split}.jsonl", a.batch, until, lambda **kw: note(out, split=a.split, **kw))
+    ok = answer(tok, m, rows, out / f"pred_{a.split}.jsonl", a.answer_batch, until, lambda **kw: note(out, split=a.split, **kw))
     raise SystemExit(0 if ok else 3)
 
 

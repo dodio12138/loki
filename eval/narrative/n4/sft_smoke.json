@@ -1,0 +1,33 @@
+{
+ "note": "第一次上显卡的试跑，只验证程序能用，成绩没有意义。数字从 Kaggle 页面抄录。",
+ "date": "2026-12-26",
+ "env": {
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "peft": "0.21.2"
+ },
+ "steps": 40,
+ "answered_rows": 64,
+ "train_loss_first_last": [
+  2.784,
+  1.3584
+ ],
+ "val_loss": {
+  "20": 1.1525,
+  "40": 1.0686
+ },
+ "resume_gap": {
+  "train": 0.0021,
+  "val": 0.0003
+ },
+ "train_peak_gb": 6.86,
+ "sec_per_step": 3.75,
+ "sec_per_val": 110,
+ "seconds": {
+  "零样本": 88.8,
+  "一口气": 403.2,
+  "续跑": 399.4,
+  "答题": 80.1
+ }
+}
