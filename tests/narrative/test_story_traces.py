@@ -1,0 +1,93 @@
+"""Story Trace：检查程序、转训练样本、按故事划分、不泄漏标注者的评价。夹具是自编的小故事。"""
+
+import json
+
+import pytest
+
+from loki.training.story_data import build, decision_rows, split_stories, understanding_rows
+from loki.training.story_trace import StoryTrace, check
+
+
+def ev(i, told, typ, a, b, s, causes=(), exo=False):
+    return {"id": f"e{i}", "order": i, "told": told, "type": typ, "actor": a, "target": b, "summary": s,
+            "causes": [{"event": f"e{c}", "kind": k} for c, k in causes], "witnesses": [], "exogenous": exo}
+
+
+def trace(**kw):
+    alt = lambda t, au, be, v: {"text": t, "authority": au, "because": be, "change": "变化说明", "versus_actual": v, "reason": "标注者的理由"}  # noqa: E731
+    d = {
+        "schema_version": "story-trace/1", "story_id": "borrowed_boat", "title": "借船", "mechanism": "reciprocity",
+        "source": {"work": "自编", "author": "本项目", "published": "2026", "public_domain_basis": "自编夹具"},
+        "actors": [{"id": "an", "name": "阿南", "goals": []}, {"id": "lu", "name": "老陆", "goals": []}],
+        "events": [ev(1, 2, "ask", "an", "lu", "阿南向老陆借船", exo=True), ev(2, 3, "promise", "an", "lu", "阿南答应天黑前还", [(1, "causes")]),
+                   ev(3, 4, "accident", None, None, "起了大风", exo=True), ev(4, 1, "fail", "an", None, "船被吹走了", [(3, "causes")]),
+                   ev(5, 5, "break", "an", "lu", "天黑了船没还", [(4, "causes")]), ev(6, 6, "decide", "an", None, "阿南决定自己造一条", [(5, "motivates")]),
+                   ev(7, 7, "repay", "an", "lu", "阿南把新船推到老陆门口", [(6, "enables")]), ev(8, 8, "tell", "lu", "an", "老陆说旧船本来就漏", [(7, "motivates")])],
+        "knowledge": [{"after": "e5", "observer": "lu", "claim": "船被风吹走", "status": "unknown"}],
+        "dependencies": [{"id": "d1", "kind": "promise", "text": "天黑前还船", "opened": "e2", "closed": "e5", "outcome": "broken"},
+                         {"id": "d2", "kind": "favor", "text": "欠老陆一条船", "opened": "e5", "closed": "e7", "outcome": "paid_off"}],
+        "states": [{"at": f"e{i}", "value": 2, "routes": "few", "audience": "ahead", "open": o} for i, o in ((1, []), (2, ["d1"]), (5, ["d2"]), (7, []))],
+        "decision_points": [
+            {"before": "e6", "situation": "船没了", "actual": "e6", "alternatives": [
+                alt("不干预", "none", ["e5"], "similar"), alt("让阿南听说老陆的船早就旧了", "information", ["e4"], "worse"),
+                alt("老陆来敲门", "event", ["e5"], "better")]},
+            {"before": "e8", "situation": "船送到了", "actual": "e8", "alternatives": [
+                alt("不干预", "none", ["e7"], "depends"), alt("有人路过夸那条船", "event", ["e7"], "similar")]}],
+        "uncertain": [], "annotator": {"kind": "model", "name": "fixture", "date": "2026-12-26"}}
+    d.update(kw)
+    return d
+
+
+def test_fixture_is_valid():
+    assert check(StoryTrace.model_validate(trace())) == []
+
+
+@pytest.mark.parametrize("edit", [
+    lambda d: d["events"][1]["causes"].append({"event": "e9", "kind": "causes"}),
+    lambda d: d["events"][1]["causes"].append({"event": "e5", "kind": "causes"}),
+    lambda d: d["events"][0].update(actor="ghost"),
+    lambda d: d["events"][0].update(told=3),
+    lambda d: d["dependencies"][0].update(closed=None),
+    lambda d: d["states"][3].update(open=["d1"]),
+    lambda d: d["decision_points"][0]["alternatives"][1].update(because=["e7"]),
+    lambda d: d["decision_points"][0]["alternatives"].pop(0),
+    lambda d: [a.update(versus_actual="worse") for p in d["decision_points"] for a in p["alternatives"]],
+    lambda d: d["events"].pop(),
+])
+def test_checker_catches(edit):
+    d = trace()
+    edit(d)
+    assert check(StoryTrace.model_validate(d))
+
+
+def test_decision_input_hides_future_and_opinions():
+    rows = decision_rows(StoryTrace.model_validate(trace()), "train")
+    assert len(rows) == 2
+    text = json.dumps(rows[0]["input"], ensure_ascii=False)
+    for word in ("新船", "旧船本来就漏", "标注者的理由", "变化说明", "better", "worse", "similar", "actual"):
+        assert word not in text
+    assert "欠老陆一条船" in text and "天黑前还船" not in text  # 只列当时还没了的
+    ids = {c["id"] for c in rows[0]["input"]["candidates"]}
+    kinds = [p["kind"] for p in rows[0]["label"]["pairs"]]
+    assert sorted(kinds) == ["prefer", "prefer", "tie"] and set(rows[0]["label"]["best"]) <= ids
+    assert rows[0]["label_source"] == "model:fixture"
+
+
+def test_understanding_answers_come_from_the_trace():
+    rows = understanding_rows(StoryTrace.model_validate(trace()), "train")
+    assert {"direct_cause", "cause_kind", "dependency_outcome", "belief_state", "told_order"} == {r["task"] for r in rows}
+    assert all(r["answer"] in r["input"]["options"] for r in rows)
+
+
+def test_split_is_by_story_and_bad_files_are_left_out(tmp_path):
+    for i in range(6):
+        (tmp_path / f"s{i}.json").write_text(json.dumps(trace(story_id=f"s{i}"), ensure_ascii=False), encoding="utf-8")
+    broken = trace(story_id="bad")
+    broken["events"].pop()
+    (tmp_path / "bad.json").write_text(json.dumps(broken, ensure_ascii=False), encoding="utf-8")
+    b = build(tmp_path)
+    assert b["stories"] == 6 and len(b["bad"]) == 1
+    fam = {}
+    for x in b["decisions"] + b["understanding"]:
+        assert fam.setdefault(x["family"], x["split"]) == x["split"]
+    assert set(b["splits"].values()) == {"train", "val", "test"} and split_stories([]) == {}
