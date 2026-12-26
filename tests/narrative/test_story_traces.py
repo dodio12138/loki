@@ -79,6 +79,16 @@ def test_understanding_answers_come_from_the_trace():
     assert all(r["answer"] in r["input"]["options"] for r in rows)
 
 
+def test_audience_learns_in_telling_order():
+    """倒叙：读者先听到“船被吹走了”(e4)，那一刻还没听到借船和承诺。角色则按实际发生的先后。"""
+    d = trace()
+    d["knowledge"] = [{"after": "e4", "observer": o, "claim": "船没了", "status": "knows"} for o in ("audience", "an")]
+    rows = {r["input"]["question"][:3]: [x.split()[0] for x in r["input"]["log"]]
+            for r in understanding_rows(StoryTrace.model_validate(d), "train") if r["task"] == "belief_state"}
+    assert rows["讲到 "] == ["e4"]
+    assert rows["到 e"] == ["e1", "e2", "e3", "e4"]
+
+
 def test_split_is_by_story_and_bad_files_are_left_out(tmp_path):
     for i in range(6):
         (tmp_path / f"s{i}.json").write_text(json.dumps(trace(story_id=f"s{i}"), ensure_ascii=False), encoding="utf-8")

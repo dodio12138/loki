@@ -26,7 +26,7 @@ SPLIT_AT = (0.70, 0.85)  # 训练 70% / 验证 15% / 测试 15%，每种机制�
 def load_traces(d: str | Path) -> tuple[list[StoryTrace], list[str]]:
     good, bad = [], []
     for f in sorted(Path(d).rglob("*.json")):
-        if f.name == "reliability.json":
+        if f.name in ("reliability.json", "excluded.json"):
             continue
         raw = json.loads(f.read_text(encoding="utf-8"))
         for x in raw if isinstance(raw, list) else [raw]:
@@ -128,8 +128,14 @@ def understanding_rows(t: StoryTrace, split: str) -> list[dict[str, Any]]:
     st = {"knows": "知道", "believes_false": "信以为真，其实是假的", "suspects": "有所怀疑", "unknown": "不知道"}
     who = {a.id: a.name for a in t.actors} | {"audience": "读者"}
     for k in t.knowledge:
-        log = [e for e in by_order if e.order <= ev[k.after].order]
-        add("belief_state", f"到 {k.after} 为止，{who[k.observer]}对「{k.claim}」是什么状态？", st[k.status], list(st.values()), log)
+        # 角色按发生顺序，读者按讲述顺序：倒叙里读者不能提前知道后来才讲的事
+        if k.observer == "audience":
+            log = [e for e in told if e.told <= ev[k.after].told]
+            q = f"讲到 {k.after} 为止，读者对「{k.claim}」是什么状态？"
+        else:
+            log = [e for e in by_order if e.order <= ev[k.after].order]
+            q = f"到 {k.after} 发生为止，{who[k.observer]}对「{k.claim}」是什么状态？"
+        add("belief_state", q, st[k.status], list(st.values()), log)
     flips = [(a, b) for a in told for b in told if a.told < b.told and a.order > b.order]
     if flips:
         a, b = r.choice(flips)

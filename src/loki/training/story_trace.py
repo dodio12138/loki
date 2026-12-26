@@ -66,6 +66,12 @@ class StoryEvent(_M):
 
 
 class Knowledge(_M):
+    """谁在什么时候知道什么。
+
+    after 的读法看观察者：角色按**实际发生**的先后（那件事发生之后），
+    读者（audience）按**讲述**的先后（讲完那件事之后）。倒叙故事里两者不同。
+    """
+
     after: str
     observer: str  # 角色 id 或 audience
     claim: str
@@ -82,6 +88,8 @@ class Dependency(_M):
 
 
 class StatePoint(_M):
+    """某件事实际发生之后的局面。audience 一栏在倒叙故事里含义不清，目前不进任何训练样本。"""
+
     at: str  # 事件之后
     value: Literal[0, 1, 2, 3]  # 此刻押了多少
     routes: Literal["many", "few", "one", "none", "unknown"]  # 主要目标还有几条路
@@ -202,7 +210,7 @@ def check(t: StoryTrace) -> list[str]:
 
 def main(argv: list[str]) -> int:
     files = [f for a in argv for f in (sorted(Path(a).rglob("*.json")) if Path(a).is_dir() else [Path(a)])
-             if f.name != "reliability.json"]
+             if f.name not in ("reliability.json", "excluded.json")]
     failed = 0
     for f in files:
         try:
