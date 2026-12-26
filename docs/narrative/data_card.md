@@ -1,11 +1,13 @@
-# 数据卡：narrative-lab/1（v1）
+# 数据卡：narrative-lab/2（v2）
+
+> v2 只在候选里加了一项：机会的直接作用（如 `open(annex)=true`）。标签、推演和 v1 逐字节相同，下面的数字不变。v2 的清单和审计在 `eval/narrative/v2/`。
 
 2026-12-26 生成。数据在本地 `data/narrative/v1/`（约 137 MB，不入库）；划分、哈希、审计和分数在 `eval/narrative/v1/`。
 
 ```bash
-loki lab data  --out data/narrative/v1 --seeds 16 --workers 12   # 约 5 分钟（i9-9980HK）
-loki lab audit data/narrative/v1 --replay 48
-loki lab score data/narrative/v1
+loki lab data  --out data/narrative/v2 --seeds 16 --workers 12   # 约 5 分钟（i9-9980HK）
+loki lab audit data/narrative/v2 --replay 48
+loki lab score data/narrative/v2
 ```
 
 ## 内容

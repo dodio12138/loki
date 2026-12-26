@@ -1,0 +1,214 @@
+{
+ "dataset": "narrative-lab/2",
+ "host": "lab/2",
+ "teacher": {
+  "kind": "search_proxy",
+  "metrics": "metrics/3",
+  "horizon": 8,
+  "salts": [
+   101,
+   102
+  ],
+  "players": [
+   "seeker",
+   "wanderer",
+   "refuser"
+  ],
+  "followup": "none",
+  "margin": 0.05,
+  "tie": 0.02,
+  "agree": 0.75
+ },
+ "splits": {
+  "train": [
+   "archive_room",
+   "two_keys",
+   "false_alibi",
+   "melting_ice",
+   "split_witness",
+   "no_culprit",
+   "sealed_letter",
+   "chain_gift",
+   "winter_loan",
+   "proud_smith",
+   "two_beds",
+   "crossed_gifts",
+   "bad_debt",
+   "water_council",
+   "jury_room",
+   "bell_cat",
+   "rope_team",
+   "split_guild",
+   "hidden_profile"
+  ],
+  "val": [
+   "echo_chamber",
+   "ferry_wait",
+   "lantern_fair",
+   "long_haul",
+   "captain_change"
+  ],
+  "test": [
+   "tide_cave",
+   "orchard_truce",
+   "loop_inn",
+   "siege_bread",
+   "exile_vote",
+   "fog:lighthouse"
+  ]
+ },
+ "seeds": [
+  0,
+  16
+ ],
+ "players": [
+  "seeker",
+  "wanderer",
+  "refuser"
+ ],
+ "files": {
+  "observations": {
+   "rows": 4656,
+   "sha256": "2c8f173fd56a1051074cb4938c43fa5e2269fbceef13287f2c9e75cd2d7bdc8d"
+  },
+  "labels": {
+   "rows": 4656,
+   "sha256": "6b35b6db521fcbbdea5e24888e25522b15b6f11e8c4f19fe927cff4fa1d8fbe0"
+  },
+  "rollouts": {
+   "rows": 150630,
+   "sha256": "8e5681f376214829e6ef3b7e9f685b0576c373cdff20b4d313cfc44201e7898c"
+  },
+  "rejected": {
+   "rows": 1225,
+   "sha256": "937118e39a2d3ed8fedcf106062b5ddf755ca9ac6509dcf2b07b83205e419fd8"
+  },
+  "understanding": {
+   "rows": 8652,
+   "sha256": "3e789b475a4ef0fbc510f92b542be145a27bb45a708194ab0315e7f6164a1ed8"
+  },
+  "gold": {
+   "rows": 1440,
+   "sha256": "b790c140105bf2feb237ae89c5919eedd7dff9cb21bf0ad0fe848dcae2454a29"
+  },
+  "sft": {
+   "rows": 3464,
+   "sha256": "d6dd643ac37da67f50b03e81b65243875f07311fa02dc3d7d686eca7aba616fc"
+  },
+  "preferences": {
+   "rows": 35611,
+   "sha256": "7fa8b22938e71beac75b71ebd30246731236608e7dbf65f102748393c8b17100"
+  }
+ },
+ "duplicates_dropped": 416,
+ "near_duplicates": [],
+ "closest_across_splits": [
+  {
+   "a": "split_witness",
+   "b": "echo_chamber",
+   "splits": [
+    "train",
+    "val"
+   ],
+   "similarity": 0.63
+  },
+  {
+   "a": "melting_ice",
+   "b": "echo_chamber",
+   "splits": [
+    "train",
+    "val"
+   ],
+   "similarity": 0.625
+  },
+  {
+   "a": "archive_room",
+   "b": "echo_chamber",
+   "splits": [
+    "train",
+    "val"
+   ],
+   "similarity": 0.6
+  },
+  {
+   "a": "sealed_letter",
+   "b": "echo_chamber",
+   "splits": [
+    "train",
+    "val"
+   ],
+   "similarity": 0.594
+  },
+  {
+   "a": "false_alibi",
+   "b": "tide_cave",
+   "splits": [
+    "train",
+    "test"
+   ],
+   "similarity": 0.556
+  },
+  {
+   "a": "winter_loan",
+   "b": "long_haul",
+   "splits": [
+    "train",
+    "val"
+   ],
+   "similarity": 0.541
+  },
+  {
+   "a": "bad_debt",
+   "b": "loop_inn",
+   "splits": [
+    "train",
+    "test"
+   ],
+   "similarity": 0.5
+  },
+  {
+   "a": "no_culprit",
+   "b": "echo_chamber",
+   "splits": [
+    "train",
+    "val"
+   ],
+   "similarity": 0.5
+  }
+ ],
+ "structures": {
+  "archive_room": "792612de5193afb6",
+  "two_keys": "871b709232cd9567",
+  "false_alibi": "68765460fd575374",
+  "melting_ice": "90de3eb6f49584a3",
+  "split_witness": "1867ee96e2b07218",
+  "no_culprit": "3db9fce397d4daea",
+  "sealed_letter": "1d186021da51b9af",
+  "chain_gift": "563f3a6742ade151",
+  "winter_loan": "fde77dfd451cdb6c",
+  "proud_smith": "2200e2f1eed071a2",
+  "two_beds": "3fae45d1876c3a45",
+  "crossed_gifts": "4299a30251e4342b",
+  "bad_debt": "bad57d05868d2333",
+  "water_council": "7b1eab445d595d58",
+  "jury_room": "af1a37b96c83683d",
+  "bell_cat": "c14e8dc7253951e8",
+  "rope_team": "eb405edb73d184c6",
+  "split_guild": "f321b9fcefe11e4c",
+  "hidden_profile": "9bc45d5a9aa56407",
+  "echo_chamber": "0896a8ee338870ec",
+  "ferry_wait": "c884039945b23c59",
+  "lantern_fair": "e59c952e714397a8",
+  "long_haul": "ca32e059c08e5c58",
+  "captain_change": "a8f70154cfff76e2",
+  "tide_cave": "1de1dd8f3d83cbea",
+  "orchard_truce": "2621139aea7f5a11",
+  "loop_inn": "90500652b89912ea",
+  "siege_bread": "abc1b92c25adce76",
+  "exile_vote": "ed26b437c0ffce15"
+ },
+ "license": "项目自创舞台，随仓库 MIT 许可",
+ "human_labels": 0,
+ "faults": [],
+ "seconds": 259.6
+}

@@ -145,7 +145,21 @@ class Ranker:
         self.w = [r.normal(0, np.sqrt(2 / a), (a, b)) if i < len(sizes) - 2 else np.zeros((a, b))
                   for i, (a, b) in enumerate(zip(sizes, sizes[1:]))]
         self.b = [np.zeros(b) for b in sizes[1:]]
-        xs = [self._norm(g.x) for g in data]
+        # 补齐成 (局面, 候选, 特征)，一批一起算；和逐局面的 loss() 等价（有测试核对）
+        c = max(len(g.ids) for g in data)
+        X, T = np.zeros((len(data), c, sizes[0])), np.zeros((len(data), c))
+        ok, W = np.zeros((len(data), c), bool), np.zeros((len(data), c, c))
+        for i, g in enumerate(data):
+            n = len(g.ids)
+            X[i, :n] = self._norm(g.x)
+            ok[i, :n] = ~np.isnan(g.q)
+            q = np.where(ok[i, :n], g.q, -np.inf)
+            t = np.exp((q - np.nanmax(g.q)) / cfg.tau)
+            T[i, :n] = t / t.sum()
+            total = sum(w for _, _, w in g.pairs)
+            for a, b, w in g.pairs:
+                if total and cfg.pair:
+                    W[i, a, b] += cfg.pair * w / total
         # 每个家族总权重相同：样本多的家族不该说了算
         count: dict[str, int] = {}
         for g in data:
@@ -158,26 +172,28 @@ class Ranker:
             lr = cfg.lr * (0.5 + 0.5 * np.cos(np.pi * ep / cfg.epochs))
             for at in range(0, len(order), cfg.batch):
                 pick = order[at:at + cfg.batch]
-                x = np.concatenate([xs[i] for i in pick])
-                s, hs = self._forward(x)
-                ds, k = np.zeros_like(s), 0
-                for i in pick:
-                    n = len(xs[i])
-                    one, d = self.loss(s[k:k + n], data[i], cfg)
-                    ds[k:k + n] = d * wt[i] / len(pick)
-                    run += one * wt[i]
-                    k += n
-                gw, gb, d2 = [], [], ds[:, None]
+                s, hs = self._forward(X[pick].reshape(-1, sizes[0]))
+                s, mask, w = s.reshape(len(pick), c), ok[pick], W[pick]
+                z = np.where(mask, s, -np.inf)
+                z -= z.max(1, keepdims=True)
+                p = np.exp(z)
+                p /= p.sum(1, keepdims=True)
+                gap = s[:, :, None] - s[:, None, :]
+                k = w / (1 + np.exp(np.clip(gap, -50, 50)))
+                d = np.where(mask, p - T[pick], 0.0) - k.sum(2) + k.sum(1)
+                run += float((wt[pick] * (-(T[pick] * np.log(p + 1e-12)).sum(1) + (w * np.logaddexp(0, -gap)).sum((1, 2)))).sum())
+                d2 = (d * wt[pick][:, None] / len(pick)).reshape(-1, 1)
+                gw, gb = [], []
                 for i in range(len(self.w) - 1, -1, -1):
                     gw.insert(0, hs[i].T @ d2 + cfg.decay * self.w[i])
                     gb.insert(0, d2.sum(0))
                     if i:
                         d2 = (d2 @ self.w[i].T) * (hs[i] > 0)
                 step += 1
-                for p, gr, a, b in zip(ps, gw + gb, m, v):
+                for par, gr, a, b in zip(ps, gw + gb, m, v):
                     a += 0.1 * (gr - a)
                     b += 0.001 * (gr * gr - b)
-                    p -= lr * (a / (1 - 0.9 ** step)) / (np.sqrt(b / (1 - 0.999 ** step)) + 1e-8)
+                    par -= lr * (a / (1 - 0.9 ** step)) / (np.sqrt(b / (1 - 0.999 ** step)) + 1e-8)
             self.history.append(run / len(data))
         return self
 

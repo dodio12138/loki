@@ -11,6 +11,8 @@ dependencies = ["pydantic>=2.8"]
 api = ["anthropic>=2.0"]
 # 嵌入式本地模型后端（llama.cpp，GGUF 模型，可随游戏打包）
 local = ["llama-cpp-python>=0.3"]
+# 训练小 ranker（运行游戏不需要）
+train = ["numpy>=2"]
 dev = ["pytest>=8"]
 
 [project.scripts]

@@ -85,6 +85,26 @@ def test_gradient_matches_finite_difference():
         assert abs(num - d[i]) < 1e-5
 
 
+def test_batched_training_matches_the_per_sample_loss():
+    """向量化的一步更新，等于逐局面 loss() 梯度的加权平均。"""
+    data = toy(5)
+    data[1] = Group("s1", "f1", "train", ["a", "b", "c"], data[1].x[:3], data[1].q[:3], [(0, 1, 1.0), (2, 1, .5)], 0)
+    data[2].q[0] = np.nan
+    cfg = Config(hidden=(), epochs=1, batch=99, decay=0.0)
+    m = Ranker(cfg, [f"x{i}" for i in range(6)]).fit(data)
+    zero = Ranker(cfg, m.cols)
+    zero.mu, zero.sd, zero.w, zero.b = m.mu, m.sd, [np.zeros((6, 1))], [np.zeros(1)]
+    n = {f: sum(g.family == f for g in data) for f in {g.family for g in data}}
+    grad, total = np.zeros(6), 0.0
+    for g in data:
+        one, d = Ranker.loss(zero.score(g.x), g, cfg)
+        w = len(data) / len(n) / n[g.family]
+        grad += w * zero._norm(g.x).T @ d / len(data)
+        total += w * one
+    assert abs(m.history[0] - total / len(data)) < 1e-9
+    assert np.allclose(m.w[0][:, 0], -cfg.lr * grad / (np.abs(grad) + 1e-8), atol=1e-6)  # Adam 第一步
+
+
 @pytest.mark.parametrize("hidden", [(), (16,)])
 def test_learns_a_simple_rule_and_generalizes(hidden):
     cols = [f"x{i}" for i in range(6)]

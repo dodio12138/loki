@@ -1,0 +1,114 @@
+{
+ "same_families_new_seeds": {
+  "线性": {
+   "regret": 0.0245,
+   "top1": 0.6738,
+   "pair": 0.9497,
+   "act_when_needed": 0.8568,
+   "stay_when_best": 0.4607
+  },
+  "线性+局面交叉": {
+   "regret": 0.0173,
+   "top1": 0.7519,
+   "pair": 0.934,
+   "act_when_needed": 0.9275,
+   "stay_when_best": 0.5666
+  },
+  "网络16": {
+   "regret": 0.011,
+   "top1": 0.8578,
+   "pair": 0.9625,
+   "act_when_needed": 0.8836,
+   "stay_when_best": 0.7629
+  }
+ },
+ "families_curve": {
+  "线性": {
+   "3": {
+    "regret": 0.075,
+    "worse_than_none": 0.47,
+    "median_gain": 0.0
+   },
+   "6": {
+    "regret": 0.0581,
+    "worse_than_none": 0.39,
+    "median_gain": 0.0
+   },
+   "12": {
+    "regret": 0.0529,
+    "worse_than_none": 0.46,
+    "median_gain": 0.0
+   },
+   "18": {
+    "regret": 0.0439,
+    "worse_than_none": 0.37,
+    "median_gain": 0.0176
+   }
+  },
+  "线性+局面交叉": {
+   "3": {
+    "regret": 0.0737,
+    "worse_than_none": 0.67,
+    "median_gain": -0.0067
+   },
+   "6": {
+    "regret": 0.0574,
+    "worse_than_none": 0.47,
+    "median_gain": -0.0001
+   },
+   "12": {
+    "regret": 0.0693,
+    "worse_than_none": 0.47,
+    "median_gain": -0.0002
+   },
+   "18": {
+    "regret": 0.0641,
+    "worse_than_none": 0.47,
+    "median_gain": -0.0009
+   }
+  },
+  "网络16": {
+   "3": {
+    "regret": 0.0744,
+    "worse_than_none": 0.49,
+    "median_gain": -0.0001
+   },
+   "6": {
+    "regret": 0.0655,
+    "worse_than_none": 0.4,
+    "median_gain": 0.0
+   },
+   "12": {
+    "regret": 0.0605,
+    "worse_than_none": 0.44,
+    "median_gain": 0.0014
+   },
+   "18": {
+    "regret": 0.0435,
+    "worse_than_none": 0.42,
+    "median_gain": 0.0035
+   }
+  }
+ },
+ "gated": {
+  "线性": {
+   "regret": 0.0439,
+   "worse_than_none": 0.37,
+   "median_gain": 0.0176
+  },
+  "线性+局面交叉": {
+   "regret": 0.0706,
+   "worse_than_none": 0.37,
+   "median_gain": 0.0022
+  },
+  "网络16": {
+   "regret": 0.0447,
+   "worse_than_none": 0.37,
+   "median_gain": 0.0058
+  }
+ },
+ "none": {
+  "same_families_new_seeds": 0.0826,
+  "held_out_family": 0.0815
+ }
+}
