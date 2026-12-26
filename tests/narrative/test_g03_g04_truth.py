@@ -103,6 +103,7 @@ def test_director_view_has_no_secrets(stage):
         for c, spec in twin.host.pack.clues.items():
             f[("obs", (c,))] = twin.host.pack.hypotheses[other][spec.attr]
         assert twin.host.view("director") == v
+        assert twin.director.candidates(twin.host) == env.director.candidates(env.host)
     assert "cares" not in str(v) and "warmth" not in str(v)
 
 
@@ -116,8 +117,44 @@ def test_player_view_only_has_own_evidence():
         h.view("actor:nobody")
 
 
-def test_invite_and_floor_are_only_opportunities():
-    """给了机会，角色仍可能不接：同一动词在不同局面下既有接受也有拒绝。"""
+def test_floor_can_be_taken_or_refused_and_is_the_cause():
+    """给了开口的场合：信任够就说，不够就沉默。说了的话，因果要指向这个场合。"""
+    env = NarrativeEnv("hidden_profile", 1, "refuser", budget=9)
+    taken = refused = 0
+    for trust in (0, 3):
+        b = env.fork("t")
+        b.host.scope.facts[("trust", ("ana", "player"))] = trust
+        ok, _, evs = b.host.commit_director("d", "floor", {"npc": "ana", "clue": "fund"}, "setup", "", 9)
+        assert ok
+        got = [e for _ in range(5) for e in b.tick("wait")]
+        told = [e for e in got if e.type in ("told", "repaid_tip") and e.actor == "ana" and e.target == "player"]
+        taken += bool(told)
+        refused += any(e.type == "offer_passed" for e in got)
+        assert all(evs[0].id in e.causes for e in told)
+    assert taken == 1 and refused == 1
+
+
+def test_opportunity_cannot_undo_what_happened():
+    """难处一旦出现过，导演就不能再写它：药送到了，不能又变回没送到。"""
+    h = RuleHost("bad_debt", 1)
+    assert h.precheck("opportunity", {"id": "cold"}) is None
+    h.scope.facts[("needs", ("pell", "coat"))] = False  # 夹具：曾经缺过、已经解决
+    assert "难处" in h.precheck("opportunity", {"id": "cold"})
+
+
+def test_opportunity_cannot_close_a_solvable_mystery():
+    """封掉唯一的路会被拒绝，而且拒不拒绝和真相无关。"""
+    for seed in range(12):
+        h = RuleHost("two_keys", seed)
+        assert h.solvable()
+        if h.precheck("opportunity", {"id": "lock_study"}) is None:
+            h.commit_director("d", "opportunity", {"id": "lock_study"}, "setup", "", 9)
+            assert h.solvable()
+    assert len({RuleHost("two_keys", s).precheck("opportunity", {"id": "lock_study"}) for s in range(12)}) == 1
+
+
+def test_invite_can_be_taken_or_refused():
+    """邀请同理：同一动词在不同局面下既有接受也有拒绝。"""
     got = {"accept_invite": 0, "offer_passed": 0}
     for seed in range(12):
         env = NarrativeEnv("winter_loan", seed, "refuser", budget=9)
@@ -131,8 +168,36 @@ def test_invite_and_floor_are_only_opportunities():
 
 
 @pytest.mark.parametrize("stage", MYSTERY)
-def test_every_truth_is_solvable_and_failure_is_reachable(stage):
-    """每个真相都有凭证据得出的路；说错、证据不足也都是到得了的结局。"""
+def test_every_truth_can_really_be_solved_without_a_director(stage):
+    """真的玩出来：每个真相，都有某个只靠玩家自己、没有导演的玩法把候选缩到唯一。"""
+    import dataclasses
+
+    from loki.narrative.players import PLAYERS
+    seeds: dict[str, list[int]] = {}
+    for seed in range(60):
+        h = RuleHost(stage, seed)
+        assert h.solvable()
+        seeds.setdefault(h.val("truth", ()), []).append(seed)
+    todo = dict(seeds)
+    assert set(todo) == set(load_stage(stage).hypotheses)
+    for i in range(1200):
+        if not todo:
+            break
+        r = random.Random(i)
+        truth = sorted(todo)[i % len(todo)]
+        p = dataclasses.replace(PLAYERS["wanderer"], name=f"x{i}", goal=r.uniform(.3, 1.5), info=r.uniform(0, .8),
+                                kind=r.uniform(-.1, .9), novelty=r.uniform(0, .8), idle=r.uniform(0, .15), conclude_at=1.0)
+        h = RuleHost(stage, r.choice(todo[truth]), p)
+        while not h.done and len(h.alive("player")) > 1:
+            h.step()
+        if h.alive("player") == [truth]:
+            del todo[truth]
+    assert not todo, f"没人解得开：{sorted(todo)}"
+
+
+@pytest.mark.parametrize("stage", MYSTERY)
+def test_every_truth_is_distinguishable_and_failure_is_reachable(stage):
+    """全部线索在手时每个真相都唯一；说错、证据不足也都是到得了的结局。"""
     pack = load_stage(stage)
     truths = set()
     for seed in range(40):

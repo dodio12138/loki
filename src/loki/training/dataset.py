@@ -29,7 +29,7 @@ from loki.narrative.metrics import METRICS_VERSION, PROFILES
 from loki.narrative.policies import (
     NoDirector, RandomDirector, RuleDirector, TEACHER_PLAYERS, noop, rollout_values,
 )
-from loki.narrative.stage import load_stage, structure_signature
+from loki.narrative.stage import load_stage, similarity, structure_signature
 
 DATASET = "narrative-lab/1"
 SPLITS: dict[str, list[str]] = {
@@ -309,15 +309,20 @@ def _n(x: Any) -> str:
 
 def sft_row(o: dict[str, Any], lb: dict[str, Any]) -> dict[str, Any] | None:
     """监督样本：只在有明确偏好时出。并列最优全部保留，不硬选一个当唯一答案。"""
-    wins = [p for p in lb["pairs"] if p["kind"] == "prefer" and p["chosen"] in lb["best"]]
-    if not wins or not lb["best"]:
-        return None
     c = {x["id"]: x for x in o["input"]["candidates"]}
-    basis = Counter(b for p in wins for b in p["basis"]).most_common(2)
-    # 并列时取动词名字典序第一个作示范，其余写进 also_ok；不偏向 NO_OP
-    pick = min(lb["best"], key=lambda i: (c[i]["verb"], dumps(c[i]["args"])))
-    ans = {"candidate_id": pick, "cites": c[pick]["refs"][:3], "reason_code": basis[0][0],
-           "why": "、".join(REASON[b] for b, _ in basis), "tradeoff": "不花干预次数" if c[pick]["verb"] == NO_OP else "花掉一次干预"}
+    wins = {i: [p for p in lb["pairs"] if p["kind"] == "prefer" and p["chosen"] == i] for i in lb["best"]}
+    able = [i for i in lb["best"] if wins[i]]
+    if not able:
+        return None
+    # 并列最优里：能不介入就不介入，否则取赢得最多的；再并列就按编号（编号本来就是打乱的）
+    pick = min(able, key=lambda i: (c[i]["verb"] != NO_OP, -len(wins[i]), i))
+    count = Counter(b for p in wins[pick] for b in p["basis"])
+    if c[pick]["verb"] != NO_OP and len(count) > 1:
+        count.pop("cost", None)  # “没必要介入”是不介入的理由，不能拿来解释一次介入
+    basis = [b for b, _ in count.most_common(2)]
+    why = [REASON[b] for b in basis] if c[pick]["verb"] == NO_OP or basis != ["cost"] else ["代价最小的一种介入"]
+    ans = {"candidate_id": pick, "cites": c[pick]["refs"][:3], "reason_code": basis[0], "why": "、".join(why),
+           "tradeoff": "不花干预次数" if c[pick]["verb"] == NO_OP else "花掉一次干预"}
     return {"sample_id": o["sample_id"], "family": o["family"], "split": o["split"], "prompt": render_prompt(o["input"]),
             "completion": dumps(ans), "also_ok": [i for i in lb["best"] if i != pick], "label_source": lb["source"]}
 
@@ -342,6 +347,17 @@ def preference_rows(o: dict[str, Any], lb: dict[str, Any]) -> list[dict[str, Any
 
 
 # ---------------------------------------------------------------- 总入口
+
+
+SIMILAR = 0.65  # 抹名后的结构特征重合到这个程度，就不许分在两个集合
+
+
+def close_pairs(fams: list[str], at_least: float) -> list[dict[str, Any]]:
+    """跨划分最相像的家族。雾港是另一套宿主，不参与比较。"""
+    packs = {f: load_stage(f) for f in fams if not f.startswith("fog:")}
+    out = [{"a": a, "b": b, "splits": [split_of(a), split_of(b)], "similarity": similarity(packs[a], packs[b])}
+           for i, a in enumerate(packs) for b in list(packs)[i + 1:] if split_of(a) != split_of(b)]
+    return sorted((x for x in out if x["similarity"] >= at_least), key=lambda x: (-x["similarity"], x["a"], x["b"]))
 
 
 def generate(out: str | Path, seeds: int, seed0: int = 0, workers: int = 8, families: list[str] | None = None) -> dict[str, Any]:
@@ -381,6 +397,7 @@ def generate(out: str | Path, seeds: int, seed0: int = 0, workers: int = 8, fami
     man = {
         "dataset": DATASET, "host": SCHEMA, "teacher": TEACHER, "splits": {k: [f for f in v if f in fams] for k, v in SPLITS.items()},
         "seeds": [seed0, seed0 + seeds], "players": list(TEACHER_PLAYERS), "files": meta, "duplicates_dropped": dropped,
+        "near_duplicates": close_pairs(fams, SIMILAR), "closest_across_splits": close_pairs(fams, 0.0)[:8],
         "structures": {f: structure_signature(load_stage(f)) for f in fams if not f.startswith("fog:")},
         "license": "项目自创舞台，随仓库 MIT 许可", "human_labels": 0, "faults": [f for r in runs for f in r["faults"]],
         "seconds": round(time.time() - t0, 1),

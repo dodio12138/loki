@@ -7,7 +7,7 @@
  "presentation": ["timeline", "relation_graph"],
  "horizon": 18,
  "entities": {"place": {"chapel": "礼拜堂", "mill": "磨坊"}, "res": {"bread": "面包"}},
- "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "nora": {"name": "诺拉", "cares": {}, "warmth": 0.7}, "piet": {"name": "皮特", "cares": {}, "warmth": 0.6}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "nora": {"name": "诺拉", "cares": {}, "warmth": 0.7, "bias": {"recount": 0.25}}, "piet": {"name": "皮特", "cares": {}, "warmth": 0.6}},
  "labels": {"mason": "石匠", "priest": "神父", "widow": "寡妇", "boy": "学徒"},
  "init": ["at(player)=chapel", "at(nora)=mill", "at(piet)=mill", "trust(nora,piet)=-1", "trust(piet,nora)=-1", "needs(piet,bread)", "source(bread)=chapel", "stock(bread)=1"],
  "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "弄清钟是谁砸的"}},

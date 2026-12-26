@@ -1,5 +1,6 @@
 """G06：数据质量。小批生成 → 审计 → 逐项破坏，确认审计真的会报错。"""
 
+import hashlib
 import json
 import shutil
 
@@ -61,13 +62,18 @@ def test_illegal_proposals_are_not_preferences(data):
     assert "steer_truth" not in verbs and NO_OP in verbs
 
 
-def tamper(data, tmp_path, name, edit):
+def tamper(data, tmp_path, name, edit, rehash=True, replay_n=0):
     d = tmp_path / "x"
     shutil.copytree(data, d)
     rows = load(d, name)
     edit(rows)
-    (d / f"{name}.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
-    return audit(d, replay_n=0, workers=1)
+    body = "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n"
+    (d / f"{name}.jsonl").write_text(body, encoding="utf-8")
+    if rehash:  # 连哈希一起改掉，逼审计靠内容发现问题
+        man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+        man["files"][name]["sha256"] = hashlib.sha256(body.encode()).hexdigest()
+        (d / "manifest.json").write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
+    return audit(d, replay_n=replay_n, workers=4)
 
 
 @pytest.mark.parametrize("what,name,edit", [
@@ -86,6 +92,52 @@ def tamper(data, tmp_path, name, edit):
 ])
 def test_audit_catches(data, tmp_path, what, name, edit):
     assert not tamper(data, tmp_path, name, edit)["ok"], what
+
+
+def flip(rows):
+    for r in rows:
+        if r["kind"] == "prefer":
+            r["chosen"], r["rejected"] = r["rejected"], r["chosen"]
+
+
+@pytest.mark.parametrize("what,name,edit", [
+    ("偏好全部对调", "preferences", flip),
+    ("示范答案不存在", "sft", lambda r: [x.update(completion=x["completion"].replace('"candidate_id":"c', '"candidate_id":"c9')) for x in r]),
+    ("推演得分清零", "rollouts", lambda r: [x.update(Q=0) for x in r]),
+    ("依据是编的", "observations", lambda r: r[0]["input"]["candidates"][0].update(refs=["actual:bogus"])),
+    ("标签得分改掉", "labels", lambda r: r[0]["scores"].update({k: 0.5 for k in r[0]["scores"]})),
+])
+def test_audit_recomputes_training_files(data, tmp_path, what, name, edit):
+    assert not tamper(data, tmp_path, name, edit)["ok"], what
+
+
+def test_audit_catches_wrong_answers_by_rerunning(data, tmp_path):
+    def wrong(rows):
+        for u in rows:
+            u["answer"] = next(o for o in u["input"]["options"] if o != u["answer"])
+
+    assert not tamper(data, tmp_path, "understanding", wrong, replay_n=2)["ok"]
+
+
+def test_audit_checks_file_hashes(data, tmp_path):
+    rep = tamper(data, tmp_path, "gold", lambda r: r[0].update(note="x"), rehash=False)
+    assert any("哈希" in p for p in rep["problems"])
+
+
+def test_sft_never_shows_a_pointless_move(data):
+    lab = {x["sample_id"]: x for x in load(data, "labels")}
+    obs = {o["sample_id"]: o for o in load(data, "observations")}
+    for x in load(data, "sft"):
+        ans, lb = json.loads(x["completion"]), lab[x["sample_id"]]
+        verb = {c["id"]: c["verb"] for c in obs[x["sample_id"]]["input"]["candidates"]}
+        assert any(p["kind"] == "prefer" and p["chosen"] == ans["candidate_id"] for p in lb["pairs"])
+        if verb[ans["candidate_id"]] != NO_OP:
+            assert "没有必要" not in ans["why"]
+
+
+def test_no_near_duplicates_across_splits():
+    from loki.training.dataset import SIMILAR, close_pairs
+    assert close_pairs([f for fs in SPLITS.values() for f in fs], SIMILAR) == []
 
 
 def run(player, q):

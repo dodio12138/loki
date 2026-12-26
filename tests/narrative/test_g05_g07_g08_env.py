@@ -87,7 +87,7 @@ def test_replay_detects_tampering(tmp_path):
         if any(r.verb != NO_OP for r in env.director.records):
             break
     lines = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
-    hit = next(x for x in lines if x["k"] == "director" and x["record"]["verb"] != NO_OP)
+    hit = next(x for x in lines if x["k"] == "answer" and x["record"]["verb"] != NO_OP)
     hit["record"].update(verb=NO_OP, args={}, cites=[])
     p.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in lines), encoding="utf-8")
     with pytest.raises(Divergence) as e:
@@ -297,35 +297,77 @@ def test_async_director_does_not_block_the_host():
         gate.wait(5)
         return answer(req, noop(req), "slow")
 
-    d = AsyncDirector(env.director, slow, "slow", max_wait_ticks=9)
-    assert d.ask(env.host, env.reasons) and not d.ask(env.host, ["again"])  # 同时只有一个请求
+    d = AsyncDirector(env, slow, "slow", max_wait_ticks=9)
+    assert d.ask(env.reasons) and not d.ask(["again"])  # 同时只有一个请求
     t0 = time.time()
     env.tick(), env.tick()
-    assert d.poll(env.host) is None and time.time() - t0 < 1
+    assert d.poll() is None and time.time() - t0 < 1
     gate.set()
     d.pending[1].result(5)
-    rec, _ = d.poll(env.host)
+    rec = d.poll()
     assert rec.status == "committed" and rec.tick == rec.asked_at + 2 and rec.revalidated is False
     d.close()
 
 
-def test_async_timeout_and_crash_fall_back():
-    env = NarrativeEnv("winter_loan", 1)
+def test_async_timeout_and_crash_fall_back(tmp_path):
+    p = tmp_path / "j.jsonl"
+    env = NarrativeEnv("winter_loan", 1, journal=p)
     env.tick()
     gate = threading.Event()
-    d = AsyncDirector(env.director, lambda r: gate.wait(5), "slow", max_wait_ticks=1)  # type: ignore[arg-type,return-value]
-    d.ask(env.host, ["x"])
-    for _ in range(2):
-        env.tick()
-    rec, _ = d.poll(env.host)
+    calls = []
+
+    def choose(req):
+        calls.append(req.request_id)
+        if len(calls) == 1:
+            gate.wait(5)
+        if len(calls) == 2:
+            raise ZeroDivisionError
+        return answer(req, noop(req), "late but fine")
+
+    d = AsyncDirector(env, choose, "slow", max_wait_ticks=1)
+    d.ask(["x"])
+    env.tick(), env.tick()
+    rec = d.poll()
     assert rec.reject == "推理超时" and rec.fallback
+    d.ask(["x"])  # 上一次还卡着，这一次不能排在它后面
+    d.pending[1].exception(2)
+    assert "ZeroDivisionError" in d.poll().reject
+    d.ask(["x"])
+    d.pending[1].result(2)
+    env.tick()
+    assert d.poll().status == "committed"
     gate.set()
-    d2 = AsyncDirector(env.director, lambda r: 1 / 0, "bad")  # type: ignore[arg-type,return-value]
-    d2.ask(env.host, ["x"])
-    time.sleep(0.05)
-    rec, _ = d2.poll(env.host)
-    assert "ZeroDivisionError" in rec.reject and rec.fallback
-    d.close(), d2.close()
+    d.close()
+    assert replay(p).digest() == env.digest()  # 异步的请求、超时、出错都能重放
+
+
+def test_every_kind_of_rejection_replays(tmp_path):
+    p = tmp_path / "j.jsonl"
+    env = NarrativeEnv("winter_loan", 1, journal=p)
+    req = env.next_decision()
+    env.submit(answer(req, noop(req), "x"), "t")
+    req = env.next_decision()
+    env.submit(forged(req, principal="player"), "evil")
+    env.submit(forged(req, candidate_id="c99", request_id="r999"), "evil")
+    env.submit(forged(req), "t")
+    env.submit(forged(req), "t")  # 重复
+    req = env.next_decision()
+    env.tick()
+    env.submit(forged(req), "late")  # 陈旧
+    while not env.done:
+        env.tick()
+    assert [r.status for r in env.director.records].count("rejected") == 4
+    r = replay(p)
+    assert r.digest() == env.digest() and [x.reject for x in r.director.records] == [x.reject for x in env.director.records]
+
+
+def test_request_does_not_identify_the_run():
+    """策略看到的请求里没有舞台名、种子、玩家类型，不能据此重建世界。"""
+    env, req = at_decision("archive_room", 9, "refuser")
+    text = req.model_dump_json()
+    for word in ("archive_room", "refuser", "s9", "seeker"):
+        assert word not in text
+    assert NarrativeEnv("archive_room", 9, "refuser").session != env.session
 
 
 # ---------------------------------------------------------------- G08
@@ -367,3 +409,19 @@ def test_agency_probe_sees_real_consequences_only():
     env.tick("pledge(team,camp2)")
     assert {x.action.spec.id for x in env.host.player_actions()} == {"move", "work"}
     assert agency_probe(env)["options"] == 1  # 走动不算一种选择
+
+
+def test_sandbox_does_not_use_the_real_future(monkeypatch):
+    from loki.narrative import director as mod
+    seen = []
+    real = mod._walk
+
+    def spy(host, steps, player):
+        box = host.fork("peek")
+        seen.append((player, host.salt))
+        assert box.salt != mod.SANDBOX_SALT
+        return real(host, steps, player)
+
+    monkeypatch.setattr(mod, "_walk", spy)
+    env, req, comp = comp_case()
+    assert seen and env.host.salt == 0

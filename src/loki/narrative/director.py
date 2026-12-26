@@ -20,6 +20,8 @@ NO_OP = "no_op"
 MAX_CANDIDATES = 9
 MAX_STEPS = 3
 PLAN_TICKS = 6
+SANDBOX_PLAYERS = ("seeker", "wanderer", "refuser")
+SANDBOX_SALT = 901
 Status = Literal["proposed", "selected", "validated", "committed", "rejected"]
 
 
@@ -201,9 +203,23 @@ def compile_composition(host: StageHost, comp: Composition, authority: tuple[str
     bound = {b for p in parts for b in p.bindings.values()} - {"player"}
     if bound and not any(v in bound for s in comp.steps for v in s.args.values()):
         return [], "步骤和 motif 的绑定对象无关"
-    # 隔离验证：在分支里真的走一遍，走不通就不收
+    err = host.precheck(comp.steps[0].verb, comp.steps[0].args)
+    if err:
+        return [], f"第 1 步眼下就不合法：{err}"
+    # 隔离验证：换掉噪声、换几种玩家各走一遍，至少一种走得通才收。
+    # 不能拿真实玩家和真实噪声去试，否则“通过与否”就是在偷看未来。
+    for player in SANDBOX_PLAYERS:
+        err = _walk(host, comp.steps, player)
+        if not err:
+            return list(comp.steps), ""
+    return [], err
+
+
+def _walk(host: StageHost, steps: list[Step], player: str) -> str:
     box = host.fork("sandbox")
-    for i, s in enumerate(comp.steps):
+    box.set_player(player)
+    box.set_salt(SANDBOX_SALT)
+    for i, s in enumerate(steps):
         for _ in range(PLAN_TICKS):
             err = box.precheck(s.verb, s.args)
             if err is None or i == 0 or box.done:
@@ -213,8 +229,8 @@ def compile_composition(host: StageHost, comp: Composition, authority: tuple[str
             ok, err, _ = box.commit_director(f"sandbox.{i}", s.verb, s.args, "setup", "隔离验证", 99)
             if ok:
                 continue
-        return [], f"第 {i + 1} 步在隔离环境里走不通：{err}"
-    return list(comp.steps), ""
+        return f"第 {i + 1} 步在隔离环境里走不通：{err}"
+    return ""
 
 
 def compose_from_motifs(host: StageHost, base: set[str]) -> list[Composition]:
@@ -262,7 +278,7 @@ class DirectorRuntime:
         return n
 
     def state(self) -> list[Any]:
-        return [self.session, self.budget, self.seq, sorted(self.open), sorted(self.closed), self.plans,
+        return [self.budget, self.seq, sorted(self.open), sorted(self.closed), self.plans,
                 [r.model_dump() for r in self.records]]
 
     # ------------------------------------------------------------ 候选
@@ -363,7 +379,7 @@ class DirectorRuntime:
         rec.path.append("validated")
         events: list[Event] = []
         if pick.verb != NO_OP:
-            ok, why, events = host.commit_director(f"{self.session}.{rid}", pick.verb, pick.args, pick.beat or "setup",
+            ok, why, events = host.commit_director(f"d.{rid}", pick.verb, pick.args, pick.beat or "setup",
                                                    pick.text, self.budget)
             if not ok:
                 return reject(why)
@@ -385,39 +401,44 @@ class DirectorRuntime:
 
 
 class AsyncDirector:
-    """不阻塞宿主的推理：同一时间最多一个请求，结果回来时按当时的局面重新校验。"""
+    """不阻塞宿主的推理：同一时间最多一个请求，结果回来时按当时的局面重新校验。
 
-    def __init__(self, runtime: DirectorRuntime, choose: Callable[[Request], Choice], name: str,
+    请求和提交都经过 env，所以同样写进 journal，可以重放。
+    """
+
+    def __init__(self, env: Any, choose: Callable[[Request], Choice], name: str,
                  max_wait_ticks: int = 4, revalidate: bool = True):
-        self.rt, self.choose, self.name = runtime, choose, name
+        self.env, self.choose, self.name = env, choose, name
         self.max_wait, self.revalidate = max_wait_ticks, revalidate
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.pending: tuple[Request, Future[Choice]] | None = None
 
-    def ask(self, host: StageHost, reasons: list[str]) -> bool:
+    def ask(self, reasons: list[str]) -> bool:
         if self.pending:
             return False
-        req = self.rt.request(host, reasons)
+        req = self.env.ask(reasons)
         # 策略拿到的是副本：改它不影响核对用的原件
         self.pending = (req, self.pool.submit(self.choose, req.model_copy(deep=True)))
         return True
 
-    def poll(self, host: StageHost) -> tuple[Record, list[Event]] | None:
+    def poll(self) -> Record | None:
         if not self.pending:
             return None
         req, fut = self.pending
         if not fut.done():
-            if host.tick - req.tick <= self.max_wait:
+            if self.env.host.tick - req.tick <= self.max_wait:
                 return None
             self.pending = None
-            fut.cancel()
-            return self.rt.submit(host, None, self.name, request_id=req.request_id, error="推理超时")
+            # 正在跑的推理取消不了：丢下这个线程池另起一个，别让下一次请求排在它后面
+            self.pool.shutdown(wait=False, cancel_futures=True)
+            self.pool = ThreadPoolExecutor(max_workers=1)
+            return self.env.submit(None, self.name, request_id=req.request_id, error="推理超时")
         self.pending = None
         try:
             choice = fut.result()
         except Exception as e:  # noqa: BLE001  策略可能是任意模型：失败只影响这一次决策
-            return self.rt.submit(host, None, self.name, request_id=req.request_id, error=f"策略出错：{type(e).__name__}")
-        return self.rt.submit(host, choice, self.name, revalidate=self.revalidate)
+            return self.env.submit(None, self.name, request_id=req.request_id, error=f"策略出错：{type(e).__name__}")
+        return self.env.submit(choice, self.name, revalidate=self.revalidate)
 
     def close(self) -> None:
         self.pool.shutdown(wait=False, cancel_futures=True)

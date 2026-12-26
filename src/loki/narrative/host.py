@@ -34,6 +34,7 @@ from loki.narrative.stage import (
 )
 from loki.protocol import Beat, Decision, Event, VerbCall, VerbReceipt, VerbSpec
 
+BROKEN = {"broke_promise", "betrayed", "unforgiven"}
 HINT_TICKS = 4
 OFFER_TICKS = 3
 ACT_THRESHOLD = 0.2
@@ -168,6 +169,8 @@ class StageHost(ABC):
     def precheck(self, verb: str, args: dict[str, Any]) -> str | None: ...
     @abstractmethod
     def solvable(self) -> bool: ...
+    @abstractmethod
+    def closure(self, dep: str) -> str: ...
     @abstractmethod
     def player_actions(self) -> list[Any]: ...
     @abstractmethod
@@ -479,12 +482,16 @@ class RuleHost(StageHost):
         spec = self.pack.decisions[d]
         s = sum(w * self.care(actor, g) for g, w in spec.options[o].items())
         for c, mod in spec.insight.items():
-            if o in mod and self.scope.facts.get(("knows", (actor, c))) is True:
-                s += sum(w * self.care(actor, g) for g, w in mod[o].items())
+            if self.scope.facts.get(("knows", (actor, c))) is True:
+                says = mod.get(self.scope.facts[("obs", (c,))], {})  # 看的是线索的内容，不只是“知道”
+                s += sum(w * self.care(actor, g) for g, w in says.get(o, {}).items())
         return s + 0.12 * (self.scope.facts.get(("sway", (actor, o))) or 0)
 
-    def appraise(self, actor: str, g: Ground) -> tuple[float, str]:
-        """角色对一个动作的看重程度和主要动机。只用角色自己的目标、关系、认知。"""
+    def appraise(self, actor: str, g: Ground) -> tuple[float, str, bool]:
+        """角色对一个动作的看重程度、主要动机，以及去掉导演给的机会后自己还有没有理由。
+
+        只用角色自己的目标、关系、认知。
+        """
         spec, b, f = g.action.spec, g.bind, self.scope.facts
         parts: dict[str, float] = {}
         for goal, w in spec.serves.items():
@@ -505,7 +512,8 @@ class RuleHost(StageHost):
         if "tell" in tags and (f.get(("floor", (actor, b["c"]))) or -1) >= self.tick:
             parts["opening"] = 0.3
         if "invite" in tags:
-            parts["invitation"] = 0.2 + 0.08 * warmth * (f.get(("trust", (actor, "player"))) or 0)
+            parts["invitation"] = 0.2
+            parts["relation"] = 0.08 * warmth * (f.get(("trust", (actor, "player"))) or 0)
         if "stance" in tags:
             c = self.cares[actor].get(b["q"], 0.0)
             parts[f"goal:{b['q']}"] = -c if "against" in tags else c
@@ -541,17 +549,18 @@ class RuleHost(StageHost):
         motive = max(parts, key=lambda k: parts[k]) if parts else "habit"
         # 同一件事做过还没用，就越来越不想再做（玩家的重复惩罚在玩家策略里）
         again = 0.12 * self.tried.get(f"{actor}:{g.id}", 0) if actor != "player" and "work" not in tags else 0.0
-        return sum(parts.values()) - spec.cost - again, motive
+        own = sum(v for k, v in parts.items() if k not in ("invitation", "opening")) > 0
+        return sum(parts.values()) - spec.cost - again, motive, own
 
-    def _npc_choice(self, actor: str) -> tuple[Ground, str] | None:
-        best: tuple[float, Ground, str] | None = None
+    def _npc_choice(self, actor: str) -> tuple[Ground, str, bool] | None:
+        best: tuple[float, Ground, str, bool] | None = None
         r = rng(self.seed, self.salt, self.tick, actor, "npc")
         noise = {g.id: 0.15 * (r.random() - 0.5) for g in self.st.groundings[actor]}
 
-        def consider(score: float, g: Ground, motive: str) -> None:
+        def consider(score: float, g: Ground, motive: str, own: bool) -> None:
             nonlocal best
             if score > ACT_THRESHOLD and (best is None or score > best[0]):
-                best = (score, g, motive)
+                best = (score, g, motive, own)
 
         for g in self.available(actor):
             if g.action.spec.id == "move":
@@ -559,12 +568,12 @@ class RuleHost(StageHost):
                 there = [self.appraise(actor, x) for x in self.available(actor, ov, frozenset(("move", "accept_invite")))
                          if not x.action.spec.contract or x.action.spec.contract == "work"]
                 if there:
-                    s, m = max(there)
-                    consider(0.8 * s - 0.05 + noise[g.id], g, m)
+                    s, m, own = max(there)
+                    consider(0.8 * s - 0.05 + noise[g.id], g, m, own)
             else:
-                s, m = self.appraise(actor, g)
-                consider(s + noise[g.id], g, m)
-        return (best[1], best[2]) if best else None
+                s, m, own = self.appraise(actor, g)
+                consider(s + noise[g.id], g, m, own)
+        return best[1:] if best else None
 
     # ------------------------------------------------------------------ 写世界
     def _name(self, e: str) -> str:
@@ -636,7 +645,7 @@ class RuleHost(StageHost):
                     out.append(src)
         return sorted(set(out), reverse=True)[:4]
 
-    def perform(self, g: Ground, motive: str = "") -> Event | None:
+    def perform(self, g: Ground, motive: str = "", own: bool = True) -> Event | None:
         """执行一个已绑定的动作。条件不成立时什么都不发生并记 fault。"""
         actor, spec = g.actor, g.action.spec
         if not self.all(g.action.when, actor, g.bind) or not self._ready(g):
@@ -652,12 +661,15 @@ class RuleHost(StageHost):
         prompted = [h for h in self.hints if actor == "player" and h["until"] >= self.tick
                     and h["target"] in g.bind.values()]
         causes += [h["event"] for h in prompted]
+        # 角色接住了导演给的机会：机会事件就是原因之一（accept_invite 的来源已在条件里）
+        if "tell" in spec.tags and actor != "player" and (self.val("floor", (actor, g.bind["c"])) or -1) >= self.tick:
+            causes.append(self._src.get(("floor", (actor, g.bind["c"])), ""))
         moved = self._src.get(("at", (actor,)))
         if not causes and moved and not moved.startswith("actual:pre.") and spec.id != "move":
             causes = [moved]  # 没有别的来源时，“走到这里”就是直接原因
         names = {k: self._name(v) for k, v in g.bind.items()}
         text = case.text.format(self=self._name(actor), **names) if case.text else ""
-        data = {"action": spec.id, "args": dict(g.bind), "motive": motive or "choice"}
+        data = {"action": spec.id, "args": dict(g.bind), "motive": motive or "choice", "own_reason": own}
         if prompted:
             data["prompted_by"] = [h["event"] for h in prompted]
         writes = self._effects(case.do, actor, g.bind)
@@ -864,6 +876,10 @@ class RuleHost(StageHost):
                 return "机会的前提不成立"
             if any(e.pred not in self.st.writable for e in do):
                 return "越权：机会写了受保护的状态"
+            if any(e.pred == "needs" and self.val(e.pred, e.args) is not None for e in do):
+                return "不能撤销或改写已经有过的难处"
+            if self._breaks_mystery(do):
+                return "会让还能解开的谜变成解不开"
         elif verb == "invite":
             if t.get(a.npc) != "actor" or a.npc == "player":
                 return "只能邀请角色"
@@ -1008,6 +1024,37 @@ class RuleHost(StageHost):
         return {"ended": self.ended or ("horizon" if self.done else ""), "tick": self.tick,
                 "goals": dict(self.goal_status), "concluded": self.val("concluded", ()),
                 "decisions": {d: self.val("decision.result", (d,)) for d in self.pack.decisions}}
+
+    def _breaks_mystery(self, do: tuple[Expr, ...]) -> bool:
+        """机会不能掐断公平推理的路。判断不看真相，所以候选出不出现也不会泄露答案。"""
+        goals = [g for g, (_, done, _f) in self.st.goals.items()
+                 if self.goal_status[g] == "open" and any(e.pred == "concluded" for e in done)]
+        if not goals:
+            return False
+        left = self.horizon - self.tick
+        if None in self._reach(goals, left).values():
+            return False
+        box = self.fork("check")
+        box.scope.facts.update(box._effects(do, None, {}))
+        return None in box._reach(goals, left).values()
+
+    def _reach(self, goals: list[str], left: int) -> dict[str, int | None]:
+        from loki.narrative.project import reachable
+        return reachable(self, goals, list(self.pack.actors), left)
+
+    def closure(self, dep: str) -> str:
+        """一件未了的事是怎么了的：paid 有了下文 / broken 失约或赖账 / expired 过期没人管。"""
+        kind, _, rest = dep.partition(":")
+        if kind in ("owes", "promise", "breach"):
+            a, b = rest.split(">")
+            src = self._src.get(("owes" if kind == "owes" else "promise", (a, b)), "")
+            ev = next((e for e in reversed(self.loki.memory.chronicle) if e.id == src), None)
+            return "broken" if ev is not None and ev.type in BROKEN else "paid"
+        if kind == "motif":
+            name = rest.split(":")[0]
+            return "paid" if any(m.pattern == name and "+".join(sorted(set(m.bindings.values()))) == rest.split(":", 1)[1]
+                                 for m in self.loki.sifter.completed) else "expired"
+        return "paid"
 
     def solvable(self) -> bool:
         """离线指标用（会看真相）：到收场为止，玩家是否还有凭证据得出唯一答案的路（松弛判断：False 一定无解，True 不保证来得及）。"""

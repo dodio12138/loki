@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import secrets
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -32,19 +33,20 @@ def make_host(stage: str, seed: int, player: str) -> StageHost:
 class NarrativeEnv:
     def __init__(self, stage: str, seed: int, player: str = "seeker", *, budget: int = 4, cooldown: int = 2,
                  authority: tuple[str, ...] = ("L1", "L2"), compose: bool = False,
-                 journal: str | Path | None = None):
+                 journal: str | Path | None = None, session: str = ""):
         self.stage, self.seed, self.player = stage, seed, player
         self.cfg = {"stage": stage, "seed": seed, "player": player, "budget": budget, "cooldown": cooldown,
                     "authority": list(authority), "compose": compose}
         self.host = make_host(stage, seed, player)
-        self.session = f"{stage}-s{seed}-{player}"
+        # 不透明标识：策略会看到它，所以里面不能有舞台、种子、玩家类型
+        self.session = session or secrets.token_hex(8)
         self.director = DirectorRuntime(self.session, budget, authority, compose)
         self.wake = WakePlanner(cooldown)
-        self.pulses: list[dict[str, Any]] = [self.host.pulse()]
+        self.pulses: list[dict[str, Any]] = [{**self.host.pulse(), "closed": {}}]
         self.reasons: list[str] = []
         self.journal = Journal(journal) if journal else None
         if self.journal:
-            self.journal.write("header", schema=SCHEMA, **self.cfg, **{"world": self.host.fingerprint()})
+            self.journal.write("header", schema=SCHEMA, session=self.session, **self.cfg, **{"world": self.host.fingerprint()})
 
     # ------------------------------------------------------------ 推进
     @property
@@ -56,6 +58,7 @@ class NarrativeEnv:
         before = self.pulses[-1]
         events = self.host.step(player_action)
         now = self.host.pulse()
+        now["closed"] = {d: self.host.closure(d) for d in before["deps"] if d not in now["deps"]}
         self.pulses.append(now)
         self.reasons = [] if self.host.done else self.wake.check(self.host.tick, events, before, now)
         if self.journal:
@@ -65,18 +68,27 @@ class NarrativeEnv:
             self.journal.write("tick", tick=self.host.tick, digest=self.digest())
         return events
 
+    def ask(self, reasons: list[str] | None = None) -> Request:
+        """开一个决策请求。请求也写进 journal，重放时照样开。"""
+        reasons = self.reasons if reasons is None else reasons
+        req = self.director.request(self.host, reasons)
+        if self.journal:
+            self.journal.write("ask", tick=self.host.tick, reasons=reasons, digest=self.digest())
+        return req
+
     def next_decision(self) -> Request | None:
         while not self.host.done:
             self.tick()
             if self.reasons:
-                return self.director.request(self.host, self.reasons)
+                return self.ask()
         return None
 
-    def submit(self, choice: Choice | None, policy: str, **kw: Any) -> Record:
-        rec, _ = self.director.submit(self.host, choice, policy, **kw)
+    def submit(self, choice: Choice | None, policy: str, *, request_id: str = "", revalidate: bool = False,
+               error: str = "") -> Record:
+        rec, _ = self.director.submit(self.host, choice, policy, request_id=request_id, revalidate=revalidate, error=error)
         if self.journal:
-            comp = choice.composition.model_dump() if choice and choice.composition else None
-            self.journal.write("director", tick=self.host.tick, record=rec.model_dump(), composition=comp,
+            self.journal.write("answer", tick=self.host.tick, policy=policy, choice=choice.model_dump() if choice else None,
+                               request_id=request_id, revalidate=revalidate, error=error, record=rec.model_dump(),
                                digest=self.digest())
         return rec
 
@@ -118,48 +130,38 @@ def _action_id(a: Any) -> str:
 
 
 def replay(path: str | Path, until: int | None = None) -> NarrativeEnv:
-    """只凭 journal 重建一局：不调用任何策略或模型，逐 tick 核对摘要。"""
+    """只凭 journal 重建一局：不调用任何策略或模型，逐条核对摘要。
+
+    请求照样开，提交（包括冒名、重复、陈旧、超时的）照样走一遍校验，结论必须和当时一样。
+    """
     entries = Journal.read(path)
     head = entries[0]
     if head.get("schema") != SCHEMA:
         raise ValueError(f"journal 格式 {head.get('schema')} 与当前 {SCHEMA} 不符")
     env = NarrativeEnv(head["stage"], head["seed"], head["player"], budget=head["budget"], cooldown=head["cooldown"],
-                       authority=tuple(head["authority"]), compose=head["compose"])
+                       authority=tuple(head["authority"]), compose=head["compose"], session=head["session"])
     if env.host.fingerprint() != head["world"]:
         raise ValueError(f"舞台内容已经改过，不能按这份记录重放：{env.host.fingerprint()} ≠ {head['world']}")
     pending: str | None = None
     for e in entries[1:]:
         if until is not None and e["tick"] > until:
             break
+        what = "世界摘要"
         if e["k"] == "player":
             pending = e["value"]
-        elif e["k"] == "tick":
+            continue
+        if e["k"] == "tick":
             env.tick(pending)
             pending = None
-            if env.host.tick != e["tick"] or env.digest() != e["digest"]:
-                raise Divergence(e["tick"], "世界摘要与记录不一致")
-        elif e["k"] == "director":
-            _replay_decision(env, e)
-            if env.digest() != e["digest"]:
-                raise Divergence(e["tick"], "导演提交后的摘要与记录不一致")
+        elif e["k"] == "ask":
+            env.ask(e["reasons"])
+            what = "决策请求"
+        elif e["k"] == "answer":
+            choice = Choice.model_validate(e["choice"]) if e["choice"] else None
+            rec = env.submit(choice, e["policy"], request_id=e["request_id"], revalidate=e["revalidate"], error=e["error"])
+            what = "导演提交"
+            if rec.model_dump() != e["record"]:
+                raise Divergence(e["tick"], "提交的结论与记录不一致")
+        if env.host.tick != e["tick"] or env.digest() != e["digest"]:
+            raise Divergence(e["tick"], f"{what}与记录不一致")
     return env
-
-
-def _replay_decision(env: NarrativeEnv, e: dict[str, Any]) -> None:
-    """重走一遍当时的提交流程（含被拒绝的），而不是直接改状态。"""
-    rec = Record.model_validate(e["record"])
-    req = env.director.request(env.host, env.reasons)
-    if rec.status == "rejected":
-        # 被拒绝的决策没有动过世界，照原样记账即可
-        env.director._close(req.request_id)
-        env.director.records.append(rec)
-        return
-    from loki.narrative.director import Composition, option_key
-    comp = Composition.model_validate(e["composition"]) if e.get("composition") else None
-    cid = ""
-    if comp is None:
-        want = option_key(rec.verb, rec.args)
-        cid = next((c.id for c in req.candidates if c.key == want), "")
-    choice = Choice(request_id=req.request_id, session=env.session, candidate_id=cid, composition=comp,
-                    cites=rec.cites, reason_code=rec.reason_code, note=rec.note, expected=rec.expected)
-    env.director.submit(env.host, choice, rec.policy)

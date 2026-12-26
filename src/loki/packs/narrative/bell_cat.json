@@ -19,6 +19,6 @@
  "use": ["move", "accept_invite", "tell", "call_vote", "vote", "resolve", "enact", "persuade", "pledge", "decline"],
  "actions": [{"id": "work", "by": "any", "params": {"t": "task"}, "if": ["at(self)=@site($t)", "progress($t)<@required($t)", "decision.status(plan2)=applied", "decision.result(plan2)=do_it"], "cost": 0.35, "importance": 0.4, "tags": ["work"], "cases": [{"do": ["progress($t)+=2"], "kind": "worked", "text": "{self}在{t}上帮了大忙", "if": ["skill(self,$t)"]}, {"do": ["progress($t)+=1"], "kind": "worked", "text": "{self}为{t}出了力"}], "contract": "work"}, {"id": "dare", "by": "any", "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "decision.status(plan2)=applied", "!dared($n)"], "cost": 0.2, "importance": 0.55, "tags": ["kind"], "serves": {"safe": 0.2}, "do": ["dared($n)=true", "trust($n,self)+=1"], "text": "{self}对{n}说：我去，你跟不跟"}],
  "rules": [{"id": "cat", "do": ["pressure()=2"], "text": "猫醒了", "importance": 0.9, "kind": "cat", "at": 16}],
- "opportunities": [{"id": "nap", "beat": "setup", "do": ["cover()=true"], "text": "猫吃饱了，睡得很沉"}, {"id": "shadow2", "beat": "omen", "do": ["pressure()=1"], "text": "门缝下一道影子过去"}, {"id": "block", "beat": "complication", "do": ["open(pantry)=false"], "text": "食品间的缝被堵上了"}],
+ "opportunities": [{"id": "nap", "beat": "setup", "do": ["cover()=true"], "text": "猫吃饱了，睡得很沉"}, {"id": "shadow2", "beat": "omen", "do": ["lull()=true"], "text": "门缝下一道影子过去"}, {"id": "block", "beat": "complication", "do": ["open(pantry)=false"], "text": "食品间的缝被堵上了"}],
  "end_if": [["progress(bell)>=3"]]
 }

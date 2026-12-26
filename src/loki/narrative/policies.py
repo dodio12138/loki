@@ -36,7 +36,7 @@ class RandomDirector:
         self.seed = seed
 
     def choose(self, req: Request, env: "NarrativeEnv | None" = None) -> Choice:
-        return answer(req, rng(self.seed, req.session, req.request_id).choice(req.candidates), "random")
+        return answer(req, rng(self.seed, req.state_digest, req.request_id).choice(req.candidates), "random")
 
 
 class RuleDirector:

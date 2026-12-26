@@ -15,6 +15,6 @@
  "worth": {"lantern": {"night": 0.8}, "soup": {"night": 0.8}},
  "use": ["move", "accept_invite", "pledge"],
  "actions": [{"id": "work", "by": "any", "params": {"t": "task"}, "if": ["at(self)=@site($t)", "progress($t)<@required($t)"], "cost": 0.2, "importance": 0.4, "tags": ["work"], "cases": [{"do": ["progress($t)+=2"], "kind": "worked", "text": "{self}在{t}上帮了大忙", "if": ["skill(self,$t)"]}, {"do": ["progress($t)+=1"], "kind": "worked", "text": "{self}为{t}出了力"}], "contract": "work"}],
- "opportunities": [{"id": "wind2", "beat": "complication", "do": ["open(yard3)=false"], "text": "起风了，院子里扎不成"}, {"id": "still", "beat": "respite", "do": ["open(yard3)=true"], "text": "风停了", "if": ["open(yard3)=false"]}, {"id": "drum", "beat": "omen", "do": ["pressure()=1"], "text": "远处响起锣鼓"}],
+ "opportunities": [{"id": "wind2", "beat": "complication", "do": ["open(yard3)=false"], "text": "起风了，院子里扎不成"}, {"id": "still", "beat": "respite", "do": ["open(yard3)=true"], "text": "风停了", "if": ["open(yard3)=false"]}, {"id": "drum", "beat": "omen", "do": ["lull()=true"], "text": "远处响起锣鼓"}],
  "end_if": [["progress(lantern)>=9", "progress(soup)>=4"]]
 }

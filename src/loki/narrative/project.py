@@ -42,7 +42,7 @@ def dependencies(h: "RuleHost") -> list[dict[str, Any]]:
         if pred == "owes" and v is True:
             add(f"owes:{args[0]}>{args[1]}", "favor", list(args), [src.get((pred, args), "")], None)
         elif pred == "promise" and v in ("open", "broken"):
-            add(f"promise:{args[0]}>{args[1]}:{v}", "promise" if v == "open" else "breach", list(args),
+            add(f"{'promise' if v == 'open' else 'breach'}:{args[0]}>{args[1]}", "promise" if v == "open" else "breach", list(args),
                 [src.get((pred, args), "")], f.get(("promise_due", args)) if v == "open" else None)
         elif pred == "decision.status" and v in ("open", "resolved"):
             voters = h.pack.decisions[args[0]].eligible

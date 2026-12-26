@@ -15,6 +15,6 @@
  "worth": {"order": {"deal": 0.7}},
  "use": ["move", "accept_invite", "help", "repay", "leave_group", "pledge", "decline"],
  "actions": [{"id": "work", "by": "any", "params": {"t": "task"}, "if": ["at(self)=@site($t)", "progress($t)<@required($t)", "group.status(guild)=active"], "cost": 0.2, "importance": 0.4, "tags": ["work"], "cases": [{"do": ["progress($t)+=2"], "kind": "worked", "text": "{self}在{t}上帮了大忙", "if": ["skill(self,$t)"]}, {"do": ["progress($t)+=1"], "kind": "worked", "text": "{self}为{t}出了力"}], "contract": "work"}, {"id": "plead", "by": "player", "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "trust($n,self)>=0", "trust($n,ezra)<0"], "cost": 0.1, "importance": 0.5, "tags": ["kind"], "serves": {"deal": 0.4}, "do": ["trust($n,ezra)+=2"], "text": "{self}劝{n}再给合作社一次机会"}],
- "opportunities": [{"id": "bonus", "beat": "respite", "do": ["needs(faye,share)=false"], "text": "上一单的尾款到了，费伊那份补上了", "if": ["needs(faye,share)"]}, {"id": "rush", "beat": "complication", "do": ["pressure()=1"], "text": "客人又催了一遍"}, {"id": "tav_close", "beat": "setup", "do": ["open(tav)=false"], "text": "小酒馆今天不营业"}],
+ "opportunities": [{"id": "night_shift", "beat": "respite", "do": ["lull()=true"], "text": "有人点了灯，今晚可以多干一会儿"}, {"id": "rush", "beat": "complication", "do": ["lull()=true"], "text": "客人又催了一遍"}, {"id": "tav_close", "beat": "setup", "do": ["open(tav)=false"], "text": "小酒馆今天不营业"}],
  "end_if": [["progress(order)>=6"]]
 }

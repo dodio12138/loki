@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from statistics import mean
 from typing import Any
 
 from loki.narrative.director import NO_OP
 from loki.narrative.host import sha
-from loki.training.dataset import SPLITS, one_run, render_prompt
+from loki.training.dataset import SPLITS, _pair, dumps, one_run, preference_rows, render_prompt, sft_row
 
 SECRET = re.compile(r"truth\(|obs\(|claim\(|heard\(|decision\.vote|sway\(|concluded|favorite|\"Q\"|margin|chosen|rejected|"
                     r"score|label|teacher|salt|player_policy|seeker|wanderer|refuser|outcome")
@@ -27,6 +29,9 @@ def audit(path: str | Path, replay_n: int = 24, workers: int = 8) -> dict[str, A
     obs, labels, rolls = load(d, "observations"), load(d, "labels"), load(d, "rollouts")
     und, gold, sft, pref, rej = (load(d, n) for n in ("understanding", "gold", "sft", "preferences", "rejected"))
     bad: list[str] = []
+    for name, meta in man["files"].items():
+        if hashlib.sha256((d / f"{name}.jsonl").read_bytes()).hexdigest() != meta["sha256"]:
+            bad.append(f"{name}.jsonl 和 manifest 里的哈希对不上")
     by = {o["sample_id"]: o for o in obs}
 
     def need(ok: bool, msg: str) -> None:
@@ -42,10 +47,31 @@ def audit(path: str | Path, replay_n: int = 24, workers: int = 8) -> dict[str, A
         need(sum(c["verb"] == NO_OP for c in by[lb["sample_id"]]["input"]["candidates"]) == 1, f"{lb['sample_id']}：NO_OP 数量不对")
         for p in lb["pairs"]:
             need({p["a"], p["b"]} <= ids and (p["kind"] != "prefer" or {p["chosen"], p["rejected"]} == {p["a"], p["b"]}), f"{lb['sample_id']}：偏好对引用有误")
+    # 引用：对照同一局的完整事件表，而且必须是决策时已经发生的
+    log = {_run(g["family"], g["provenance"]): {e["id"]: e["tick"] for e in g["events"]} for g in gold}
     for o in obs:
-        known = {e["id"] for e in o["input"]["view"]["events"]}
-        for c in o["input"]["candidates"]:
-            need(all(r in known or _older(r, known) for r in c["refs"]), f"{o['sample_id']}：依据 {c['refs']} 不存在")
+        known = log.get(_run(o["family"], o["provenance"]), {})
+        now = o["provenance"]["tick"]
+        for r in [*(r for c in o["input"]["candidates"] for r in c["refs"]), *(e["id"] for e in o["input"]["view"]["events"])]:
+            need(known.get(r, 10**9) <= now, f"{o['sample_id']}：引用 {r} 不存在或在未来")
+    # 得分必须能从推演重算；训练文件必须能从标签重新导出
+    runs_of: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for r in rolls:
+        runs_of[r["sample_id"], r["candidate"]].append(r)
+    for lb in labels:
+        o = by[lb["sample_id"]]
+        vals = {i: {"runs": runs_of[lb["sample_id"], i]} for i in lb["scores"]}
+        for i, q in lb["scores"].items():
+            qs = [r["Q"] for r in vals[i]["runs"] if r["Q"] is not None]
+            need(q == (round(mean(qs), 4) if qs else None), f"{lb['sample_id']}/{i}：得分和推演对不上")
+        mech = o["input"]["view"]["stage"]["mechanism"]
+        need([_pair(p["a"], p["b"], vals, mech) for p in lb["pairs"]
+              if p["a"] in vals and p["b"] in vals] == lb["pairs"], f"{lb['sample_id']}：偏好对和推演对不上")
+    lab_of = {x["sample_id"]: x for x in labels}
+    safe = not bad  # 上面已经坏了就不再导出比对，免得报一串连带错误
+    if safe:
+        need([x for o in obs if (x := sft_row(o, lab_of[o["sample_id"]]))] == sft, "sft.jsonl 不是由标签导出的")
+        need([x for o in obs for x in preference_rows(o, lab_of[o["sample_id"]])] == pref, "preferences.jsonl 不是由标签导出的")
     per = Counter((r["sample_id"], r["candidate"]) for r in rolls)
     want = len(man["teacher"]["players"]) * len(man["teacher"]["salts"])
     need(all(v == want for v in per.values()), "有候选的推演次数不齐")
@@ -68,6 +94,7 @@ def audit(path: str | Path, replay_n: int = 24, workers: int = 8) -> dict[str, A
     for f, s in man["structures"].items():
         sig[s].add(next(k for k, v in SPLITS.items() if f in v))
     need(all(len(v) == 1 for v in sig.values()), "同构的家族跨了划分")
+    need(not man["near_duplicates"], f"过于相似的家族跨了划分：{man['near_duplicates']}")
     inputs = defaultdict(set)
     for o in obs:
         inputs[sha(_anonymous(o["input"]))].add(o["split"])
@@ -103,7 +130,15 @@ def audit(path: str | Path, replay_n: int = 24, workers: int = 8) -> dict[str, A
     lab = {x["sample_id"]: x for x in labels}
     with ProcessPoolExecutor(workers) as ex:
         reruns = list(ex.map(one_run, picked))
+    gold_of, und_of = {g["gold_id"]: g for g in gold}, {u["item_id"]: u for u in und}
+    roll_of = defaultdict(list)
+    for r in rolls:
+        roll_of[r["sample_id"]].append(r)
     for again in reruns:
+        need(all(dumps(g) == dumps(gold_of.get(g["gold_id"])) for g in again["gold"]), "gold 重跑结果不同")
+        need(all(dumps(u) == dumps(und_of.get(u["item_id"])) for u in again["understanding"]), "理解题重跑结果不同")
+        for sid in {r["sample_id"] for r in again["rollouts"]} & set(by):
+            need(dumps([r for r in again["rollouts"] if r["sample_id"] == sid]) == dumps(roll_of[sid]), f"{sid}：推演重跑结果不同")
         for o, lb in zip(again["obs"], again["labels"]):
             if o["sample_id"] in by:
                 need(o == by[o["sample_id"]] and json.loads(json.dumps(lb)) == lab[o["sample_id"]], f"{o['sample_id']}：重跑结果不同")
@@ -134,9 +169,8 @@ def audit(path: str | Path, replay_n: int = 24, workers: int = 8) -> dict[str, A
     }
 
 
-def _older(ref: str, known: set[str]) -> bool:
-    """依据可以早于视图里最近 16 条事件。"""
-    return bool(known) and ref < max(known)
+def _run(family: str, prov: dict[str, Any]) -> tuple[str, int, str]:
+    return family, prov["seed"], prov["player_policy"]
 
 
 def _anonymous(x: Any) -> Any:

@@ -12,9 +12,9 @@
  "init": ["at(player)=quay", "at(silas)=quay", "at(june)=office", "at(abel)=boat", "trust(june,player)=0", "trust(silas,june)=-2"],
  "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "弄清货箱怎么没的"}},
  "hypotheses": {"silas_h": {"hour": "early", "rope": "cut", "ledger": "changed"}, "abel_h": {"hour": "early", "rope": "cut", "ledger": "clean"}, "none_h": {"hour": "late", "rope": "frayed", "ledger": "clean"}, "crew_h": {"hour": "late", "rope": "cut", "ledger": "clean"}},
- "clues": {"time": {"text": "货箱离岸的时辰", "attr": "hour", "held": ["june"], "guarded": 1, "lies": {"silas": "late"}}, "rope": {"text": "断掉的缆绳", "attr": "rope", "place": "quay"}, "book": {"text": "账本上的数", "attr": "ledger", "place": "office", "hidden": true}, "tar": {"text": "埃布尔手上的焦油", "attr": "rope", "held": ["abel"]}},
+ "clues": {"time": {"text": "货箱离岸的时辰", "attr": "hour", "held": ["june"], "lies": {"silas": "late"}}, "rope": {"text": "断掉的缆绳", "attr": "rope", "place": "quay"}, "book": {"text": "账本上的数", "attr": "ledger", "place": "office", "hidden": true}, "tar": {"text": "埃布尔手上的焦油", "attr": "rope", "held": ["abel"]}},
  "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw"],
- "rules": [{"id": "caught", "do": ["trust(june,silas)=-3"], "text": "琼发现塞拉斯说的时辰不对", "importance": 0.6, "kind": "caught", "if": ["heard(player,time)!=?", "knows(player,time)"]}],
+ "rules": [{"id": "compare", "do": ["trust(june,silas)=-3", "hidden(book)=false"], "text": "两边说的时辰摆在一起，琼把账本翻了出来", "importance": 0.6, "kind": "compare", "if": ["heard(player,time)!=?", "knows(player,time)"]}, {"id": "closing", "do": ["hidden(book)=false"], "text": "收工对账，账本留在桌上", "importance": 0.4, "kind": "closing", "at": 12}],
  "opportunities": [{"id": "audit", "beat": "setup", "do": ["hidden(book)=false"], "text": "税吏来查账，账本摊在桌上"}, {"id": "cast_off", "beat": "complication", "do": ["open(boat)=false"], "text": "船挪到了外锚地"}],
  "end_if": [["concluded()!=?"]]
 }

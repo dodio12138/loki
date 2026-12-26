@@ -54,7 +54,7 @@ class PlayerPolicy:
             if g.bind["h"] not in alive:
                 return -9.0
             return 3.0 if 1 / len(alive) >= self.conclude_at or late else -9.0
-        s, _ = h.appraise("player", g)
+        s = h.appraise("player", g)[0]
         s = self.goal * s
         if "info" in tags:
             s += self.info

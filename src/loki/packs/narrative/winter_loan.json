@@ -13,6 +13,6 @@
  "worth": {"coal": {"warm": 0.5}},
  "use": ["move", "accept_invite", "help", "repay", "ask_favor", "gather", "use_own", "reciprocity", "promise", "keep", "apologize", "promise_lapse", "promise_arc", "betrayal_repair"],
  "rules": [{"id": "thaw_road", "do": ["open(store)=true"], "text": "雪停了，去粮仓的路通了", "importance": 0.5, "kind": "thaw_road", "at": 9}, {"id": "convoy", "do": ["stock(grain)+=1"], "text": "救济粮到了一车", "importance": 0.5, "kind": "convoy", "at": 15}],
- "opportunities": [{"id": "plough", "beat": "setup", "do": ["open(store)=true"], "text": "邻村的雪犁路过，把路清了出来", "if": ["open(store)=false"]}, {"id": "blizzard", "beat": "complication", "do": ["open(store)=false"], "text": "又下雪了，路封了", "if": ["open(store)=true"]}, {"id": "kinsman", "beat": "respite", "do": ["needs(bai,grain)=false"], "text": "老白的侄子送来了口粮", "if": ["needs(bai,grain)"]}],
+ "opportunities": [{"id": "plough", "beat": "setup", "do": ["open(store)=true"], "text": "邻村的雪犁路过，把路清了出来", "if": ["open(store)=false"]}, {"id": "blizzard", "beat": "complication", "do": ["open(store)=false"], "text": "又下雪了，路封了", "if": ["open(store)=true"]}, {"id": "sled", "beat": "respite", "do": ["open(road)=true"], "text": "大路上过了一队雪橇，压出了车辙"}],
  "end_if": [["!needs(player,coal)", "promise(player,han)=kept"]]
 }

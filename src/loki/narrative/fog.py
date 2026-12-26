@@ -197,7 +197,7 @@ class FogStage(StageHost):
                 if n.attitude("player") >= INVITE_MIN and w.tick >= n.pinned_until:
                     n.location, n.pinned_until = o["place"], w.tick + 4
                     with self.sim.caused_by(o["event"]):
-                        self.sim.emit("npc_arrives", actor=n.id, location=o["place"], data={"motive": "invitation"},
+                        self.sim.emit("npc_arrives", actor=n.id, location=o["place"], data={"motive": "invitation", "own_reason": n.attitude("player") > 0},
                                       importance=0.3)
                     continue
             else:
@@ -324,6 +324,13 @@ class FogStage(StageHost):
         return out
 
     # ------------------------------------------------------------ 观察
+    def closure(self, dep: str) -> str:
+        if dep.startswith("refused:"):
+            return "paid"  # 只有对方后来开了口才会从记录里去掉
+        name, _, who = dep.removeprefix("motif:").partition(":")
+        return "paid" if any(m.pattern == name and "+".join(sorted(set(m.bindings.values()))) == who
+                             for m in self.loki.sifter.completed) else "expired"
+
     def solvable(self) -> bool:
         """离线指标用（会看真相）。"""
         c = self.case

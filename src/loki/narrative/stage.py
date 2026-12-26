@@ -27,7 +27,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 PACKS_DIR = Path(__file__).resolve().parent.parent / "packs" / "narrative"
 
 # 导演的机会事件只能改这些“环境”谓词（白名单）；其余一律受保护
-CIRCUMSTANCE = {"open", "hidden", "needs", "pressure", "lull"}
+CIRCUMSTANCE = {"open", "hidden", "needs", "lull"}
+# 机会的前提不能读这些：否则候选出不出现就等于告诉模型答案
+SECRET = {"truth", "obs", "claim", "heard", "sway", "concluded", "decision.vote"}
 # 任何动作和规则都不能写：真相在初始化时锁定
 IMMUTABLE = {"truth", "obs", "claim"}
 # 由宿主即时计算、不落库的量
@@ -177,7 +179,8 @@ class DecisionSpec(_M):
     eligible: list[str]
     options: dict[str, dict[str, float]]  # 选项 -> 对各目标的贡献
     after: int = 1  # 第几个 tick 起主持人可以召集
-    insight: dict[str, dict[str, dict[str, float]]] = Field(default_factory=dict)  # 知道某线索后对选项看法的修正
+    # 线索 -> 线索内容 -> 选项 -> 对各目标的修正。同一条线索，内容不同结论就不同
+    insight: dict[str, dict[str, dict[str, dict[str, float]]]] = Field(default_factory=dict)
     on: dict[str, list[str]] = Field(default_factory=dict)  # 执行决议时的效果
     text: str = ""
 
@@ -382,13 +385,43 @@ def lint(pack: StagePack) -> list[str]:
         for t in r.reset:
             check(t, r.id, r.params, False)
     allowed = writable_by_director(pack)
+    decisive = {(e.pred, e.args) for g in pack.goals.values() for t in g.done + g.fail if (e := _try(t))} | \
+        {(e.pred, e.args) for c in pack.end_if for t in c if (e := _try(t))}
+    touched: set[str] = set()
     for o in pack.opportunities:
         for t in o.when:
-            check(t, o.id, {}, False)
+            e = check(t, o.id, {}, False)
+            for p in _preds(e):
+                if p in SECRET:
+                    bad.append(f"机会 {o.id} 的前提读了 {p}：候选出不出现会泄露答案")
         for t in o.do:
             e = check(t, o.id, {}, True)
-            if e and e.pred not in allowed:
+            if e is None:
+                continue
+            touched.add(e.pred)
+            if e.pred not in allowed:
                 bad.append(f"机会 {o.id} 越权：导演不能写 {e.pred}")
+            if (e.pred, e.args) in decisive:
+                bad.append(f"机会 {o.id} 直接决定目标结果：{t}")
+            if e.pred == "needs" and e.value is not True:
+                bad.append(f"机会 {o.id} 凭空解决了别人的难处：{t}")
+    # 借规则洗权限：机会改了环境，环境又触发规则去写受保护的状态
+    grew = True
+    while grew:
+        grew = False
+        for r in resolved_rules(pack):
+            reads = {p for t in r.when for p in _preds(_try(t))}
+            if not reads & touched:
+                continue
+            for t in r.do:
+                e = _try(t)
+                if e is None:
+                    continue
+                if e.pred not in allowed or (e.pred, e.args) in decisive:
+                    bad.append(f"规则 {r.id} 由机会触发，却写了 {e.pred}")
+                elif e.pred not in touched:
+                    touched.add(e.pred)
+                    grew = True
     for p in pack.circumstance:
         if p in library()["predicates"]:
             bad.append(f"circumstance：不能把公共谓词 {p} 放开给导演")
@@ -417,6 +450,10 @@ def lint(pack: StagePack) -> list[str]:
         if len(set(sigs)) != len(sigs):
             bad.append("有两个假说无法被全部线索区分（不可解）")
     for d, spec in pack.decisions.items():
+        for c, says in spec.insight.items():
+            values = {h.get(pack.clues[c].attr) for h in pack.hypotheses.values()} if c in pack.clues else set()
+            if set(says) - values or any(o not in spec.options for m in says.values() for o in m):
+                bad.append(f"决议 {d} 的 insight.{c} 引用了不存在的内容或选项")
         for o, effs in spec.on.items():
             if o not in spec.options:
                 bad.append(f"决议 {d} 没有选项 {o}")
@@ -426,6 +463,55 @@ def lint(pack: StagePack) -> list[str]:
         for t in cond:
             check(t, "end_if", {}, False)
     return bad
+
+
+def _try(text: str) -> Expr | None:
+    try:
+        return parse(text)
+    except ValueError:
+        return None
+
+
+def _preds(e: Expr | None) -> set[str]:
+    return set() if e is None else {e.pred} | ({e.value.pred} if isinstance(e.value, Ref) else set())
+
+
+def shape(pack: StagePack) -> set[tuple[Any, ...]]:
+    """抹掉名字的结构特征集合，用来量两个舞台有多像。"""
+    types = pack.types
+
+    def t(a: str) -> str:
+        return a if a.startswith("$") or a == "self" else types.get(a, "?")
+
+    def f(text: str) -> tuple[Any, ...]:
+        e = parse(text)
+        v = e.value.pred if isinstance(e.value, Ref) else types.get(e.value, e.value) if isinstance(e.value, str) else e.value
+        return e.pred, tuple(map(t, e.args)), e.op, v
+
+    out: set[tuple[Any, ...]] = {("use", u) for u in pack.use}
+    out |= {("init", *f(x)) for x in pack.init}
+    for g in pack.goals.values():
+        out.add(("goal", types[g.owner], tuple(sorted(map(str, map(f, g.done)))), tuple(sorted(map(str, map(f, g.fail))))))
+    for r in pack.rules:
+        out.add(("rule", r.at is None, tuple(sorted(str(f(x)) for x in r.when)), tuple(sorted(str(f(x)) for x in r.do))))
+    for a in pack.actions:
+        out.add(("action", tuple(sorted(a.params.values())), tuple(sorted(str(f(x)) for x in a.when)),
+                 tuple(sorted(str(f(x)) for c in a.cases for x in c.do))))
+    for o in pack.opportunities:
+        out.add(("opp", tuple(sorted(str(f(x)) for x in o.when)), tuple(sorted(str(f(x)) for x in o.do))))
+    for c in pack.clues.values():
+        out.add(("clue", bool(c.place), c.hidden, len(c.held), c.guarded, len(c.lies)))
+    for d in pack.decisions.values():
+        out.add(("decision", d.mode, len(d.eligible), len(d.options), len(d.insight)))
+    for h in pack.groups.values():
+        out.add(("group", len(h.members), h.min_active, bool(h.goal)))
+    out.add(("size", len(pack.actors), len(pack.entities.get("place", {})), len(pack.hypotheses), len(pack.clues)))
+    return out
+
+
+def similarity(a: StagePack, b: StagePack) -> float:
+    x, y = shape(a), shape(b)
+    return round(len(x & y) / len(x | y), 3)
 
 
 def structure_signature(pack: StagePack) -> str:

@@ -16,8 +16,9 @@
  "init": ["at(player)=board", "at(ana)=board", "at(ben)=board", "at(cleo)=lobby2", "trust(ana,player)=0"],
  "goals": {"pick": {"owner": "panel", "done": ["right()"], "fail": ["decision.status(site)=applied", "!right()"], "stakes": 0.8, "text": "选对地方"}},
  "worth": {"soil2": {"pick": 0.3}, "road2": {"pick": 0.25}, "fund": {"pick": 0.25}},
- "decisions": {"site": {"chair": "ana", "owner": "panel", "policy": "p_panel", "mode": "majority", "eligible": ["player", "ana", "ben", "cleo"], "options": {"site_a": {"pick": 0.45}, "site_b": {"pick": 0.3}}, "after": 3, "text": "新校舍建在哪", "on": {"site_a": [], "site_b": ["right()=true"]}, "insight": {"soil2": {"site_a": {"pick": -0.35}, "site_b": {"pick": 0.2}}, "road2": {"site_b": {"pick": 0.3}}, "fund": {"site_b": {"pick": 0.3}}}}},
+ "decisions": {"site": {"chair": "ana", "owner": "panel", "policy": "p_panel", "mode": "majority", "eligible": ["player", "ana", "ben", "cleo"], "options": {"site_a": {"pick": 0.45}, "site_b": {"pick": 0.3}}, "after": 3, "text": "新校舍建在哪", "insight": {"soil2": {"sunk": {"site_a": {"pick": -0.35}, "site_b": {"pick": 0.2}}, "sound": {"site_a": {"pick": 0.3}}}, "road2": {"near": {"site_b": {"pick": 0.3}}, "far": {"site_b": {"pick": -0.3}}}, "fund": {"full": {"site_b": {"pick": 0.3}}, "cut": {"site_b": {"pick": -0.35}}}}}},
+ "rules": [{"id": "fits_a", "do": ["right()=true"], "text": "甲址开了工，地基很稳", "importance": 0.6, "kind": "fits_a", "if": ["decision.status(site)=applied", "decision.result(site)=site_a", "truth()=a_good"]}, {"id": "fits_b", "do": ["right()=true"], "text": "乙址的路和拨款都到了位", "importance": 0.6, "kind": "fits_b", "if": ["decision.status(site)=applied", "decision.result(site)=site_b", "truth()=b_good"]}],
  "use": ["ask", "move", "accept_invite", "tell", "call_vote", "vote", "resolve", "enact", "persuade"],
- "opportunities": [{"id": "recess", "beat": "respite", "do": ["open(lobby2)=false"], "text": "大厅要布展，人都被请回了会议室"}, {"id": "deadline", "beat": "complication", "do": ["pressure()=1"], "text": "校方来电话催结果"}],
+ "opportunities": [{"id": "recess", "beat": "respite", "do": ["open(lobby2)=false"], "text": "大厅要布展，人都被请回了会议室"}, {"id": "deadline", "beat": "complication", "do": ["lull()=true"], "text": "校方来电话催结果"}],
  "end_if": [["decision.status(site)=applied"]]
 }
