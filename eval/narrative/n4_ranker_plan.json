@@ -1,0 +1,21 @@
+{
+ "frozen_on": "2026-12-26",
+ "question": "只看结构、不看文字的小 ranker，能不能在没见过的故事家族上，比“永远不干预”和手写规则更接近教师，并在真实环境里带来好处？",
+ "data": "narrative-lab/2，种子 0–15",
+ "selection": {
+  "on": "train 的 19 个家族做留一家族交叉验证",
+  "metric": "家族宏平均 regret，越小越好；相差 0.001 以内取参数更少的",
+  "grid": {"hidden": [[], [16], [32], [64, 32]], "tau": [0.03, 0.05, 0.1], "pair": [0.0, 1.0], "decay": [0.001, 0.01]},
+  "val": "只用来核对有没有明显反常，不参与选择"
+ },
+ "final": {"train_on": "train", "seeds": [0, 1, 2, 3, 4], "ensemble": "五个种子平均"},
+ "test": {
+  "times": 1,
+  "gate_G09": ["提交落地率 ≥ 0.95", "regret 比 none 低至少 10%", "regret 比 rule 低至少 10%", "同时报告 act_when_needed；它若低于 0.2，即使过线也判为“只是学会了不动”"],
+  "uncertainty": "按家族有放回重采样 2000 次，给 95% 区间；测试只有 6 个家族，区间会很宽"
+ },
+ "closed_loop": {"stages": "test 的 6 个家族", "seeds": "100–109", "players": ["seeker", "wanderer", "refuser", "talker"], "policies": ["none", "random", "rule", "ranker", "search"],
+  "pairing": "同舞台、同种子、同玩家逐局相减，再按家族平均", "read": ["目标达成", "F", "A", "I", "M", "介入/局", "白费的介入/局", "Q"]},
+ "ablations": ["去掉 V / R / K / D 特征组", "去掉机制标记", "标签里去掉能动性 A", "去掉 cost_only 偏好"],
+ "known_limits": ["测试家族在开发引擎和指标时被看过，不是盲测", "教师是代理指标加有限搜索，不是真人偏好"]
+}
