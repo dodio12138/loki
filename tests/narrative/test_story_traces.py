@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from loki.training.story_data import build, decision_rows, split_stories, understanding_rows
+from loki.training.story_data import build, habit, write, decision_rows, split_stories, understanding_rows
 from loki.training.story_trace import StoryTrace, check
 
 
@@ -91,3 +91,16 @@ def test_split_is_by_story_and_bad_files_are_left_out(tmp_path):
     for x in b["decisions"] + b["understanding"]:
         assert fam.setdefault(x["family"], x["split"]) == x["split"]
     assert set(b["splits"].values()) == {"train", "val", "test"} and split_stories([]) == {}
+
+
+def test_habit_flags_formulaic_labels(tmp_path):
+    """固定套路的标注会被标成不可用于偏好训练。"""
+    d = trace()
+    for p in d["decision_points"]:
+        for a in p["alternatives"]:
+            a["versus_actual"] = {"none": "similar", "information": "better", "event": "worse"}[a["authority"]]
+    (tmp_path / "a.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    man = write(tmp_path, tmp_path / "out")
+    assert man["habit"]["guess_by_type"] == 1.0 and man["preference_ready"] is False
+    assert man["habit"]["table"] == {"event": {"worse": 2}, "information": {"better": 1}, "none": {"tie": 2}}
+    assert habit([])["guess_by_type"] is None

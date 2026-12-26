@@ -17,6 +17,7 @@ from loki.narrative.host import rng, sha
 from loki.training.story_trace import DecisionPoint, StoryTrace, check
 
 SCHEMA = "story-samples/1"
+HABIT_MAX = 0.70  # 只看候选类型就能猜中这么多，偏好标签就不可信（先定下，不看结果再调）
 SPLIT_AT = (0.70, 0.85)  # 训练 70% / 验证 15% / 测试 15%，每种机制各自切
 
 
@@ -139,3 +140,38 @@ def build(d: str | Path) -> dict[str, Any]:
     und = [x for t in ts for x in understanding_rows(t, split[t.story_id])]
     return {"decisions": dec, "understanding": und, "splits": split, "bad": bad,
             "annotators": sorted({t.annotator.name for t in ts}), "stories": len(ts)}
+
+
+def habit(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """只看候选类型（不干预 / 信息 / 事件）能猜中多少标签。越接近 1，说明标注越像固定套路。"""
+    from collections import Counter, defaultdict
+    seen: dict[str, Counter[str]] = defaultdict(Counter)
+    for x in rows:
+        au = {c["id"]: c["authority"] for c in x["input"]["candidates"]}
+        actual = Counter(i for p in x["label"]["pairs"] for i in (p.get("chosen"), p.get("rejected"), p.get("a"), p.get("b")) if i)
+        base = actual.most_common(1)[0][0] if actual else None  # 每一对都有原作走向
+        for p in x["label"]["pairs"]:
+            other = next(i for i in (p.get("chosen"), p.get("rejected"), p.get("a"), p.get("b")) if i and i != base)
+            v = p["kind"] if p["kind"] != "prefer" else "better" if p["chosen"] == other else "worse"
+            seen[au[other]][v] += 1
+    n = sum(sum(c.values()) for c in seen.values())
+    every: Counter[str] = sum(seen.values(), Counter())
+    return {"table": {k: dict(v) for k, v in sorted(seen.items())}, "n": n,
+            "guess_by_type": round(sum(max(c.values()) for c in seen.values()) / n, 3) if n else None,
+            "guess_majority": round(max(every.values()) / n, 3) if n else None}
+
+
+def write(src: str | Path, out: str | Path) -> dict[str, Any]:
+    """转换并落盘；标注惯性太强时，偏好对照样保存但标记为不建议用于偏好训练。"""
+    b, out = build(src), Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    h = habit(b["decisions"])
+    usable = h["guess_by_type"] is not None and h["guess_by_type"] < HABIT_MAX
+    for name in ("decisions", "understanding"):
+        (out / f"story_{name}.jsonl").write_text(
+            "".join(json.dumps(x, ensure_ascii=False, sort_keys=True) + "\n" for x in b[name]), encoding="utf-8")
+    man = {"schema": SCHEMA, "stories": b["stories"], "splits": b["splits"], "annotators": b["annotators"], "rejected": b["bad"],
+           "rows": {k: len(b[k]) for k in ("decisions", "understanding")}, "habit": h, "preference_ready": usable,
+           "human_review": "pending"}
+    (out / "stories_manifest.json").write_text(json.dumps(man, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return man

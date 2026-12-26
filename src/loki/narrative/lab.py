@@ -210,6 +210,11 @@ def cmd_audit(a: argparse.Namespace) -> None:
     sys.exit(0 if rep["ok"] else 1)
 
 
+def cmd_stories(a: argparse.Namespace) -> None:
+    from loki.training.story_data import write
+    print(json.dumps(write(a.src, a.out), ensure_ascii=False, indent=1))
+
+
 def cmd_score(a: argparse.Namespace) -> None:
     from loki.training.frozen import score, table
     print(table([r for sp in a.splits.split(",") for r in score(a.path, sp)]))
@@ -268,6 +273,10 @@ def main(argv: list[str]) -> None:
     s.add_argument("--workers", type=int, default=8)
     s.add_argument("--out")
     s.set_defaults(fn=cmd_audit)
+    s = sub.add_parser("stories", help="把 Story Trace 转成训练样本")
+    s.add_argument("src")
+    s.add_argument("--out", required=True)
+    s.set_defaults(fn=cmd_stories)
     s = sub.add_parser("score", help="冻结局面评测：各策略与教师标签的差距")
     s.add_argument("path")
     s.add_argument("--splits", default="train,val,test")
