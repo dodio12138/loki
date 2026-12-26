@@ -1,57 +1,45 @@
 # Loki
 
-给游戏用的外置叙事导演。游戏照常跑自己的规则，Loki 在旁边看着；时钟走到某一刻，或者出了什么事，它才醒来，通过游戏开放的几个动作推一下局面，比如捎句话、下场雨、给某人一个开口的机会。
+Loki 是我一个人用 Python 写的实验项目，研究的是一个 0.6B 左右的语言模型能不能从好的故事结构中学会如何当叙事导演。
 
-> An external narrative director for games: it wakes on events, proposes small structured interventions, and lets the game validate and execute them.
+这里的导演类似跑团里的 DM，挂在已有的游戏外面，平时不出声，由游戏时钟或事件唤醒。它读取结构化的当前局面，可以提示一条线索，捎话请某个角色过来，安排一个说话的场合，下一场雨，也可以什么都不做。动作经过游戏规则校验后才能执行，不能修改已经发生的事，也不能替玩家和角色作决定。整局游戏有记录，可以重放，也可以从中途分叉。
 
-## 在研究什么
+训练数据取自公版作品，包括《祝福》《鸿门宴》《项链》《俄狄浦斯王》《麦琪的礼物》等。把故事拆成事件、因果关系、各角色掌握的信息和尚未解决的悬念，不保留原文，再结合实验环境中实际推演出的状态变化做监督微调。
 
-**一个小语言模型，能不能从好故事的结构里学会当导演？**
+目前整理了 45 部作品，由 ChatGPT 标注，另一个模型阅读原作后逐条核对，尚未经过人工审核。第一批 23 篇中有 5 篇存在事实标注错误，已经修正。详见[数据卡](docs/narrative/data_card.md)和[核对记录](docs/narrative/story_verification.md)。
 
-大模型写得出漂亮句子，但让它管一整局游戏的剧情，常见的毛病是节奏乱、忘事、替角色和玩家作决定。Loki 把这件事拆成三步来试：
+实验对照包括不干预、手写规则、搜索和未经训练的同一语言模型。之前训练过一个只有 101 个参数的排序模型，结果比手写规则好，但还不如什么都不做，因此保留作对照。
 
-1. **模型只提议，世界说了算。** 导演只能动环境、消息和场合，不能改写已经发生的事，也不能替任何人作决定。每个提议都要经过校验才落地，全程可以重放和分叉。
-2. **学结构，不学文风。** 把公版作品拆成事件、因果、谁知道什么、哪些悬念还没收，不保留原文；再配上真实推演出来的状态变化，用来训练 0.6B 级的小模型。
-3. **看它是不是真的学会了。** 和什么都不做、手写规则、搜索、没训练过的同一个模型放在一起比。“不插手”也是正确答案之一，而且很难打败。
+目前训练数据、评测程序和训练脚本已经写好，语言模型还没开始训练，也没有真人试玩数据。具体见[研究现状](docs/narrative/status.md)和[训练方案](docs/narrative/n4_sft_plan.md)。项目[最初的设计想法](docs/00-brainstorm.md)也保留在仓库里。
 
-## 现在到哪了
+## 运行
 
-| 部分 | 状态 |
-|---|---|
-| 文字试验场「雾港」，含灯塔密室案 | 能玩，终端和网页都行 |
-| 叙事实验室：29 个小舞台，可重放、可分叉、可反事实推演 | 完成；其中 11 个达到现在的质检标准 |
-| 第一轮小排序模型（101 个参数） | **没过线**：比手写规则好，比不干预差。已冻结作对照 |
-| 故事语料 | 45 个作品家族，事实对照过原作；还在扩充 |
-| 训练数据、评测程序、训练脚本 | 写好了 |
-| 小语言模型 | **还没有训练** |
+现在有一个叫[雾港](docs/01-testbed.md)的文字试验场，里面有一个灯塔密室案，终端和网页都能玩。另外还有 29 个不依赖模型就能运行的实验舞台，见[舞台编写说明](docs/narrative/stage_authoring.md)。
 
-标注和核对都由模型完成，没有人工审核，也没有真人试玩数据。细节和没做到的地方都写在[状态页](docs/narrative/status.md)里。
-
-## 跑起来
+安装：
 
 ```bash
 uv venv .venv && uv pip install --python .venv/bin/python -e ".[api,dev]"
 ```
 
-不需要模型，先看它自己跑一局，或者看实验室里的一个小舞台：
+不用模型，看它自己跑一局：
 
 ```bash
 .venv/bin/loki run --ticks 240 --mask trickster
+```
+
+跑一个小舞台：
+
+```bash
 .venv/bin/loki lab run winter_loan --director search --view research
 ```
 
-自己玩（打开 http://127.0.0.1:18770 ，输入「帮助」看命令；默认用 DeepSeek 当导演，key 放 `.env.deepseek`）：
+自己在网页里玩，打开 [http://127.0.0.1:18770](http://127.0.0.1:18770) ，默认用 DeepSeek 当导演，key 放 `.env.deepseek`：
 
 ```bash
 .venv/bin/loki web
 ```
 
-## 文档
+## 许可
 
-- [最初的设计想法](docs/00-brainstorm.md) · [雾港试验场](docs/01-testbed.md) · [谋杀案范本](docs/02-murder-templates.md)
-- 研究部分：[状态与路线](docs/narrative/status.md) · [训练路线](docs/narrative/N4_Language_Model_Training_Addendum.md) · [训练方案](docs/narrative/n4_sft_plan.md) · [数据卡](docs/narrative/data_card.md) · [样本格式](docs/narrative/sft_format.md) · [故事核对记录](docs/narrative/story_verification.md)
-- [写一个新舞台](docs/narrative/stage_authoring.md) · [阶段报告 N0–N3](docs/narrative/N0-N3_report.md) · [知识库](docs/kb/README.md)
-
-## License
-
-MIT，见 [LICENSE](LICENSE)。
+[MIT](LICENSE)
