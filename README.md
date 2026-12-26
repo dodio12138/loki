@@ -1,44 +1,30 @@
 # Loki
 
-Loki 是一个挂在游戏外面的叙事导演，类似跑团里的 DM。平时不出声，由游戏时钟或事件唤醒，读取结构化的当前局面，提出一个小动作，比如给某个角色一个开口的机会。动作经过游戏规则校验后才执行，导演不能替玩家和角色作决定。
+Loki is a narrative director that sits outside a game, a bit like a DM. It wakes on a clock tick or an event, reads the current state, and suggests one small move. The game checks the move before running it. Loki never decides for the player or the characters.
 
-我们把公版故事拆成一件件事，记录每件事是谁做的，和前面哪些事件有因果关系，当时各个角色知道什么，还有哪些悬念没有解决。在此基础上标注导演此刻可以安排的动作。这样就能把故事中的局面和导演的动作对应起来，作为训练数据，让一个小模型学会在 Loki 中担任导演。
+To train a small model for this job, we break public-domain stories into events: who did what, why, who knew, what was still open, and what a director could do at that point.
 
 ```
-《鸿门宴》 第 13 件事
-发生：项庄获准舞剑，项伯随即加入，用身体遮护刘邦
-因为：项伯前一晚和刘邦约为亲家（第 7 件）；范增安排项庄借舞剑行刺（第 12 件）
-谁知道：项羽不知道范增的安排；张良起了疑心
-悬念：两家的婚事能否兑现，到最后也没有交代
-导演可以：给张良一个离席说话的机会；去不去、找谁，由他自己决定
+The Feast at Hong Gate, event 13
+
+What      Xiang Zhuang starts a sword dance. Xiang Bo joins in and shields Liu Bang.
+Why       Xiang Bo and Liu Bang agreed to join their families by marriage (event 7).
+          Fan Zeng told Xiang Zhuang to kill Liu Bang during the dance (event 12).
+Knows     Xiang Yu is unaware of the plan. Zhang Liang suspects it.
+Open      Can Fan Zeng still get rid of Liu Bang at this feast?
+Director  Give Zhang Liang a chance to step outside. What he does there is up to him.
 ```
 
-目前整理了 45 部作品，小模型还没开始训练。
+45 stories so far. The model has not been trained yet.
 
-## 运行
-
-安装：
+## Run
 
 ```bash
 uv venv .venv && uv pip install --python .venv/bin/python -e ".[api,dev]"
+.venv/bin/loki run --ticks 240 --mask trickster   # plays by itself, no model needed
+.venv/bin/loki web                                # play in the browser, needs a DeepSeek key in .env.deepseek
 ```
 
-不用模型，看它自己跑：
+Docs and in-game text are in Chinese: [status](docs/narrative/status.md), [the test world](docs/01-testbed.md), [design notes](docs/00-brainstorm.md).
 
-```bash
-.venv/bin/loki run --ticks 240 --mask trickster
-```
-
-自己在网页里玩，需要 DeepSeek 的 key，放在 `.env.deepseek`：
-
-```bash
-.venv/bin/loki web
-```
-
-## 文档
-
-- [研究现状](docs/narrative/status.md)
-- [雾港（能玩的文字试验场）](docs/01-testbed.md)
-- [最初的设计想法](docs/00-brainstorm.md)
-
-[MIT License](LICENSE)
+[MIT](LICENSE)
