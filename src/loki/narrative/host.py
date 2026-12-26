@@ -660,13 +660,13 @@ class RuleHost(StageHost):
         causes = self._sources(used, actor, g.bind)
         prompted = [h for h in self.hints if actor == "player" and h["until"] >= self.tick
                     and h["target"] in g.bind.values()]
+        moved = self._src.get(("at", (actor,)))
+        if not causes and moved and not moved.startswith("actual:pre.") and spec.id != "move":
+            causes = [moved]  # 没有别的来源时，“走到这里”就是直接原因
         causes += [h["event"] for h in prompted]
         # 角色接住了导演给的机会：机会事件就是原因之一（accept_invite 的来源已在条件里）
         if "tell" in spec.tags and actor != "player" and (self.val("floor", (actor, g.bind["c"])) or -1) >= self.tick:
             causes.append(self._src.get(("floor", (actor, g.bind["c"])), ""))
-        moved = self._src.get(("at", (actor,)))
-        if not causes and moved and not moved.startswith("actual:pre.") and spec.id != "move":
-            causes = [moved]  # 没有别的来源时，“走到这里”就是直接原因
         names = {k: self._name(v) for k, v in g.bind.items()}
         text = case.text.format(self=self._name(actor), **names) if case.text else ""
         data = {"action": spec.id, "args": dict(g.bind), "motive": motive or "choice", "own_reason": own}
