@@ -120,3 +120,12 @@ def test_tidy_drops_contradictions_and_duplicates():
     c, d = (one(user="e1 丙", target={"cites": ["e1"], "why": w}) for w in "xy")
     rows, drop = sft.tidy([a, b, c, d, one(user="e1 乙"), one(user="e1 乙")])
     assert len(rows) == 2 and drop == {"search.propose/答案冲突": 2, "search.propose/重复": 2}  # 只有理由不同的不算矛盾
+
+
+def test_every_task_states_its_answer_format_without_real_ids():
+    from loki.training.evaluate import CITE
+    assert set(sft.FORMAT) == set(sft.GROUP_OF)
+    assert not any(CITE.search(f) for f in sft.FORMAT.values())  # 格式说明里的编号会让“引用是否存在”失灵
+    for x in story():
+        assert ask(x).endswith(sft.FORMAT[x["task"]])
+        assert set(ans(x)) <= set(__import__("re").findall(r'"(\w+)":', sft.FORMAT[x["task"]]))

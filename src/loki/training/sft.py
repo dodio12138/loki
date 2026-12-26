@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, get_args
 
 from loki.narrative.director import NO_OP
 from loki.narrative.env import NarrativeEnv
@@ -31,9 +31,9 @@ from loki.narrative.project import SECRET as HIDDEN, public_state
 from loki.narrative.stage import load_stage
 from loki.training.dataset import dumps, render_scene, split_of
 from loki.training.story_data import load_traces
-from loki.training.story_trace import StoryEvent, StoryTrace
+from loki.training.story_trace import EventType, StoryEvent, StoryTrace
 
-SCHEMA = "loki-sft/1"
+SCHEMA = "loki-sft/2"  # 2：题目写明答案格式
 SYSTEM = "你是叙事导演的结构模型。按任务标签作答，只输出一个 JSON，引用只用输入里出现过的编号。"
 GROUPS = {"understand": ["story.causes", "story.belief", "story.order", "story.open", "host.qa"],
           "predict": ["story.next", "story.delta", "host.transition", "host.effect"],
@@ -48,8 +48,26 @@ ROLE = {"causes": "直接造成", "enables": "让它成为可能", "motivates": 
 KNOW = {"knows": "知道", "believes_false": "误信", "suspects": "怀疑", "unknown": "不知道"}
 
 
+# 写在每道题末尾。不写的话，没训练过的模型猜不到字段名，零样本对比就只是在比谁记住了格式
+FORMAT = {
+    "story.causes": '{"causes":[{"id":"编号","role":"作用"}]}',
+    "story.belief": '{"status":"状态"}',
+    "story.order": '{"first":"编号"}',
+    "story.open": '{"open":["编号"]}',
+    "story.next": '{"certainty":"possible","event":{"type":"' + "、".join(get_args(EventType)) + ' 之一","actor":"谁或null","target":"对谁或null","text":"发生什么"},"because":["编号"],"closes":["收掉的悬念编号"],"opens":["新悬念"]}',
+    "story.delta": '{"beliefs":[{"who":"谁","claim":"什么事","status":"知道、误信、怀疑或不知道"}],"closes":["悬念编号"],"opens":["新悬念"]}',
+    "story.direct": '{"verb":"动作","text":"安排什么","because":["编号"],"purpose":"setup、pressure、relief、reveal、payoff或space","leaves":{"who":"谁来决定","choice":"一句话写有哪些选项"}}',
+    "host.qa": '{"answer":"选项原文"}',
+    "host.legal": '{"legal":true或false,"reason":"可以执行，或不能执行的理由"}',
+    "host.transition": '{"state":{"状态":变化后的值},"goals":{"目标名":"新状态"}}，只写变了的，没有变化就写空的 {}',
+    "host.effect": '{"follow":"always、sometimes或never","goals":{"目标名，不带括号":["open、satisfied、failed 里可能的几种"]}}',
+    "search.choose": '{"candidate_id":"编号","cites":["依据编号"],"reason_code":"字母","why":"理由","tradeoff":"代价"}',
+    "search.propose": '{"verb":"动作","args":{"参数":"值"},"cites":["依据编号"],"why":"理由","tradeoff":"代价"}',
+}
+
+
 def row(task: str, split: str, family: str, source: str, prov: dict[str, Any], body: str, target: Any) -> dict[str, Any]:
-    user = f"[{task}]\n{body}"
+    user = f"[{task}]\n{body}\n答案格式：{FORMAT[task]}"
     return {"id": "x_" + sha([task, family, user]), "schema": SCHEMA, "task": task, "group": GROUP_OF[task], "split": split,
             "family": family, "label_source": source, "provenance": prov,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user},
@@ -412,7 +430,7 @@ def guessing(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
             m = re.findall(r"(?:提案：|  )(hint|recall|invite|floor|opportunity)\(", u)
             return m[-1] if m else ""
         if x["task"] == "host.qa":
-            return re.sub(r"E\d+|「.*?」", "", u.split("\n问：")[1])[-60:]
+            return re.sub(r"E\d+|「.*?」", "", u.split("\n问：")[1].split("\n答案格式")[0])[-60:]
         if x["task"] == "story.belief":
             return "读者" if "讲到这里" in u else "角色"
         return ""

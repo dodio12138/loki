@@ -1,5 +1,5 @@
 {
- "schema": "loki-sft/1",
+ "schema": "loki-sft/2",
  "system": "你是叙事导演的结构模型。按任务标签作答，只输出一个 JSON，引用只用输入里出现过的编号。",
  "groups": {
   "understand": [
@@ -80,15 +80,15 @@
  "files": {
   "train": {
    "rows": 16140,
-   "sha256": "4599ca85121703a0cec04d9977ddc505876021d8390265942b4b20ecace87e36"
+   "sha256": "4091d594c0f9cbf064568c31864c63a2b134081ac2d20e7cf17b89965a1b3b6f"
   },
   "val": {
    "rows": 1961,
-   "sha256": "f62f8e694fc6b46d27a3d19d8940f0541ac676dda228ac21f75eebffcbfc83f6"
+   "sha256": "e0d8612c2ac49587d9a7df059811ab9106403781a60941c6963ed1d99ddd4a36"
   },
   "test": {
    "rows": 2140,
-   "sha256": "e9bae9280a6d9ceabc62b4ce310d4b4052fa867b231a97bdf35ca80b5c520193"
+   "sha256": "1d6115bc14ffe79c55c7c1532e8f0794f54dcb20f1c31888e964455acc005359"
   }
  },
  "tasks": {
@@ -270,28 +270,28 @@
  },
  "guessing": {
   "host.effect": {
-   "always": 0.003,
-   "cue": 0.008
+   "always": 0.011,
+   "cue": 0.014
   },
   "host.legal": {
-   "always": 0.48,
-   "cue": 0.48
+   "always": 0.51,
+   "cue": 0.483
   },
   "host.qa": {
-   "always": 0.113,
-   "cue": 0.217
+   "always": 0.1,
+   "cue": 0.237
   },
   "host.transition": {
-   "always": 0.197,
-   "cue": 0.197
+   "always": 0.18,
+   "cue": 0.18
   },
   "search.choose": {
-   "always": 0.022,
-   "cue": 0.022
+   "always": 0.019,
+   "cue": 0.019
   },
   "search.propose": {
-   "always": 0.127,
-   "cue": 0.127
+   "always": 0.167,
+   "cue": 0.167
   },
   "story.belief": {
    "always": 0.465,
@@ -320,93 +320,93 @@
  },
  "tokens": {
   "host.effect": {
-   "p50": 393,
-   "p95": 488,
-   "max": 566,
+   "p50": 426,
+   "p95": 524,
+   "max": 590,
    "target_p50": 15,
    "target_max": 42
   },
   "host.legal": {
-   "p50": 517,
-   "p95": 625,
-   "max": 685,
+   "p50": 536,
+   "p95": 645,
+   "max": 706,
    "target_p50": 10,
    "target_max": 18
   },
   "host.qa": {
-   "p50": 247,
-   "p95": 480,
-   "max": 547,
+   "p50": 256,
+   "p95": 490,
+   "max": 559,
    "target_p50": 6,
    "target_max": 10
   },
   "host.transition": {
-   "p50": 193,
-   "p95": 244,
-   "max": 337,
-   "target_p50": 16,
+   "p50": 226,
+   "p95": 276,
+   "max": 357,
+   "target_p50": 15,
    "target_max": 101
   },
   "search.choose": {
-   "p50": 356,
-   "p95": 477,
-   "max": 555,
+   "p50": 386,
+   "p95": 507,
+   "max": 583,
    "target_p50": 36,
-   "target_max": 42
+   "target_max": 45
   },
   "search.propose": {
-   "p50": 543,
-   "p95": 639,
-   "max": 684,
+   "p50": 572,
+   "p95": 667,
+   "max": 715,
    "target_p50": 35,
    "target_max": 47
   },
   "story.belief": {
-   "p50": 369,
-   "p95": 747,
-   "max": 1024,
+   "p50": 378,
+   "p95": 756,
+   "max": 1033,
    "target_p50": 5,
    "target_max": 6
   },
   "story.causes": {
-   "p50": 428,
-   "p95": 788,
-   "max": 1051,
+   "p50": 445,
+   "p95": 805,
+   "max": 1068,
    "target_p50": 26,
    "target_max": 94
   },
   "story.delta": {
-   "p50": 507,
-   "p95": 855,
-   "max": 1137,
+   "p50": 545,
+   "p95": 893,
+   "max": 1175,
    "target_p50": 41,
    "target_max": 117
   },
   "story.direct": {
-   "p50": 587,
-   "p95": 935,
-   "max": 1099,
+   "p50": 636,
+   "p95": 984,
+   "max": 1148,
    "target_p50": 73,
    "target_max": 93
   },
   "story.next": {
-   "p50": 513,
-   "p95": 862,
-   "max": 1137,
+   "p50": 627,
+   "p95": 976,
+   "max": 1251,
    "target_p50": 79,
    "target_max": 134
   },
   "story.open": {
-   "p50": 533,
-   "p95": 1002,
-   "max": 1229,
+   "p50": 541,
+   "p95": 1010,
+   "max": 1237,
    "target_p50": 12,
    "target_max": 40
   },
   "story.order": {
-   "p50": 703,
-   "p95": 943,
-   "max": 996,
+   "p50": 711,
+   "p95": 951,
+   "max": 1004,
    "target_p50": 7,
    "target_max": 7
   }
