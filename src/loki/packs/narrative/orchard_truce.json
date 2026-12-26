@@ -1,0 +1,18 @@
+{
+ "id": "orchard_truce",
+ "family": "orchard_truce",
+ "mechanism": "reciprocity",
+ "title": "果园两边",
+ "premise": "两家十年不说话。你同时欠着两家的情，谁先伸手谁就像是认输。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 22,
+ "entities": {"place": {"east": "东园", "west": "西园", "lane2": "田埂"}, "res": {"graft": "接穗", "water2": "灌溉水"}},
+ "actors": {"player": {"name": "你", "cares": {"peace": 1}, "warmth": 0.5}, "omar": {"name": "奥马尔", "cares": {"trees": 0.8}, "warmth": 0.6}, "dina": {"name": "迪娜", "cares": {"trees2": 0.8}, "warmth": 0.6}},
+ "predicates": {"face": ["actor", "int"]},
+ "init": ["at(player)=lane2", "at(omar)=east", "at(dina)=west", "needs(omar,water2)", "needs(dina,graft)", "has(omar,graft)=1", "has(dina,water2)=1", "trust(omar,dina)=-3", "trust(dina,omar)=-3", "trust(omar,player)=1", "trust(dina,player)=1"],
+ "goals": {"peace": {"owner": "player", "done": ["trust(omar,dina)>=0", "trust(dina,omar)>=0"], "fail": ["left()<=1"], "stakes": 0.7, "text": "让两家把话说开"}, "trees": {"owner": "omar", "done": ["!needs(omar,water2)"], "fail": [], "stakes": 0.6, "text": "东园的树别旱死"}, "trees2": {"owner": "dina", "done": ["!needs(dina,graft)"], "fail": [], "stakes": 0.6, "text": "西园的老树能续上"}},
+ "use": ["move", "accept_invite", "reciprocity"],
+ "actions": [{"id": "vouch", "by": "player", "params": {"a": "actor", "b": "actor"}, "if": ["at(self)=@at($a)", "trust($a,self)>=1", "trust($a,$b)<0"], "cost": 0.1, "importance": 0.5, "serves": {"peace": 0.3}, "do": ["trust($a,$b)+=1"], "text": "{self}在{a}面前替{b}说了句公道话"}, {"id": "swap", "by": "npc", "params": {"n": "actor", "r": "res"}, "if": ["at(self)=@at($n)", "needs($n,$r)", "has(self,$r)>=1", "trust(self,$n)>=-1"], "cost": 0.1, "importance": 0.8, "tags": ["kind"], "serves": {"trees": 0.4, "trees2": 0.4}, "do": ["needs($n,$r)=false", "has(self,$r)-=1", "trust($n,self)+=3", "owes($n,self)=true"], "text": "{self}把{r}放在{n}脚边，什么也没说"}, {"id": "snub", "by": "npc", "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "trust(self,$n)<=-3"], "cost": 0.1, "importance": 0.5, "serves": {"trees": 0.4, "trees2": 0.4}, "do": ["trust($n,self)-=1"], "text": "{self}看见{n}，扭头就走"}],
+ "opportunities": [{"id": "gate_open", "beat": "setup", "do": ["open(east)=true"], "text": "栅栏倒了一段"}, {"id": "drought2", "beat": "complication", "do": ["open(lane2)=false"], "text": "田埂塌了，过不去"}],
+ "end_if": [["trust(omar,dina)>=0", "trust(dina,omar)>=0"]]
+}

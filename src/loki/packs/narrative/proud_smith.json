@@ -1,0 +1,20 @@
+{
+ "id": "proud_smith",
+ "family": "proud_smith",
+ "mechanism": "reciprocity",
+ "title": "不肯开口的铁匠",
+ "premise": "他缺人手，却不承认。直接伸手帮忙会被顶回来，得先让他欠得起。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 20,
+ "entities": {"place": {"forge": "铁匠铺", "square": "广场"}, "res": {"iron": "铁料", "blade": "犁刀"}},
+ "actors": {"player": {"name": "你", "cares": {"plough": 1}, "warmth": 0.5}, "bram": {"name": "布拉姆", "cares": {"name": 0.8}, "warmth": 0.3}, "elsa": {"name": "艾尔莎", "cares": {"name": 0.3}, "warmth": 0.9}},
+ "predicates": {"asked_well": ["actor", "bool"], "crowd": ["bool"]},
+ "circumstance": ["crowd"],
+ "init": ["at(player)=square", "at(bram)=forge", "at(elsa)=square", "needs(bram,iron)", "needs(player,blade)", "has(player,iron)=1", "has(bram,blade)=1", "trust(bram,player)=-1", "crowd()=true", "trust(elsa,bram)=2"],
+ "goals": {"plough": {"owner": "player", "done": ["!needs(player,blade)"], "fail": ["left()<=1"], "stakes": 0.7, "text": "开春前弄到犁刀"}, "name": {"owner": "bram", "done": ["!needs(bram,iron)"], "fail": [], "stakes": 0.6, "text": "手艺人的脸面"}},
+ "worth": {"blade": {"plough": 0.5}},
+ "use": ["move", "accept_invite", "repay", "ask_favor", "gather", "thaw", "reciprocity"],
+ "actions": [{"id": "help", "by": "any", "params": {"n": "actor", "r": "res"}, "if": ["at(self)=@at($n)", "needs($n,$r)", "has(self,$r)>=1", "!owes($n,self)"], "cost": 0.15, "importance": 0.6, "tags": ["kind"], "cases": [{"do": [], "kind": "refused", "text": "{self}要送{r}，{n}当着众人的面推了回去", "if": ["crowd()", "trust($n,self)<1"], "importance": 0.5}, {"do": ["needs($n,$r)=false", "has(self,$r)-=1", "trust($n,self)+=2", "owes($n,self)=true"], "kind": "help", "text": "{n}收下了{self}的{r}，没说谢"}]}, {"id": "commission", "by": "player", "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "!asked_well(self)"], "cost": 0.1, "importance": 0.5, "tags": ["kind"], "do": ["asked_well(self)=true", "trust($n,self)+=2"], "text": "{self}先请{n}看看手里的活，夸得很在行"}],
+ "opportunities": [{"id": "noon", "beat": "respite", "do": ["crowd()=false"], "text": "晌午了，看热闹的都散了", "if": ["crowd()"]}, {"id": "gather_round", "beat": "complication", "do": ["crowd()=true"], "text": "围过来一圈人", "if": ["!crowd()"]}],
+ "end_if": [["!needs(player,blade)"]]
+}

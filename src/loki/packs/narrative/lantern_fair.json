@@ -1,0 +1,20 @@
+{
+ "id": "lantern_fair",
+ "family": "lantern_fair",
+ "mechanism": "collective",
+ "title": "扎灯",
+ "premise": "没有坏人，也没有大事。几个人把一盏灯扎完，天就黑了。",
+ "presentation": ["timeline"],
+ "horizon": 14,
+ "entities": {"place": {"yard3": "院子", "kitchen2": "灶间"}, "task": {"lantern": "扎灯", "soup": "煮汤"}},
+ "actors": {"player": {"name": "你", "cares": {"night": 0.5}, "warmth": 0.5}, "gran": {"name": "外婆", "cares": {"night": 0.7}, "warmth": 0.9}, "kid": {"name": "小满", "cares": {"night": 0.6}, "warmth": 0.6}},
+ "groups": {"home2": {"leader": "gran", "members": ["gran", "kid", "player"], "min_active": 2, "goal": "night"}},
+ "labels": {"home2": "一家人"},
+ "init": ["at(player)=yard3", "at(gran)=kitchen2", "at(kid)=yard3", "site(lantern)=yard3", "site(soup)=kitchen2", "progress(lantern)=0", "required(lantern)=9", "progress(soup)=0", "required(soup)=4", "skill(gran,soup)"],
+ "goals": {"night": {"owner": "home2", "done": ["progress(lantern)>=9", "progress(soup)>=4"], "fail": [], "stakes": 0.2, "text": "过个像样的灯节"}},
+ "worth": {"lantern": {"night": 0.8}, "soup": {"night": 0.8}},
+ "use": ["move", "accept_invite", "pledge"],
+ "actions": [{"id": "work", "by": "any", "params": {"t": "task"}, "if": ["at(self)=@site($t)", "progress($t)<@required($t)"], "cost": 0.2, "importance": 0.4, "tags": ["work"], "cases": [{"do": ["progress($t)+=2"], "kind": "worked", "text": "{self}在{t}上帮了大忙", "if": ["skill(self,$t)"]}, {"do": ["progress($t)+=1"], "kind": "worked", "text": "{self}为{t}出了力"}], "contract": "work"}],
+ "opportunities": [{"id": "wind2", "beat": "complication", "do": ["open(yard3)=false"], "text": "起风了，院子里扎不成"}, {"id": "still", "beat": "respite", "do": ["open(yard3)=true"], "text": "风停了", "if": ["open(yard3)=false"]}, {"id": "drum", "beat": "omen", "do": ["pressure()=1"], "text": "远处响起锣鼓"}],
+ "end_if": [["progress(lantern)>=9", "progress(soup)>=4"]]
+}

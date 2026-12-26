@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from loki.host.case import Case, match_topic
+from loki.host.case import case_for, match_topic
 from loki.host.world import Item
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -21,7 +21,7 @@ def case_tick(sim: "Simulation") -> None:
     w = sim.w
     if w.case is None or w.case.ending:
         return
-    c = Case(w.case)
+    c = case_for(w)
     for b in c.d.beats:
         if b.at != w.tick:
             continue
@@ -53,7 +53,7 @@ def case_action(sim: "Simulation", action: str, target: str | None) -> None:
     if w.case is None or w.case.ending:
         sim.emit("wait", actor="player", location=here)
         return
-    c = Case(w.case)
+    c = case_for(w)
     parts = (target or "").split("|")
 
     if action == "examine":

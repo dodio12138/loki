@@ -1,0 +1,20 @@
+{
+ "id": "crossed_gifts",
+ "family": "crossed_gifts",
+ "mechanism": "reciprocity",
+ "title": "换来的礼物",
+ "premise": "两个人各自卖掉了对方礼物要配的东西。东西没用上，心意却到了。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 16,
+ "entities": {"place": {"flat": "家", "pawn": "当铺", "market2": "集市"}, "res": {"comb": "发梳", "chain": "表链"}},
+ "actors": {"player": {"name": "你", "cares": {"gift": 1, "heart": 0.6}, "warmth": 0.5}, "lin": {"name": "琳", "cares": {"gift2": 0.9}, "warmth": 0.9}},
+ "predicates": {"sold": ["actor", "bool"], "money": ["actor", "int"], "given": ["actor", "bool"], "told_of": ["actor", "bool"]},
+ "circumstance": [],
+ "init": ["at(player)=flat", "at(lin)=flat", "money(player)=0", "money(lin)=0"],
+ "goals": {"gift": {"owner": "player", "done": ["given(player)"], "fail": ["left()<=1"], "stakes": 0.6, "text": "送琳一件像样的礼物"}, "gift2": {"owner": "lin", "done": ["given(lin)"], "fail": ["left()<=1"], "stakes": 0.6, "text": "送你一件像样的礼物"}, "heart": {"owner": "player", "done": ["given(player)", "given(lin)"], "fail": [], "stakes": 0.8, "text": "让对方知道自己被放在心上"}},
+ "worth": {"comb": {"gift": 0.5}, "chain": {"gift2": 0.5}},
+ "use": ["move", "accept_invite"],
+ "actions": [{"id": "pawn_it", "by": "any", "params": {}, "if": ["at(self)=pawn", "!sold(self)"], "cost": 0.1, "importance": 0.6, "serves": {"gift": 0.5, "gift2": 0.5}, "do": ["sold(self)=true", "money(self)+=1"], "text": "{self}把最舍不得的东西当了"}, {"id": "buy", "by": "any", "params": {"r": "res"}, "if": ["at(self)=market2", "money(self)>=1", "has(self,$r)<=0"], "cost": 0.05, "importance": 0.5, "do": ["money(self)-=1", "has(self,$r)+=1"], "text": "{self}买下了{r}"}, {"id": "present", "by": "any", "params": {"n": "actor", "r": "res"}, "if": ["at(self)=@at($n)", "has(self,$r)>=1", "!given(self)"], "cost": 0, "importance": 0.8, "tags": ["kind"], "serves": {"gift": 0.5, "gift2": 0.5}, "cases": [{"do": ["given(self)=true", "has(self,$r)-=1", "trust($n,self)+=2"], "kind": "mismatch", "text": "{self}送出{r}，可{n}已经把配它的东西当掉了", "if": ["sold($n)"]}, {"do": ["given(self)=true", "has(self,$r)-=1", "trust($n,self)+=2"], "kind": "repaid", "text": "{self}送出{r}，正好用得上"}]}],
+ "opportunities": [{"id": "sale", "beat": "setup", "do": ["pressure()=1"], "text": "集市挂出了减价的牌子"}, {"id": "pawn_shut", "beat": "complication", "do": ["open(pawn)=false"], "text": "当铺提前打烊了"}, {"id": "pawn_open", "beat": "respite", "do": ["open(pawn)=true"], "text": "当铺又开了门", "if": ["open(pawn)=false"]}],
+ "end_if": [["given(player)", "given(lin)"]]
+}

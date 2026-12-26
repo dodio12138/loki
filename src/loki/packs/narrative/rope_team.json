@@ -1,0 +1,21 @@
+{
+ "id": "rope_team",
+ "family": "rope_team",
+ "mechanism": "collective",
+ "title": "一根绳子上",
+ "premise": "先要有人架好绳，后面的人才上得去。各人会的不一样，顺序错了谁也过不去。",
+ "presentation": ["timeline", "task_chain"],
+ "horizon": 20,
+ "entities": {"place": {"camp": "营地", "wall": "岩壁", "ledge": "平台"}, "task": {"anchor": "架绳", "haul": "运物资", "shelter": "搭棚"}},
+ "actors": {"player": {"name": "你", "cares": {"camp2": 1}, "warmth": 0.5}, "ivo": {"name": "伊沃", "cares": {"camp2": 0.7}, "warmth": 0.5}, "mina": {"name": "米娜", "cares": {"camp2": 0.8}, "warmth": 0.7}, "jon": {"name": "约恩", "cares": {"camp2": 0.4}, "warmth": 0.4}},
+ "groups": {"team": {"leader": "mina", "members": ["mina", "ivo", "jon", "player"], "min_active": 2, "goal": "camp2"}},
+ "labels": {"team": "登山队"},
+ "init": ["at(player)=camp", "at(ivo)=camp", "at(mina)=camp", "at(jon)=camp", "open(wall)=true", "open(ledge)=false", "site(anchor)=wall", "site(haul)=camp", "site(shelter)=ledge", "progress(anchor)=0", "required(anchor)=3", "progress(haul)=0", "required(haul)=3", "progress(shelter)=0", "required(shelter)=3", "skill(ivo,anchor)", "skill(jon,haul)"],
+ "goals": {"camp2": {"owner": "team", "done": ["progress(shelter)>=3"], "fail": ["pressure()>=2"], "stakes": 0.8, "text": "天黑前在平台上落脚"}},
+ "worth": {"anchor": {"camp2": 0.6}, "haul": {"camp2": 0.4}, "shelter": {"camp2": 0.9}},
+ "use": ["move", "accept_invite", "pledge", "decline"],
+ "actions": [{"id": "work", "by": "any", "params": {"t": "task"}, "if": ["at(self)=@site($t)", "progress($t)<@required($t)"], "cost": 0.2, "importance": 0.4, "tags": ["work"], "cases": [{"do": ["progress($t)+=2"], "kind": "worked", "text": "{self}在{t}上帮了大忙", "if": ["skill(self,$t)"]}, {"do": ["progress($t)+=1"], "kind": "worked", "text": "{self}为{t}出了力"}], "contract": "work"}],
+ "rules": [{"id": "rope_up", "do": ["open(ledge)=true"], "text": "绳子架好了，平台上得去了", "importance": 0.6, "kind": "rope_up", "if": ["progress(anchor)>=3", "progress(haul)>=2"]}, {"id": "storm2", "do": ["pressure()=2"], "text": "暴风雪到了", "importance": 0.9, "kind": "storm2", "at": 17}],
+ "opportunities": [{"id": "gully", "beat": "setup", "do": ["open(ledge)=true"], "text": "有人找到一条能绕上去的雪沟", "if": ["open(ledge)=false", "progress(anchor)>=2"]}, {"id": "rockfall", "beat": "complication", "do": ["open(wall)=false"], "text": "落石，岩壁不能待人"}, {"id": "calm2", "beat": "respite", "do": ["open(wall)=true"], "text": "落石停了", "if": ["open(wall)=false"]}],
+ "end_if": [["progress(shelter)>=3"]]
+}

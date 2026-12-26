@@ -166,8 +166,8 @@ def apply_verb(sim: Simulation, call: VerbCall, cause: str = "") -> VerbReceipt:
     elif v == "steer_truth":
         if w.case is None:
             return fail("当前没有命案")
-        from loki.host.case import Case
-        err = Case(w.case).steer(a.solution, w.tick)
+        from loki.host.case import case_for
+        err = case_for(w).steer(a.solution, w.tick)
         if err:
             return fail(err)
         sim.emit("truth_steered", witnesses=[], by_loki=True, importance=0.1, data={"solution": a.solution})

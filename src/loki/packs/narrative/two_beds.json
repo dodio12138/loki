@@ -1,0 +1,19 @@
+{
+ "id": "two_beds",
+ "family": "two_beds",
+ "mechanism": "reciprocity",
+ "title": "只有一剂",
+ "premise": "两个人都等着同一剂药。给谁都有代价，不给也是一种选择。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 18,
+ "entities": {"place": {"ward": "病房", "hall3": "走廊", "lab": "药房"}, "res": {"dose": "药剂"}},
+ "actors": {"player": {"name": "你", "cares": {"old": 0.7, "young": 0.7}, "warmth": 0.5}, "mara": {"name": "玛拉", "cares": {"old": 1}, "warmth": 0.8}, "theo": {"name": "西奥", "cares": {"young": 1}, "warmth": 0.5}},
+ "predicates": {"lost": ["actor", "bool"]},
+ "init": ["at(player)=hall3", "at(mara)=ward", "at(theo)=ward", "needs(mara,dose)", "needs(theo,dose)", "has(player,dose)=1"],
+ "goals": {"old": {"owner": "mara", "done": ["!needs(mara,dose)", "!lost(mara)"], "fail": ["lost(mara)"], "stakes": 0.9, "text": "玛拉的父亲能熬过去"}, "young": {"owner": "theo", "done": ["!needs(theo,dose)", "!lost(theo)"], "fail": ["lost(theo)"], "stakes": 0.9, "text": "西奥的妹妹能熬过去"}},
+ "use": ["move", "accept_invite", "help", "gather", "use_own", "reciprocity"],
+ "actions": [{"id": "yield", "by": "npc", "params": {"n": "actor", "r": "res"}, "if": ["at(self)=@at($n)", "needs(self,$r)", "needs($n,$r)", "trust(self,$n)>=1"], "cost": 0.75, "importance": 0.8, "tags": ["kind"], "do": ["needs(self,$r)=false", "lost(self)=true", "trust($n,self)+=3"], "text": "{self}说：先给{n}吧"}, {"id": "sit_with", "by": "any", "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "trust($n,self)<1"], "cost": 0.2, "importance": 0.4, "tags": ["kind"], "do": ["trust($n,self)+=1"], "text": "{self}陪{n}坐了一会儿"}],
+ "rules": [{"id": "crisis_m", "do": ["lost(mara)=true"], "text": "玛拉的父亲没能等到", "importance": 0.9, "kind": "crisis_m", "if": ["needs(mara,dose)", "now()>=14"]}, {"id": "crisis_t", "do": ["lost(theo)=true"], "text": "西奥的妹妹没能等到", "importance": 0.9, "kind": "crisis_t", "if": ["needs(theo,dose)", "now()>=15"]}],
+ "opportunities": [{"id": "turn", "beat": "respite", "do": ["needs(theo,dose)=false"], "text": "西奥的妹妹退烧了", "if": ["needs(theo,dose)", "now()>=9"]}, {"id": "plead", "beat": "complication", "do": ["needs(mara,dose)=true", "needs(theo,dose)=true"], "text": "护士又来催了一次：到底给谁"}, {"id": "curfew", "beat": "complication", "do": ["open(ward)=false"], "text": "病房暂时不让进"}],
+ "end_if": [["!needs(mara,dose)", "!needs(theo,dose)"], ["lost(mara)", "lost(theo)"]]
+}

@@ -1,0 +1,20 @@
+{
+ "id": "split_witness",
+ "family": "split_witness",
+ "mechanism": "mystery",
+ "title": "各说一半",
+ "premise": "两个人各看见一半，又谁也不肯先开口。让他们碰到一起，才拼得出整件事。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 18,
+ "entities": {"place": {"chapel": "礼拜堂", "mill": "磨坊"}, "res": {"bread": "面包"}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "nora": {"name": "诺拉", "cares": {}, "warmth": 0.7}, "piet": {"name": "皮特", "cares": {}, "warmth": 0.6}},
+ "labels": {"mason": "石匠", "priest": "神父", "widow": "寡妇", "boy": "学徒"},
+ "init": ["at(player)=chapel", "at(nora)=mill", "at(piet)=mill", "trust(nora,piet)=-1", "trust(piet,nora)=-1", "needs(piet,bread)", "source(bread)=chapel", "stock(bread)=1"],
+ "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "弄清钟是谁砸的"}},
+ "hypotheses": {"mason": {"height": "tall", "limp": "yes"}, "priest": {"height": "tall", "limp": "no"}, "widow": {"height": "short", "limp": "no"}, "boy": {"height": "short", "limp": "yes"}},
+ "clues": {"shadow": {"text": "诺拉看见的影子", "attr": "height", "held": ["nora"], "guarded": 1}, "steps": {"text": "皮特听见的脚步", "attr": "limp", "held": ["piet"], "guarded": 2}, "ladder": {"text": "靠在墙边的梯子", "attr": "height", "place": "chapel", "hidden": true}},
+ "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw", "help", "gather", "use_own"],
+ "actions": [{"id": "recount", "by": "npc", "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "at(self)=@at(player)", "knows(self,shadow)", "knows($n,steps)", "!knows(player,steps)"], "cost": 0.05, "importance": 0.7, "tags": ["kind"], "do": ["knows(player,shadow)=true", "trust($n,self)+=1", "trust($n,player)+=1"], "text": "{self}当着{n}的面把看见的说了出来"}],
+ "opportunities": [{"id": "scaffold", "beat": "setup", "do": ["hidden(ladder)=false"], "text": "工人掀开了防雨布，底下是一架梯子"}, {"id": "quarrel", "beat": "complication", "do": ["open(mill)=false"], "text": "磨坊主把所有人赶了出去"}],
+ "end_if": [["concluded()!=?"]]
+}

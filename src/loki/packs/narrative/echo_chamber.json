@@ -1,0 +1,19 @@
+{
+ "id": "echo_chamber",
+ "family": "echo_chamber",
+ "mechanism": "mystery",
+ "title": "都这么说",
+ "premise": "满屋子的证据指向同一件事，真正能分出人的那条却没人愿意说。",
+ "presentation": ["timeline", "testimony_table"],
+ "horizon": 16,
+ "entities": {"place": {"court": "天井", "hall2": "堂屋"}, "res": {"tea": "热茶"}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "ma": {"name": "马婶", "cares": {}, "warmth": 0.6}, "qi": {"name": "老齐", "cares": {}, "warmth": 0.5}, "su": {"name": "素云", "cares": {}, "warmth": 0.7}},
+ "labels": {"elder": "大伯", "second": "二叔", "maid": "丫鬟", "tutor": "先生"},
+ "init": ["at(player)=court", "at(ma)=court", "at(qi)=hall2", "at(su)=hall2", "needs(su,tea)", "source(tea)=court", "stock(tea)=1"],
+ "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "弄清是谁动了神位"}},
+ "hypotheses": {"elder": {"when": "dawn", "hand": "ring"}, "second": {"when": "dawn", "hand": "bare"}, "maid": {"when": "dusk", "hand": "bare"}, "tutor": {"when": "dusk", "hand": "ring"}},
+ "clues": {"dew": {"text": "地上的露水", "attr": "when", "place": "court"}, "cock": {"text": "马婶听见的鸡叫", "attr": "when", "held": ["ma"]}, "ash": {"text": "香灰的厚薄", "attr": "when", "place": "hall2"}, "bell": {"text": "老齐记得的更声", "attr": "when", "held": ["qi"]}, "ring": {"text": "素云看见的那只手", "attr": "hand", "held": ["su"], "guarded": 2}},
+ "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw", "help", "gather", "use_own"],
+ "opportunities": [{"id": "rain", "beat": "complication", "do": ["hidden(dew)=true", "hidden(ash)=true"], "text": "下雨了，地上的痕迹全没了"}, {"id": "visitors", "beat": "respite", "do": ["open(hall2)=false"], "text": "堂屋来了客人，暂时进不去"}],
+ "end_if": [["concluded()!=?"]]
+}

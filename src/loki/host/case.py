@@ -219,5 +219,58 @@ class Case:
         }
 
 
+PROFILE_FLAG = "_case_profile"  # World.flags 里的开关；不设 = 原来的动态真相，旧局摘要不变
+
+
+class FixedTruthCase(Case):
+    """固定真相：开局锁定答案，观察由种子决定，与调查顺序、导演意愿都无关。
+
+    - 不能 steer；
+    - 同一处的观察只取决于真相和种子，不再挑“最能收窄”的那条；
+    - 只有证据把候选缩到一个，说中了才算 truth；否则是 thin。
+    """
+
+    def __init__(self, state: CaseState, seed: int):
+        super().__init__(state)
+        self.seed = seed
+
+    def observation(self, key: str, options: list[Obs]) -> Obs:
+        ok = [o for o in options if fits(self.s.favorite, o)] or options
+        return random.Random(f"{self.seed}:{key}").choice(ok)
+
+    def reveal(self, key: str, options: list[Obs]) -> Obs:
+        obs = self.observation(key, options)
+        self.s.resolved.setdefault(key, obs.id)
+        if obs.id not in self.s.revealed:
+            self.s.revealed.append(obs.id)
+        return obs
+
+    def informative(self) -> list[str]:
+        """真正缩小了候选范围的观察（重复指向同一结论的不算）。"""
+        alive, out = list(self.d.solution_ids), []
+        for i in self.s.revealed:
+            left = [sol for sol in alive if fits(sol, self._obs[i])]
+            if len(left) < len(alive):
+                out.append(i)
+            alive = left
+        return out
+
+    def steer(self, sol: str, tick: int) -> str | None:
+        return "固定真相模式下不能改写真相"
+
+    def judge(self, culprit: str, method: str) -> str:
+        end = super().judge(culprit, method)
+        if end in ("truth", "thin", "last_lamp"):
+            return ("last_lamp" if end == "last_lamp" else "truth") if self.alive() == [self.s.favorite] else "thin"
+        return end
+
+
+def case_for(w: Any) -> Case:
+    """按这一局的 profile 取命案引擎。"""
+    if w.flags.get(PROFILE_FLAG) == "fixed_truth":
+        return FixedTruthCase(w.case, w.seed)
+    return Case(w.case)
+
+
 def match_topic(topic: str, keywords: list[str]) -> bool:
     return any(k in topic or (topic and topic in k) for k in keywords)

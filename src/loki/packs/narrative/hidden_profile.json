@@ -1,0 +1,23 @@
+{
+ "id": "hidden_profile",
+ "family": "hidden_profile",
+ "mechanism": "collective",
+ "title": "没人说出来的那条",
+ "premise": "四个人各知道一点，合起来答案很清楚。可大家只聊都知道的那部分。",
+ "presentation": ["timeline", "ballot_table"],
+ "horizon": 16,
+ "entities": {"place": {"board": "会议室", "lobby2": "大厅"}},
+ "actors": {"player": {"name": "你", "cares": {"pick": 1}, "warmth": 0.5}, "ana": {"name": "安娜", "cares": {"pick": 0.8}, "warmth": 0.4, "bias": {"tell": -0.1}}, "ben": {"name": "本", "cares": {"pick": 0.7}, "warmth": 0.4, "bias": {"tell": -0.1}}, "cleo": {"name": "克莱奥", "cares": {"pick": 0.8}, "warmth": 0.4, "bias": {"tell": -0.1}}},
+ "groups": {"panel": {"leader": "ana", "members": ["ana", "ben", "cleo", "player"], "min_active": 2, "goal": ""}},
+ "labels": {"panel": "评审组", "site_a": "甲址", "site_b": "乙址"},
+ "hypotheses": {"a_good": {"soil2": "sound", "road2": "far", "fund": "cut"}, "b_good": {"soil2": "sunk", "road2": "near", "fund": "full"}},
+ "clues": {"soil2": {"text": "甲址的地基", "attr": "soil2", "held": ["ben"]}, "road2": {"text": "乙址的路", "attr": "road2", "held": ["cleo"]}, "fund": {"text": "乙址的拨款", "attr": "fund", "held": ["ana"], "guarded": 1}},
+ "predicates": {"right": ["bool"]},
+ "init": ["at(player)=board", "at(ana)=board", "at(ben)=board", "at(cleo)=lobby2", "trust(ana,player)=0"],
+ "goals": {"pick": {"owner": "panel", "done": ["right()"], "fail": ["decision.status(site)=applied", "!right()"], "stakes": 0.8, "text": "选对地方"}},
+ "worth": {"soil2": {"pick": 0.3}, "road2": {"pick": 0.25}, "fund": {"pick": 0.25}},
+ "decisions": {"site": {"chair": "ana", "owner": "panel", "policy": "p_panel", "mode": "majority", "eligible": ["player", "ana", "ben", "cleo"], "options": {"site_a": {"pick": 0.45}, "site_b": {"pick": 0.3}}, "after": 3, "text": "新校舍建在哪", "on": {"site_a": [], "site_b": ["right()=true"]}, "insight": {"soil2": {"site_a": {"pick": -0.35}, "site_b": {"pick": 0.2}}, "road2": {"site_b": {"pick": 0.3}}, "fund": {"site_b": {"pick": 0.3}}}}},
+ "use": ["ask", "move", "accept_invite", "tell", "call_vote", "vote", "resolve", "enact", "persuade"],
+ "opportunities": [{"id": "recess", "beat": "respite", "do": ["open(lobby2)=false"], "text": "大厅要布展，人都被请回了会议室"}, {"id": "deadline", "beat": "complication", "do": ["pressure()=1"], "text": "校方来电话催结果"}],
+ "end_if": [["decision.status(site)=applied"]]
+}

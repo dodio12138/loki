@@ -1,0 +1,20 @@
+{
+ "id": "siege_bread",
+ "family": "siege_bread",
+ "mechanism": "collective",
+ "title": "围城里的面包",
+ "premise": "各人都藏了一点。拿出来，大家多撑几天；第一个拿出来的人最吃亏。",
+ "presentation": ["timeline", "common_pool"],
+ "horizon": 20,
+ "entities": {"place": {"bakery": "面包房", "wall2": "城墙"}, "res": {"loaf": "面包"}},
+ "actors": {"player": {"name": "你", "cares": {"hold2": 0.8, "self_p": 0.3}, "warmth": 0.5}, "rosa": {"name": "罗莎", "cares": {"hold2": 0.7, "self_r": 0.4}, "warmth": 0.7}, "milo": {"name": "米洛", "cares": {"hold2": 0.3, "self_m": 0.8}, "warmth": 0.2}, "irma": {"name": "伊尔玛", "cares": {"hold2": 0.6, "self_i": 0.5}, "warmth": 0.5}},
+ "predicates": {"pool": ["int"], "shared": ["actor", "bool"], "seen_share": ["bool"]},
+ "labels": {},
+ "init": ["at(player)=bakery", "at(rosa)=bakery", "at(milo)=wall2", "at(irma)=wall2", "has(player,loaf)=2", "has(rosa,loaf)=2", "has(milo,loaf)=3", "has(irma,loaf)=2", "pool()=0"],
+ "goals": {"hold2": {"owner": "rosa", "done": ["pool()>=6"], "fail": ["pressure()>=2"], "stakes": 0.9, "text": "城里的人都撑到解围"}, "self_p": {"owner": "player", "done": ["has(player,loaf)>=1", "left()<=2"], "fail": [], "stakes": 0.3, "text": "给自己留一口"}, "self_r": {"owner": "rosa", "done": ["has(rosa,loaf)>=1", "left()<=2"], "fail": [], "stakes": 0.3, "text": "罗莎留一口"}, "self_m": {"owner": "milo", "done": ["has(milo,loaf)>=2", "left()<=2"], "fail": [], "stakes": 0.4, "text": "米洛不吃亏"}, "self_i": {"owner": "irma", "done": ["has(irma,loaf)>=1", "left()<=2"], "fail": [], "stakes": 0.3, "text": "伊尔玛留一口"}},
+ "use": ["move", "accept_invite"],
+ "actions": [{"id": "put_in", "by": "any", "params": {"r": "res"}, "if": ["at(self)=bakery", "has(self,$r)>=1", "seen_share()"], "cost": 0.2, "importance": 0.5, "tags": ["work"], "serves": {"hold2": 0.8, "self_p": -0.3, "self_r": -0.3, "self_m": -0.5, "self_i": -0.3}, "do": ["has(self,$r)-=1", "pool()+=1", "shared(self)=true"], "text": "{self}把{r}放进了公用的筐"}, {"id": "go_first", "by": "any", "params": {"r": "res"}, "if": ["at(self)=bakery", "has(self,$r)>=1", "!seen_share()"], "cost": 0.45, "importance": 0.8, "tags": ["work"], "serves": {"hold2": 0.9, "self_p": -0.3, "self_r": -0.3, "self_m": -0.6, "self_i": -0.4}, "do": ["has(self,$r)-=1", "pool()+=1", "shared(self)=true", "seen_share()=true"], "text": "{self}第一个把{r}放进了筐里"}, {"id": "shame", "by": ["rosa", "player"], "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "seen_share()", "!shared($n)", "has($n,loaf)>=1"], "cost": 0.15, "importance": 0.5, "serves": {"hold2": 0.3}, "cases": [{"do": ["trust($n,self)-=1"], "kind": "backfired", "text": "{self}数落{n}，{n}转身走了", "if": ["trust($n,self)<0"]}, {"do": ["trust($n,self)-=1"], "kind": "persuaded", "text": "{self}看了一眼{n}手里的布包"}]}],
+ "rules": [{"id": "assault", "do": ["pressure()=2"], "text": "城外开始攻城", "importance": 0.9, "kind": "assault", "at": 18}],
+ "opportunities": [{"id": "bells", "beat": "setup", "do": ["open(wall2)=false"], "text": "敲钟换防，城墙上的人都下来了"}, {"id": "smoke2", "beat": "omen", "do": ["pressure()=1"], "text": "城外升起黑烟"}, {"id": "oven", "beat": "complication", "do": ["open(bakery)=false"], "text": "面包房塌了半边"}],
+ "end_if": [["pool()>=6"]]
+}

@@ -1,0 +1,22 @@
+{
+ "id": "jury_room",
+ "family": "jury_room",
+ "mechanism": "collective",
+ "title": "最后一票",
+ "premise": "要全体一致才能走出这间屋子。有个人不同意，他有他的理由。",
+ "presentation": ["timeline", "ballot_table"],
+ "horizon": 20,
+ "entities": {"place": {"room": "评议室", "corridor": "走廊"}},
+ "actors": {"player": {"name": "你", "cares": {"just": 1}, "warmth": 0.5}, "foss": {"name": "福斯", "cares": {"home": 0.7, "just": 0.3}, "warmth": 0.4}, "lena": {"name": "莉娜", "cares": {"just": 0.8}, "warmth": 0.7}, "karl": {"name": "卡尔", "cares": {"just": 0.2, "home": 0.8}, "warmth": 0.2, "bias": {"persuade": -0.3}}},
+ "groups": {"jury": {"leader": "foss", "members": ["foss", "lena", "karl", "player"], "min_active": 2, "goal": ""}},
+ "labels": {"jury": "陪审团", "guilty": "有罪", "not_guilty": "无罪"},
+ "hypotheses": {"did": {"sight": "clear"}, "didnt": {"sight": "blocked"}},
+ "clues": {"sight": {"text": "目击者当时看不看得清", "attr": "sight", "place": "corridor", "hidden": true}, "glasses": {"text": "莉娜注意到的眼镜印", "attr": "sight", "held": ["lena"], "guarded": 1}},
+ "init": ["at(player)=room", "at(foss)=room", "at(lena)=room", "at(karl)=room", "trust(karl,lena)=-2", "trust(karl,player)=0", "trust(foss,player)=1"],
+ "goals": {"just": {"owner": "jury", "done": ["decision.result(verdict)=not_guilty"], "fail": ["decision.result(verdict)=guilty"], "stakes": 0.9, "text": "别冤枉了人"}, "home": {"owner": "karl", "done": ["decision.status(verdict)=resolved"], "fail": ["left()<=1"], "stakes": 0.4, "text": "早点回家"}},
+ "worth": {"sight": {"just": 0.45}, "glasses": {"just": 0.35}},
+ "decisions": {"verdict": {"chair": "foss", "owner": "jury", "policy": "p_jury", "mode": "unanimous", "eligible": ["player", "foss", "lena", "karl"], "options": {"guilty": {"just": -0.1, "home": 0.5}, "not_guilty": {"just": 0.3, "home": 0.1}}, "after": 2, "text": "被告有没有罪", "insight": {"sight": {"not_guilty": {"just": 0.6, "home": 0.3}, "guilty": {"just": -0.8, "home": -0.3}}, "glasses": {"not_guilty": {"just": 0.6, "home": 0.3}, "guilty": {"just": -0.8, "home": -0.3}}}}},
+ "use": ["examine", "move", "accept_invite", "tell", "call_vote", "vote", "resolve", "enact", "persuade"],
+ "opportunities": [{"id": "plan_view", "beat": "setup", "do": ["hidden(sight)=false"], "text": "法警把现场平面图送到了走廊"}, {"id": "heat", "beat": "complication", "do": ["pressure()=1"], "text": "空调坏了，屋里越来越闷"}, {"id": "locked", "beat": "complication", "do": ["open(corridor)=false"], "text": "走廊封了，谁也出不去"}],
+ "end_if": [["decision.status(verdict)=resolved"]]
+}

@@ -1,0 +1,18 @@
+{
+ "id": "winter_loan",
+ "family": "winter_loan",
+ "mechanism": "reciprocity",
+ "title": "冬天的借据",
+ "premise": "答应的时候是真心的，可仓里只剩一袋。做不到的话，还有没有机会补。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 22,
+ "entities": {"place": {"farm": "农舍", "store": "粮仓", "road": "大路"}, "res": {"grain": "粮", "coal": "煤"}},
+ "actors": {"player": {"name": "你", "cares": {"warm": 1, "word": 0.6}, "warmth": 0.5}, "han": {"name": "韩嫂", "cares": {"feed": 0.8}, "warmth": 0.8, "bias": {"gather": -1}}, "bai": {"name": "老白", "cares": {"feed": 0.2}, "warmth": 0.4, "bias": {"gather": -1}}},
+ "init": ["at(player)=farm", "at(han)=farm", "at(bai)=road", "needs(han,grain)", "needs(bai,grain)", "needs(player,coal)", "has(han,coal)=1", "source(grain)=store", "stock(grain)=1", "open(store)=false"],
+ "goals": {"warm": {"owner": "player", "done": ["!needs(player,coal)"], "fail": ["left()<=1"], "stakes": 0.7, "text": "熬过这个冬天"}, "word": {"owner": "player", "done": ["promise(player,han)=kept"], "fail": ["promise(player,han)=unforgiven"], "stakes": 0.6, "text": "说话算数"}, "feed": {"owner": "han", "done": ["!needs(han,grain)"], "fail": [], "stakes": 0.8, "text": "孩子有饭吃"}},
+ "worth": {"coal": {"warm": 0.5}},
+ "use": ["move", "accept_invite", "help", "repay", "ask_favor", "gather", "use_own", "reciprocity", "promise", "keep", "apologize", "promise_lapse", "promise_arc", "betrayal_repair"],
+ "rules": [{"id": "thaw_road", "do": ["open(store)=true"], "text": "雪停了，去粮仓的路通了", "importance": 0.5, "kind": "thaw_road", "at": 9}, {"id": "convoy", "do": ["stock(grain)+=1"], "text": "救济粮到了一车", "importance": 0.5, "kind": "convoy", "at": 15}],
+ "opportunities": [{"id": "plough", "beat": "setup", "do": ["open(store)=true"], "text": "邻村的雪犁路过，把路清了出来", "if": ["open(store)=false"]}, {"id": "blizzard", "beat": "complication", "do": ["open(store)=false"], "text": "又下雪了，路封了", "if": ["open(store)=true"]}, {"id": "kinsman", "beat": "respite", "do": ["needs(bai,grain)=false"], "text": "老白的侄子送来了口粮", "if": ["needs(bai,grain)"]}],
+ "end_if": [["!needs(player,coal)", "promise(player,han)=kept"]]
+}

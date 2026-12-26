@@ -1,0 +1,20 @@
+{
+ "id": "melting_ice",
+ "family": "melting_ice",
+ "mechanism": "mystery",
+ "title": "化掉的证据",
+ "premise": "冰窖里的东西正在化。先查哪里，后面就没机会再查另一处。",
+ "presentation": ["timeline", "countdown"],
+ "horizon": 14,
+ "entities": {"place": {"kitchen": "厨房", "icehouse": "冰窖", "lane": "巷子"}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "olga": {"name": "奥尔加", "cares": {}, "warmth": 0.7}},
+ "labels": {"poison": "有人下毒", "cold": "冻死的", "fall": "摔死的", "struck": "被人打的"},
+ "init": ["at(player)=kitchen", "at(olga)=lane"],
+ "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "弄清死因"}},
+ "hypotheses": {"poison": {"frost": "thin", "bruise": "no"}, "cold": {"frost": "thick", "bruise": "no"}, "fall": {"frost": "thick", "bruise": "yes"}, "struck": {"frost": "thin", "bruise": "yes"}},
+ "clues": {"frost": {"text": "冰层的厚度", "attr": "frost", "place": "icehouse"}, "shard": {"text": "巷口的碎冰", "attr": "frost", "place": "lane"}, "bruise": {"text": "衣领下的淤青", "attr": "bruise", "place": "icehouse"}, "doctor": {"text": "奥尔加替他换衣服时看见的", "attr": "bruise", "held": ["olga"], "guarded": 2}},
+ "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw", "help", "gather", "use_own"],
+ "rules": [{"id": "melt1", "do": ["hidden(frost)=true"], "text": "冰窖里的霜化光了", "importance": 0.6, "kind": "melt1", "at": 5}, {"id": "melt2", "do": ["hidden(bruise)=true"], "text": "人被抬走了", "importance": 0.7, "kind": "melt2", "at": 8}, {"id": "sweep", "do": ["hidden(shard)=true"], "text": "有人扫了巷子", "importance": 0.5, "kind": "sweep", "at": 6}],
+ "opportunities": [{"id": "frostback", "beat": "respite", "do": ["hidden(frost)=false"], "text": "夜里又冷了下来，窗上重新结了霜", "if": ["hidden(frost)=true"]}, {"id": "crowd", "beat": "complication", "do": ["open(icehouse)=false"], "text": "看热闹的人把冰窖围住了"}],
+ "end_if": [["concluded()!=?"]]
+}

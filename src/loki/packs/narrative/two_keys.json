@@ -1,0 +1,20 @@
+{
+ "id": "two_keys",
+ "family": "two_keys",
+ "mechanism": "mystery",
+ "title": "两把钥匙",
+ "premise": "地窖锁着，钥匙的下落写在别处。同一条结论可以从好几个地方看到，但只有地窖里的东西能分出最后两个人。",
+ "presentation": ["timeline", "evidence_board"],
+ "horizon": 18,
+ "entities": {"place": {"parlor": "客厅", "study": "书房", "cellar": "地窖"}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "vera": {"name": "薇拉", "cares": {}, "warmth": 0.6}, "hugo": {"name": "雨果", "cares": {}, "warmth": 0.4}},
+ "labels": {"cook": "厨娘", "nephew": "侄子", "driver": "司机"},
+ "init": ["at(player)=parlor", "at(vera)=parlor", "at(hugo)=study", "open(cellar)=false", "trust(vera,player)=1"],
+ "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "弄清是谁换了遗嘱"}},
+ "hypotheses": {"cook": {"glove": "none", "mud": "dry"}, "nephew": {"glove": "silk", "mud": "dry"}, "driver": {"glove": "none", "mud": "wet"}},
+ "clues": {"desk": {"text": "书桌上没有手套印", "attr": "glove", "place": "study"}, "glass": {"text": "酒杯上的指印", "attr": "glove", "place": "parlor"}, "hint_key": {"text": "雨果说起的手套", "attr": "glove", "held": ["hugo"]}, "boots": {"text": "地窖里的靴印", "attr": "mud", "place": "cellar"}, "cart": {"text": "薇拉听见的马车声", "attr": "mud", "held": ["vera"], "guarded": 3}},
+ "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw"],
+ "rules": [{"id": "found_key", "do": ["open(cellar)=true"], "text": "抽屉夹层里掉出一把钥匙", "importance": 0.6, "kind": "found_key", "if": ["knows(player,desk)", "knows(player,glass)"]}, {"id": "flood", "do": ["hidden(boots)=true"], "text": "夜里渗水，地窖的地面被冲干净了", "importance": 0.7, "kind": "flood", "at": 13}],
+ "opportunities": [{"id": "caretaker", "beat": "setup", "do": ["open(cellar)=true"], "text": "看门人来修水管，地窖门开着", "if": ["open(cellar)=false"]}, {"id": "lock_study", "beat": "complication", "do": ["open(study)=false"], "text": "公证人封了书房"}],
+ "end_if": [["concluded()!=?"]]
+}

@@ -1,0 +1,20 @@
+{
+ "id": "ferry_wait",
+ "family": "ferry_wait",
+ "mechanism": "reciprocity",
+ "title": "等船",
+ "premise": "船不来，谁也没办法。等的时候可以说说话，也可以什么都不做。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 18,
+ "entities": {"place": {"pier": "栈桥", "shed": "棚子"}, "res": {"blanket": "毯子"}},
+ "actors": {"player": {"name": "你", "cares": {"cross": 0.8, "company": 0.3}, "warmth": 0.5}, "gus": {"name": "老格斯", "cares": {"company": 0.6}, "warmth": 0.7}, "tilda": {"name": "蒂尔达", "cares": {"company": 0.4}, "warmth": 0.6}},
+ "predicates": {"boat": ["bool"], "stories": ["actor", "actor", "bool"]},
+ "init": ["at(player)=pier", "at(gus)=pier", "at(tilda)=shed", "has(gus,blanket)=1"],
+ "goals": {"cross": {"owner": "player", "done": ["boat()"], "fail": [], "stakes": 0.4, "text": "过河"}, "company": {"owner": "gus", "done": ["stories(gus,player)", "stories(player,gus)"], "fail": [], "stakes": 0.4, "text": "有个人说说话"}},
+ "waits": {"cross": {"at": 1, "until": 14, "reason": "船晚了，只能等"}},
+ "use": ["move", "accept_invite", "help", "repay", "reciprocity"],
+ "actions": [{"id": "chat", "by": "any", "params": {"n": "actor"}, "if": ["at(self)=@at($n)", "!stories(self,$n)"], "cost": 0.15, "importance": 0.4, "tags": ["kind"], "serves": {"company": 0.3}, "do": ["stories(self,$n)=true", "trust($n,self)+=1"], "text": "{self}给{n}讲了一件旧事"}],
+ "rules": [{"id": "dusk_cold", "do": ["needs(tilda,blanket)=true"], "text": "天黑了，蒂尔达冷得发抖", "importance": 0.4, "kind": "dusk_cold", "at": 8}, {"id": "ferry", "do": ["boat()=true"], "text": "船终于来了", "importance": 0.6, "kind": "ferry", "at": 15}],
+ "opportunities": [{"id": "gull", "beat": "omen", "do": ["pressure()=1"], "text": "远处一声汽笛，又没了"}, {"id": "shower", "beat": "complication", "do": ["open(pier)=false"], "text": "一阵急雨，栈桥站不住人"}],
+ "end_if": [["boat()"]]
+}

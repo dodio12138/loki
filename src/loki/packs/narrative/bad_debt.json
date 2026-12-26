@@ -1,0 +1,18 @@
+{
+ "id": "bad_debt",
+ "family": "bad_debt",
+ "mechanism": "reciprocity",
+ "title": "不还的人情",
+ "premise": "有人收了好处就当没这回事。该继续等他，还是换一条路。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 20,
+ "entities": {"place": {"dock": "船坞", "bar": "酒馆", "yard2": "货场"}, "res": {"cash": "现钱", "permit": "许可", "coat": "大衣"}},
+ "actors": {"player": {"name": "你", "cares": {"ship": 1}, "warmth": 0.5}, "rusk": {"name": "拉斯克", "cares": {"keep_all": 0.9}, "warmth": 0.1, "bias": {"repay": -0.8}}, "ona": {"name": "奥娜", "cares": {"fair": 0.6}, "warmth": 0.8}, "pell": {"name": "佩尔", "cares": {"fair": 0.3}, "warmth": 0.5}},
+ "init": ["at(player)=dock", "at(rusk)=bar", "at(ona)=yard2", "at(pell)=yard2", "needs(rusk,cash)", "needs(ona,coat)", "needs(player,permit)", "has(player,cash)=1", "has(rusk,permit)=1", "has(ona,permit)=1", "source(coat)=bar", "stock(coat)=1", "trust(ona,rusk)=-2"],
+ "goals": {"ship": {"owner": "player", "done": ["!needs(player,permit)"], "fail": ["left()<=1"], "stakes": 0.8, "text": "船要按时出港"}, "keep_all": {"owner": "rusk", "done": ["has(rusk,permit)>=1", "left()<=2"], "fail": [], "stakes": 0.4, "text": "什么都不往外拿"}, "fair": {"owner": "ona", "done": ["!needs(ona,coat)"], "fail": [], "stakes": 0.4, "text": "有来有往"}},
+ "worth": {"permit": {"ship": 0.5}},
+ "use": ["move", "accept_invite", "help", "repay", "ask_favor", "gather", "use_own", "reciprocity"],
+ "actions": [{"id": "call_in", "by": "player", "params": {"n": "actor", "r": "res"}, "if": ["at(self)=@at($n)", "owes($n,self)", "needs(self,$r)", "has($n,$r)>=1"], "cost": 0.1, "importance": 0.6, "serves": {"ship": 0.5}, "cases": [{"do": ["owes($n,self)=false", "trust(self,$n)-=3"], "kind": "betrayed", "text": "{self}提起那笔人情，{n}说：有这回事？", "if": ["trust($n,self)<4"], "importance": 0.8}, {"do": ["needs(self,$r)=false", "owes($n,self)=false"], "kind": "repaid", "text": "{n}到底还了这份人情"}]}],
+ "opportunities": [{"id": "cold", "beat": "complication", "do": ["needs(pell,coat)=true"], "text": "天骤冷，佩尔也缺件大衣"}, {"id": "bar_raid", "beat": "complication", "do": ["open(bar)=false"], "text": "酒馆被查封了"}, {"id": "bar_back", "beat": "respite", "do": ["open(bar)=true"], "text": "酒馆重新开张", "if": ["open(bar)=false"]}],
+ "end_if": [["!needs(player,permit)"]]
+}

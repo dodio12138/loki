@@ -1,0 +1,20 @@
+{
+ "id": "sealed_letter",
+ "family": "sealed_letter",
+ "mechanism": "mystery",
+ "title": "先答应我一件事",
+ "premise": "最要紧的一条消息握在一个有所求的人手里。答应她，就得真的做到。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 20,
+ "entities": {"place": {"inn": "客栈", "post": "驿站", "ford": "渡口"}, "res": {"medicine": "药"}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "wen": {"name": "温娘", "cares": {}, "warmth": 0.8}, "lao": {"name": "老何", "cares": {}, "warmth": 0.3}},
+ "labels": {"clerk": "驿丞", "rider": "信使", "guest": "住客"},
+ "init": ["at(player)=inn", "at(wen)=inn", "at(lao)=post", "needs(wen,medicine)", "source(medicine)=ford", "stock(medicine)=1", "open(ford)=false", "trust(wen,player)=-1"],
+ "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "查清信是谁拆的"}},
+ "hypotheses": {"clerk": {"wax": "red", "knife": "yes"}, "rider": {"wax": "red", "knife": "no"}, "guest": {"wax": "black", "knife": "yes"}},
+ "clues": {"wax": {"text": "封蜡的颜色", "attr": "wax", "place": "post"}, "cut": {"text": "温娘藏起来的信封", "attr": "knife", "held": ["wen"], "guarded": 2}, "seal": {"text": "老何说的封蜡", "attr": "wax", "held": ["lao"]}},
+ "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw", "promise", "keep", "apologize", "promise_lapse", "promise_arc", "betrayal_repair", "help", "gather", "use_own"],
+ "rules": [{"id": "ebb", "do": ["open(ford)=true"], "text": "水退了，渡口能走了", "importance": 0.4, "kind": "ebb", "at": 9}],
+ "opportunities": [{"id": "raft", "beat": "setup", "do": ["open(ford)=true"], "text": "有人扎了筏子，渡口通了", "if": ["open(ford)=false"]}, {"id": "spare_dose", "beat": "respite", "do": ["needs(wen,medicine)=false"], "text": "过路郎中看好了温娘的孩子", "if": ["needs(wen,medicine)"]}],
+ "end_if": [["concluded()!=?"]]
+}

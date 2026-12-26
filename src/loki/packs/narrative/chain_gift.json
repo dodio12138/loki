@@ -1,0 +1,18 @@
+{
+ "id": "chain_gift",
+ "family": "chain_gift",
+ "mechanism": "reciprocity",
+ "title": "一只灯笼传三手",
+ "premise": "你帮的人没法还你，却帮了别人；好意绕了一圈，也许会回来，也许不会。",
+ "presentation": ["timeline", "relation_graph"],
+ "horizon": 20,
+ "entities": {"place": {"gate": "城门", "well": "井边", "shrine": "土地庙"}, "res": {"oil": "灯油", "rope": "麻绳", "pass": "路引"}},
+ "actors": {"player": {"name": "你", "cares": {"leave": 1, "kin": 0.4}, "warmth": 0.5}, "yun": {"name": "阿云", "cares": {"kin": 0.6}, "warmth": 0.8}, "shi": {"name": "石头", "cares": {"kin": 0.4}, "warmth": 0.7}, "du": {"name": "杜伯", "cares": {"calm": 0.4}, "warmth": 0.4}},
+ "init": ["at(player)=gate", "at(yun)=well", "at(shi)=shrine", "at(du)=gate", "needs(yun,oil)", "needs(shi,rope)", "needs(player,pass)", "has(player,oil)=1", "has(yun,rope)=1", "has(shi,pass)=1", "open(shrine)=false", "trust(yun,shi)=1"],
+ "goals": {"leave": {"owner": "player", "done": ["!needs(player,pass)"], "fail": ["left()<=1"], "stakes": 0.8, "text": "天亮前拿到路引出城"}, "kin": {"owner": "yun", "done": ["!needs(yun,oil)", "!needs(shi,rope)"], "fail": [], "stakes": 0.4, "text": "邻里都有个照应"}, "calm": {"owner": "du", "done": ["left()<=2"], "fail": [], "stakes": 0.2, "text": "今晚别出事"}},
+ "worth": {"pass": {"leave": 0.5}, "rope": {"kin": 0.45}},
+ "use": ["move", "accept_invite", "help", "repay", "ask_favor", "gather", "use_own", "reciprocity"],
+ "rules": [{"id": "unlock", "do": ["open(shrine)=true"], "text": "庙祝开了门", "importance": 0.4, "kind": "unlock", "at": 8}, {"id": "word_spreads", "do": ["trust(shi,player)+=3"], "text": "阿云提起灯油是你给的，石头记在心里", "importance": 0.6, "kind": "word_spreads", "if": ["owes(yun,player)", "owes(shi,yun)"]}],
+ "opportunities": [{"id": "fair", "beat": "setup", "do": ["open(shrine)=true"], "text": "庙会提前开了，土地庙敞着门", "if": ["open(shrine)=false"]}, {"id": "patrol", "beat": "complication", "do": ["open(well)=false"], "text": "巡夜的把井边清了场"}],
+ "end_if": [["!needs(player,pass)"]]
+}

@@ -10,3 +10,4 @@ models/
 *.egg-info/
 .claude/
 docs/resume-en.md
+data/narrative/

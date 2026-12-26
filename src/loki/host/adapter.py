@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from loki.host.sim import Simulation
-from loki.host.case import Case
+from loki.host.case import case_for
 from loki.host.verbs import SPECS, STEER_TRUTH, apply_verb
 from loki.protocol import VerbCall, VerbReceipt, VerbSpec
 
@@ -27,7 +27,7 @@ class FogHarborAdapter:
         return SPECS + [STEER_TRUTH] if self.w.case else SPECS
 
     def solution_alive(self, sol: str) -> bool:
-        return self.w.case is not None and sol in Case(self.w.case).alive()
+        return self.w.case is not None and sol in case_for(self.w).alive()
 
     def snapshot(self, focus: list[str]) -> dict[str, Any]:
         w, pl = self.w, self.w.player
@@ -62,7 +62,7 @@ class FogHarborAdapter:
             "items": {i.id: {"desc": i.desc, "holder": i.holder, "hidden": i.hidden}
                       for i in w.items.values()},
             "flags": {k: v for k, v in w.flags.items() if not k.startswith("_")},
-            **({"case": Case(w.case).board(w.tick)} if w.case else {}),
+            **({"case": case_for(w).board(w.tick)} if w.case else {}),
         }
 
     def facts(self) -> dict[str, Any]:

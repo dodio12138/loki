@@ -1,0 +1,20 @@
+{
+ "id": "tide_cave",
+ "family": "tide_cave",
+ "mechanism": "mystery",
+ "title": "退潮的洞",
+ "premise": "洞口只在退潮时露出来。里外的线索要在两次涨潮之间拼上。",
+ "presentation": ["timeline", "tide_table"],
+ "horizon": 20,
+ "entities": {"place": {"beach": "沙滩", "cave": "海洞", "hut": "小屋"}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "finn": {"name": "芬恩", "cares": {}, "warmth": 0.6}, "greta": {"name": "格蕾塔", "cares": {}, "warmth": 0.3}},
+ "labels": {"smuggler": "走私的", "hermit": "隐士", "sailor": "水手", "keeper": "看守"},
+ "init": ["at(player)=beach", "at(finn)=hut", "at(greta)=beach", "open(cave)=false", "trust(finn,player)=0"],
+ "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.8, "text": "弄清谁在洞里点灯"}},
+ "hypotheses": {"smuggler": {"lamp": "oil", "rope": "new", "sign": "x"}, "hermit": {"lamp": "wax", "rope": "old", "sign": "none"}, "sailor": {"lamp": "oil", "rope": "old", "sign": "x"}, "keeper": {"lamp": "oil", "rope": "old", "sign": "none"}},
+ "clues": {"lamp": {"text": "洞里的灯", "attr": "lamp", "place": "cave"}, "rope": {"text": "洞壁上的绳", "attr": "rope", "place": "cave"}, "sign": {"text": "小屋门上的记号", "attr": "sign", "place": "hut", "hidden": true}, "smoke": {"text": "格蕾塔闻见的烟", "attr": "lamp", "held": ["greta"], "guarded": 1}, "knot": {"text": "芬恩认得的绳结", "attr": "sign", "held": ["finn"], "guarded": 2}},
+ "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw"],
+ "rules": [{"id": "ebb1", "do": ["open(cave)=true"], "text": "潮水退了，洞口露出来", "importance": 0.4, "kind": "ebb1", "at": 5}, {"id": "flow1", "do": ["open(cave)=false"], "text": "涨潮，洞口又没了", "importance": 0.5, "kind": "flow1", "at": 9}, {"id": "ebb2", "do": ["open(cave)=true"], "text": "第二次退潮", "importance": 0.4, "kind": "ebb2", "at": 15}, {"id": "flow2", "do": ["open(cave)=false"], "text": "又涨潮了", "importance": 0.4, "kind": "flow2", "at": 18}],
+ "opportunities": [{"id": "peel", "beat": "setup", "do": ["hidden(sign)=false"], "text": "风把门上的旧布吹掉了"}, {"id": "skiff", "beat": "setup", "do": ["open(cave)=true"], "text": "有条小船肯送人进洞", "if": ["open(cave)=false"]}, {"id": "squall", "beat": "complication", "do": ["open(beach)=false"], "text": "飑线过来，沙滩待不住人"}],
+ "end_if": [["concluded()!=?"]]
+}

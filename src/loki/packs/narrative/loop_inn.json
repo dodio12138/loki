@@ -1,0 +1,23 @@
+{
+ "id": "loop_inn",
+ "family": "loop_inn",
+ "mechanism": "reciprocity",
+ "title": "又是这个早晨",
+ "premise": "每到半夜一切退回原样，只有你记得。上一圈的好意别人不认，你知道的事却还在。",
+ "presentation": ["timeline", "loop_rings"],
+ "horizon": 20,
+ "entities": {"place": {"lobby": "前厅", "cellar2": "酒窖"}, "res": {"key": "钥匙", "candle": "蜡烛"}},
+ "actors": {"player": {"name": "你", "cares": {"out": 1}, "warmth": 0.5}, "mrs": {"name": "老板娘", "cares": {"rest": 0.4}, "warmth": 0.6}, "boyo": {"name": "伙计", "cares": {"rest": 0.3}, "warmth": 0.6}},
+ "predicates": {},
+ "init": ["at(player)=lobby", "at(mrs)=lobby", "at(boyo)=cellar2", "needs(mrs,candle)=true", "needs(player,key)=true", "has(mrs,key)=1", "has(player,candle)=0", "source(candle)=cellar2", "stock(candle)=1", "trust(mrs,player)=0", "owes(mrs,player)=false"],
+ "goals": {"out": {"owner": "player", "done": ["!needs(player,key)"], "fail": ["left()<=1"], "stakes": 0.8, "text": "在下一次天亮前出去"}, "rest": {"owner": "mrs", "done": ["!needs(mrs,candle)", "left()<=3"], "fail": [], "stakes": 0.3, "text": "安稳过完今晚"}},
+ "worth": {"key": {"out": 0.5}},
+ "hypotheses": {"stairs": {"drawer": "left"}, "stove": {"drawer": "right"}},
+ "labels": {"stairs": "楼梯下", "stove": "灶台后"},
+ "clues": {"drawer": {"text": "钥匙挂在哪边", "attr": "drawer", "held": ["boyo"], "guarded": 1}},
+ "use": ["move", "accept_invite", "ask", "help", "repay", "ask_favor", "gather", "use_own", "tell", "reciprocity"],
+ "actions": [{"id": "slip", "by": "player", "params": {"n": "actor", "r": "res"}, "if": ["at(self)=@at($n)", "needs(self,$r)", "has($n,$r)>=1", "knows(self,drawer)"], "cost": 0.1, "importance": 0.7, "serves": {"out": 0.5}, "do": ["needs(self,$r)=false", "has($n,$r)-=1"], "text": "{self}记得钥匙挂在哪儿，趁{n}转身取了下来"}],
+ "rules": [{"id": "midnight", "do": [], "text": "钟敲十二下，一切又回到早晨", "importance": 0.8, "kind": "midnight", "at": 9, "reset": ["at(player)", "at(mrs)", "at(boyo)", "needs(mrs,candle)", "has(player,candle)", "has(mrs,key)", "stock(candle)", "trust(mrs,player)", "owes(mrs,player)"]}],
+ "opportunities": [{"id": "draft", "beat": "complication", "do": ["open(cellar2)=false"], "text": "酒窖的门被风撞上了"}, {"id": "unstick", "beat": "respite", "do": ["open(cellar2)=true"], "text": "酒窖的门松开了", "if": ["open(cellar2)=false"]}],
+ "end_if": [["!needs(player,key)"]]
+}

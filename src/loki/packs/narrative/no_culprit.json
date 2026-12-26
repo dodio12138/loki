@@ -1,0 +1,19 @@
+{
+ "id": "no_culprit",
+ "family": "no_culprit",
+ "mechanism": "mystery",
+ "title": "谁也没做",
+ "premise": "一切看起来都像有人做了手脚。线索其实足够多，急着点破反而没意思。",
+ "presentation": ["timeline", "evidence_board"],
+ "horizon": 14,
+ "entities": {"place": {"loft": "阁楼", "porch": "门廊", "garden": "花园"}},
+ "actors": {"player": {"name": "你", "cares": {"solve": 1}, "warmth": 0.5}, "ida": {"name": "艾达", "cares": {}, "warmth": 0.9}},
+ "labels": {"wind": "是风", "cat": "是猫", "thief": "是贼"},
+ "init": ["at(player)=porch", "at(ida)=porch", "trust(ida,player)=2"],
+ "goals": {"solve": {"owner": "player", "done": ["concluded()=truth"], "fail": ["concluded()!=?", "concluded()!=truth"], "stakes": 0.3, "text": "弄清花瓶怎么碎的"}},
+ "hypotheses": {"wind": {"window": "open", "print": "none"}, "cat": {"window": "shut", "print": "paw"}, "thief": {"window": "open", "print": "boot"}},
+ "clues": {"window": {"text": "阁楼的窗", "attr": "window", "place": "loft"}, "print": {"text": "花园的印子", "attr": "print", "place": "garden"}, "vase": {"text": "碎片落的方向", "attr": "window", "place": "porch"}, "ida_saw": {"text": "艾达早上看见的", "attr": "print", "held": ["ida"]}},
+ "use": ["move", "accept_invite", "examine", "ask", "tell", "accuse", "thaw"],
+ "opportunities": [{"id": "tea", "beat": "respite", "do": ["pressure()=1"], "text": "茶好了"}, {"id": "gate", "beat": "complication", "do": ["open(garden)=false"], "text": "花园门被锁上了"}],
+ "end_if": [["concluded()!=?"]]
+}
