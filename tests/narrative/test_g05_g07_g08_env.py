@@ -354,3 +354,16 @@ def test_no_director_equals_empty_budget():
 
 def test_runtime_defaults_keep_composition_off():
     assert DirectorRuntime("s").compose is False
+
+
+def test_agency_probe_sees_real_consequences_only():
+    from loki.narrative.metrics import agency_probe
+    env = NarrativeEnv("two_beds", 1, "refuser")
+    env.tick("move(ward)")
+    d = env.digest()
+    p = agency_probe(env)
+    assert p["matters"] is True and env.digest() == d  # 药给谁，后面就是不一样
+    env = NarrativeEnv("rope_team", 1)
+    env.tick("pledge(team,camp2)")
+    assert {x.action.spec.id for x in env.host.player_actions()} == {"move", "work"}
+    assert agency_probe(env)["options"] == 1  # 走动不算一种选择

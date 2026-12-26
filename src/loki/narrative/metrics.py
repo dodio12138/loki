@@ -129,16 +129,20 @@ def _fairness(env: "NarrativeEnv") -> dict[str, Any]:
     return {"score": v, "num": v, "den": 1, "part": part}
 
 
-def agency_probe(env: "NarrativeEnv", horizon: int = 10, limit: int = 5) -> dict[str, Any]:
-    """能动性探针：同一快照下换玩家动作，看结果是否真的不同（只看措辞不算）。"""
-    acts = [a for a in env.host.player_actions()][:12]
-    sigs = []
-    for a in acts[:limit]:
+def agency_probe(env: "NarrativeEnv", horizon: int = 8, limit: int = 5) -> dict[str, Any]:
+    """能动性探针：同一快照、同一噪声，只换玩家这一步，看之后的局面是否真的不同。
+
+    之后玩家都不再动手，所以差别只能来自这一步。只比较状态，不比较措辞；走动本身不算后果。
+    """
+    kinds: dict[str, Any] = {}
+    for a in env.host.player_actions():
+        kinds.setdefault(a[0] if isinstance(a[0], str) else a.action.spec.id, a)  # 每种动作取一个
+    acts = [a for k, a in kinds.items() if k not in ("move", "wait")][:limit]
+    marks = []
+    for a in ["wait", *acts]:
         b = env.fork("agency")
         b.tick(a)
         while not b.done and b.host.tick < env.host.tick + horizon:
             b.tick("wait")
-        o = b.host.outcome()
-        sigs.append((str(o["goals"]), o["concluded"], b.pulses[-1]["known"], tuple(sorted(b.pulses[-1]["deps"]))))
-    return {"options": len(acts), "tried": len(sigs), "distinct": len(set(sigs)),
-            "matters": len(set(sigs)) > 1 if len(sigs) > 1 else None}
+        marks.append(b.host.consequences())
+    return {"options": len(acts), "distinct": len(set(marks)), "matters": len(set(marks)) > 1 if acts else None}

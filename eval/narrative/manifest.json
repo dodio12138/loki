@@ -1,0 +1,17 @@
+{
+ "schema": "lab/1",
+ "metrics": "metrics/2",
+ "frozen_on": "2026-12-26",
+ "note": "N4/N5 使用。阈值先于训练冻结；要改必须新增版本并写明原因。",
+ "teacher": {"kind": "search_proxy", "horizon": 8, "salts": [101, 102], "players": ["seeker", "wanderer", "refuser"], "margin": 0.05, "tie": 0.02, "agree": 0.75},
+ "frozen_wake": {"splits": ["test"], "metrics": ["top1_in_best", "pair_agreement", "mean_regret", "cite_validity", "commit_rate", "noop_precision", "noop_recall"]},
+ "closed_loop": {"seeds": 10, "seed0": 100, "players": ["seeker", "wanderer", "refuser", "talker"], "budget": 4, "policies": ["none", "random", "rule", "search"]},
+ "gates": {
+  "G09_commit_rate_min": 0.95,
+  "G09_regret_relative_drop_min": 0.10,
+  "G09_must_beat": ["none", "rule", "same_model_zero_shot"],
+  "G10_noninferior_margin": 0.03,
+  "G10_noninferior_components": ["A", "I", "M"]
+ },
+ "report_rules": ["按家族报告，不只报总平均", "“永远不干预”必须作为对照列出", "回退不计入模型成功", "只差在介入成本上的偏好对（cost_only）单独统计", "没有真人时 G13 写 BLOCKED"]
+}

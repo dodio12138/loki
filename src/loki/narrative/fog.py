@@ -149,6 +149,11 @@ class FogStage(StageHost):
         out += [("ask", f"{n.id}|{t}") for n in self.w.npcs_at(here) for t in TOPICS]
         return out + [("move", x) for x in self.w.locations if x != here] + [("wait", None)]
 
+    def consequences(self) -> str:
+        w = self.w
+        return sha([sorted(w.case.revealed), w.case.ending, sorted(w.player.inventory),  # type: ignore[union-attr]
+                    {n.id: round(n.attitude("player"), 2) for n in w.npcs.values()}])
+
     # ------------------------------------------------------------ 推进
     def advance(self, player_action: Any = None) -> list[Event]:
         self.hints = [h for h in self.hints if h["until"] >= self.tick + 1]

@@ -171,6 +171,8 @@ class StageHost(ABC):
     @abstractmethod
     def player_actions(self) -> list[Any]: ...
     @abstractmethod
+    def consequences(self) -> str: ...
+    @abstractmethod
     def set_player(self, name: str) -> None: ...
     def set_salt(self, salt: int) -> None:
         self.salt = salt
@@ -1017,6 +1019,11 @@ class RuleHost(StageHost):
 
     def set_player(self, name: str) -> None:
         self.player = make_player(name)
+
+    def consequences(self) -> str:
+        """和故事有关的状态（不含位置），用来判断两条轨迹是否真的不同。"""
+        skip = {"at", "invited", "invite_until", "floor", "promise_due"}
+        return sha([sorted((str(k), str(v)) for k, v in self.scope.facts.items() if k[0] not in skip), self.goal_status])
 
     # ------------------------------------------------------------------ 快照
     def fork(self, label: str) -> "RuleHost":

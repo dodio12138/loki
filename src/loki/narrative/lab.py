@@ -210,6 +210,11 @@ def cmd_audit(a: argparse.Namespace) -> None:
     sys.exit(0 if rep["ok"] else 1)
 
 
+def cmd_score(a: argparse.Namespace) -> None:
+    from loki.training.frozen import score, table
+    print(table([r for sp in a.splits.split(",") for r in score(a.path, sp)]))
+
+
 def main(argv: list[str]) -> None:
     p = argparse.ArgumentParser(prog="loki lab", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -263,5 +268,9 @@ def main(argv: list[str]) -> None:
     s.add_argument("--workers", type=int, default=8)
     s.add_argument("--out")
     s.set_defaults(fn=cmd_audit)
+    s = sub.add_parser("score", help="冻结局面评测：各策略与教师标签的差距")
+    s.add_argument("path")
+    s.add_argument("--splits", default="train,val,test")
+    s.set_defaults(fn=cmd_score)
     a = p.parse_args(argv)
     a.fn(a)
