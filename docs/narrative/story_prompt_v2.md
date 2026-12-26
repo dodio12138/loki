@@ -10,7 +10,7 @@
 【字段】
 - schema_version 固定 "story-trace/2"；story_id 我给定；title 中文标题。
 - mechanism："mystery" | "reciprocity" | "collective" | "other"，都不贴切就用 other。
-- dimensions：这篇真正突出的 1–3 个："knowledge" 信息差与误解 | "bond" 承诺与长期关系 | "group" 群体协作与冲突 | "pursuit" 目标与资源代价 | "value" 价值冲突 | "growth" 身份与性格转变 | "time" 倒叙、多视角、时间错位 | "longrange" 多线与长程回报。
+- dimensions：这篇真正突出的 1–3 个，宁少勿多："knowledge" 信息差与误解 | "bond" 承诺与长期关系 | "group" 群体协作与冲突 | "pursuit" 目标与资源代价 | "value" 价值冲突 | "growth" 身份与性格转变 | "time" 倒叙、多视角、时间错位 | "longrange" 多线与长程回报。
 - source：{work, author, published, public_domain_basis, reference}，都是字符串；reference 是实际读过的网址。
 - actors：[{id, name, goals:[{id, text, kind, stakes}]}]。id 小写英文加下划线；kind "instrumental" | "value"；stakes 0–3 整数。群体可以算一个角色。身份不同的人分开写。
 - events：12–22 个（很短的作品可以 8–11 个），[{id, order, told, type, actor, target, summary, causes, witnesses, exogenous}]
@@ -27,12 +27,13 @@
   · at：站在哪件事刚发生之后（按 order）；每条的 at 不同。
   · verb："hint" 让人留意已经存在的东西 | "recall" 重提一件旧事 | "opportunity" 环境变化或意外 | "invite" 让某人来到某处 | "floor" 给某人开口的场合 | "no_op" 此刻不介入。至少用三种，至少一条 no_op。
   · text：安排了什么，用平常的陈述句，不超过 60 字，不要写出角色会怎样反应。no_op 写为什么此刻不必插手。
+    安排必须来自人物之外：天气、物件、路过的人、碰巧的时机、能说话的场合。人物自己的提问、回答、喝止都不是安排。
   · because：依据的事件 id，order 不晚于 at。
   · realizes：原作里由哪件后来的事体现（order 晚于 at）；它不能是角色自己的决定（decide, refuse, vote, sacrifice, betray, promise, keep, break, repay, persuade）。no_op 写 null。
   · purpose："setup" 埋下以后要用的 | "pressure" 加压 | "relief" 缓一缓 | "reveal" 让人知道 | "payoff" 收回伏笔 | "space" 留给角色。
   · decider：接下来由谁自己决定（角色 id 或 null）；choice：他还有哪些真实的选项，不超过 60 字。
 - uncertain：字符串数组。
-- annotator：固定 {"kind":"model","name":"<页面上显示的模型名>","date":"2026-12-26"}
+- annotator：固定 {"kind":"model","name":"GPT-6.3 Astra","date":"2026-12-26"}
 
 不要增加字段，也不要漏字段。
 

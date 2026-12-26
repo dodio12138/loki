@@ -19,7 +19,7 @@
     "time"
    ],
    "split": "train",
-   "ref": "https://www.aozora.gr.jp/cards/000879/files/179_15255.html"
+   "ref": "https://ja.wikisource.org/wiki/藪の中"
   },
   {
    "id": "zhufu",
@@ -59,7 +59,7 @@
     "pursuit"
    ],
    "split": "train",
-   "ref": "https://en.wikisource.org/wiki/To_Build_a_Fire"
+   "ref": "https://en.wikisource.org/wiki/Century_Magazine/Volume_76/Issue_4/To_Build_a_Fire"
   },
   {
    "id": "metamorphosis",
@@ -79,7 +79,7 @@
     "growth"
    ],
    "split": "train",
-   "ref": "https://www.gutenberg.org/ebooks/13415"
+   "ref": "https://www.gutenberg.org/files/13415/13415-h/13415-h.htm"
   },
   {
    "id": "cuzhi",
@@ -119,7 +119,7 @@
     "longrange"
    ],
    "split": "train",
-   "ref": "https://zh.wikisource.org/wiki/趙氏孤兒大報讎"
+   "ref": "https://zh.wikisource.org/wiki/趙氏孤兒"
   },
   {
    "id": "zhenzhongji",
@@ -219,7 +219,7 @@
     "growth"
    ],
    "split": "train",
-   "ref": "https://en.wikisource.org/wiki/The_Overcoat"
+   "ref": "https://en.wikisource.org/wiki/The_Mantle_and_Other_Stories/The_Mantle"
   },
   {
    "id": "how_much_land",
@@ -229,7 +229,7 @@
     "value"
    ],
    "split": "train",
-   "ref": "https://en.wikisource.org/wiki/How_Much_Land_Does_a_Man_Need%3F"
+   "ref": "https://en.wikisource.org/wiki/Twenty-three_Tales/How_Much_Land_Does_a_Man_Need%3F"
   },
   {
    "id": "monkeys_paw",
@@ -298,7 +298,7 @@
     "growth"
    ],
    "split": "train",
-   "ref": "https://www.gutenberg.org/ebooks/1429"
+   "ref": "https://www.gutenberg.org/files/1429/1429-h/1429-h.htm"
   },
   {
    "id": "bartleby",
@@ -371,7 +371,7 @@
     "growth"
    ],
    "split": "val",
-   "ref": "https://www.gutenberg.org/ebooks/57333"
+   "ref": "https://www.gutenberg.org/files/1732/1732-h/1732-h.htm"
   },
   {
    "id": "emperors_new_clothes",
