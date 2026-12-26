@@ -19,7 +19,11 @@
 | [V0.6](Loki_Narrative_Core_V0.6.md) | 轻量语义收敛、Decision/Continuity Contract | 84 PASS、1 BLOCKED；新固定机制集 25/26 |
 | [叙事动力学与轨迹研究记录 V0.1](Loki_Narrative_Dynamics_and_Trajectory_Research_Record_V0.1.md) | V/R/K/D、反事实轨迹与偏好数据 | 讨论记录，训练未执行 |
 
-V0.6 的 25/26 是人工定义的结构机制微测试通过率，不是全人类故事覆盖率或模型理解准确率；完整游戏宿主、通用递归图匹配及训练仍待研究。参考代码与测试包各版本已独立交付，本次 GitHub 同步仅提交文档，不替换运行时工程代码。
+V0.6 的 25/26 是人工定义的结构机制微测试通过率，不是全人类故事覆盖率或模型理解准确率；完整游戏宿主、通用递归图匹配及训练仍待研究。参考代码与测试包各版本已独立交付；V0.6 原始参考包也已同步至下方路径，不替换运行时工程代码。
+
+## V0.6 原始参考包
+- [Loki_Narrative_Core_V0.6_Lean_Reference_Kit.zip](reference/Loki_Narrative_Core_V0.6_Lean_Reference_Kit.zip)（62,395 bytes；SHA-256 `99d579e899853af887371c84c77b46b1a913c54f3df9b180a898e458b94b9059`）。
+- 解压后进入 `loki_v06_kit`，运行 `python3 -m unittest discover -s tests -v`。这是独立参考实现，不覆盖生产宿主；已有 84 PASS、1 BLOCKED 的历史日志，开发时应重新执行。
 
 ## 下一轮
 从 V/R/K/D 与 Narrative Decision Sample 出发研究叙事结构偏好蒸馏的数据生成、标注、SFT/偏好学习及独立评估。保持底层轻量，优先复用状态、事件、主体、证据与权限，不为每个故事添加特例。
