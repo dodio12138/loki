@@ -1,5 +1,7 @@
 # 写新舞台：给作者的说明
 
+> 写新舞台是扩充语料的一部分，不是当前第一步。先做的是核对故事标注，见 `status.md` 的“现行路线”。
+
 先读 `docs/narrative/stage_authoring.md`、`src/loki/narrative/stage.py` 开头的写法说明和 `lint()`、`src/loki/packs/narrative/_lib.json`（公共动作库）、`tools/stage_kit.py`（写作套件）。再读 4 个现成的例子：`archive_room`、`rope_team`、`proud_smith`、`jury_room`。
 
 ## 目标

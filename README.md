@@ -27,7 +27,7 @@ uv venv .venv && uv pip install --python .venv/bin/python -e ".[api,dev]"
 - 设计头脑风暴：[docs/00-brainstorm.md](docs/00-brainstorm.md)
 - 文本试验场「雾港」：[docs/01-testbed.md](docs/01-testbed.md)
 - 谋杀范本（密室等 5 个范本的剧情编排与多结局）：[docs/02-murder-templates.md](docs/02-murder-templates.md)
-- 叙事实验室（通用舞台、导演小模型的训练环境和数据）：[阶段报告](docs/narrative/N0-N3_report.md) · [状态](docs/narrative/status.md) · [写舞台](docs/narrative/stage_authoring.md)
+- 叙事实验室（通用舞台、导演小模型的训练环境和数据）：[状态与现行路线](docs/narrative/status.md) · [训练路线](docs/narrative/N4_Language_Model_Training_Addendum.md) · [阶段报告](docs/narrative/N0-N3_report.md) · [写舞台](docs/narrative/stage_authoring.md)
 - 知识库（⭐ SimGrammar 等）：[docs/kb/](docs/kb/README.md)
 
 ## License
