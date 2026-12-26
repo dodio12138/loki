@@ -6,8 +6,8 @@ C 因果     有意义的事件里，有真实来源的占比（外生事件不�
 I 动机     角色行动里，主要出于自己的目标、关系、承诺、判断的占比（主要因为导演安排的不算）
 P 进展     时间窗里局面有实质变化的占比（有意等待的窗口不计）
 F 回收     到期或已结束的依赖里，有了下文的占比（未到期的不计）
-A 自主     玩家自己做的事和得到的收获里，有多少不靠导演：完全自发算 1，受提示后自己去做算 0.5，
-           由导演安排的场合直接送到手里算 0（代理量；真正的能动性见 agency_probe）
+A 能动性   玩家自己做的事 / (自己做的 + 导演安排的场合直接送到手里的 + 导演拿走选项的次数)。
+           顺着提示去做仍算自己做的：提示没有替他选（代理量；反事实能动性见 agency_probe）
 T 节奏     每个时间窗的事件强度落在合理区间内的程度，太满和太空都扣
 M 公平     仅解谜：没下结论时还有路可走；下了结论则看证据是否充分
 """
@@ -21,7 +21,7 @@ from loki.narrative.director import MEANINGFUL, NO_OP
 if TYPE_CHECKING:  # pragma: no cover
     from loki.narrative.env import NarrativeEnv
 
-METRICS_VERSION = "metrics/1"
+METRICS_VERSION = "metrics/2"
 WINDOW = 3
 # 预先定下的权重（取自 Phase II §4.4；解谜从 P/T/F 各匀出 0.05 给 M）
 PROFILES: dict[str, dict[str, Any]] = {
@@ -34,21 +34,19 @@ WASTE_COST = 0.03
 EXTRINSIC = {"invitation", "opening", "habit"}
 
 
-def _credit(e: Any, by_id: dict[str, Any], depth: int = 3) -> float:
-    """这件事有多少是自发的：1 自发，0.5 受提示后自己做的，0 由导演造成的场合直接促成。"""
-    todo, seen = [(c, 1) for c in e.causes], set()
-    credit = 0.5 if e.data.get("prompted_by") else 1.0
+def _handed(e: Any, by_id: dict[str, Any], depth: int = 2) -> bool:
+    """玩家没动手、由导演造成的场合直接送来的收获（邀请来的、让他开口的）。"""
+    if e.actor == "player":
+        return False
+    todo = [(c, 1) for c in e.causes]
     while todo:
         c, d = todo.pop()
         x = by_id.get(c)
-        if x is None or c in seen:
-            continue
-        seen.add(c)
-        if x.by_loki:
-            credit = min(credit, 0.5 if x.type in ("hint", "recall") else 0.0)
-        elif d < depth:
+        if x is not None and x.by_loki and x.type not in ("hint", "recall"):
+            return True
+        if x is not None and d < depth:
             todo += [(y, d + 1) for y in x.causes]
-    return credit
+    return False
 
 
 def measure(env: "NarrativeEnv", since: int = 0) -> dict[str, Any]:
@@ -89,10 +87,10 @@ def measure(env: "NarrativeEnv", since: int = 0) -> dict[str, Any]:
     overdue = [d for d in still if still[d] <= end]
     put("F", len(closed), len(closed) + len(overdue), censored=len(still) - len(overdue))
 
-    mine = [e for e in own if e.actor == "player" and e.importance >= 0.35
-            or e.target == "player" and e.type in GAINS
-            or e.type == "goal_satisfied" and e.data.get("owner") == "player"]
-    put("A", sum(_credit(e, by_id) for e in mine), len(mine))
+    mine = sum(1 for e in own if e.actor == "player" and e.importance >= 0.35)
+    handed = sum(1 for e in own if e.target == "player" and e.type in GAINS and _handed(e, by_id))
+    removed = sum(1 for e in win if e.by_loki and e.data.get("options_delta", 0) < 0)
+    put("A", mine, mine + handed + removed, handed=handed, removed=removed)
 
     lo, hi = prof["band"]
     miss = windows = 0.0
@@ -131,7 +129,7 @@ def _fairness(env: "NarrativeEnv") -> dict[str, Any]:
     return {"score": v, "num": v, "den": 1, "part": part}
 
 
-def agency_probe(env: "NarrativeEnv", horizon: int = 4, limit: int = 3) -> dict[str, Any]:
+def agency_probe(env: "NarrativeEnv", horizon: int = 10, limit: int = 5) -> dict[str, Any]:
     """能动性探针：同一快照下换玩家动作，看结果是否真的不同（只看措辞不算）。"""
     acts = [a for a in env.host.player_actions()][:12]
     sigs = []

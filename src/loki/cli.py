@@ -307,6 +307,13 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("stats", help="量化指标（可传多个目录对比）")
     s.add_argument("runs", nargs="+")
 
+    sub.add_parser("lab", help="叙事实验室（loki lab --help）", add_help=False)
+
+    raw = sys.argv[1:] if argv is None else argv
+    if raw[:1] == ["lab"]:  # Lab 有自己的一套子命令，不影响旧命令
+        from loki.narrative.lab import main as lab_main
+        lab_main(raw[1:])
+        return
     args = p.parse_args(argv)
     if args.cmd in ("run", "play"):
         cmd_run(args, interactive=(args.cmd == "play"))

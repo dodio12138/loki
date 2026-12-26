@@ -201,8 +201,11 @@ class StageHost(ABC):
         d, notes = self.loki.validator.validate(d, self.tick, budget)
         if not d.beats:
             return False, "；".join(notes) or "校验未通过", []
+        choices = len(self.player_actions())
         receipts = self.loki.commit(d, self.tick, decision_id)
         events = self.drain()
+        for e in events[:1]:  # 这次介入让玩家眼下能做的事多了还是少了
+            e.data["options_delta"] = len(self.player_actions()) - choices
         bad = [r["message"] for r in receipts if not r["ok"]]
         if bad:
             return False, "；".join(bad), events
