@@ -80,7 +80,7 @@ def play(seed: int, out: Path, cap: float) -> dict[str, Any]:
     recs = [json.loads(x) for x in (d / "wakes.jsonl").read_text(encoding="utf-8").splitlines()]
     outs = [json.loads(x) for x in (d / "journal.jsonl").read_text(encoding="utf-8").splitlines()]
     outs = [x for x in outs if x["k"] == "model"]
-    asked = sum(v["verb"] == "npc_say" for x in outs for y in x["output"].get("beats", []) for v in y["verbs"])
+    asked = sum(x.get("drafted", 0) for x in outs)  # 初稿里的台词
     kept = sum(v["verb"] == "npc_say" for r in recs for y in (r.get("decision") or {}).get("beats", []) for v in y["verbs"])
     (d / "read.txt").write_text("\n".join(read_through(s)), encoding="utf-8")
     return {"seed": seed, "bad": bad, "n": dict(n), "ending": s.world.case.ending if s.world.case else "", "backends": dict(Counter(x["backend"][:40] for x in outs)),

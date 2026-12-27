@@ -59,6 +59,7 @@ class Loki:
         self.brain = Brain(backends or {}, pack, self.mask, build_llm_decision_model(adapter.affordances()),
                            journal=journal, replay=replay, grounded=ledger is not None)
         self.brain.judge_context = self._judge_context if ledger is not None else None
+        self.brain.precheck = self._precheck if ledger is not None else None
         self.wake_seq = 0
         self.log_dir = Path(log_dir) if log_dir else None
         if self.log_dir:
@@ -188,6 +189,14 @@ class Loki:
             "closing": self.validator.closing(now),
             "rejected_last_time": led.rejected,
         }
+
+    def _precheck(self, a: dict[str, Any]) -> str | None:
+        """一句台词过不过得了程序那一关。"""
+        led, host = self.ledger, self.adapter
+        assert led is not None
+        if not host.entity_exists(a.get("npc", ""), "npc") or not host.entity_alive(a["npc"]) or a["npc"] == "player":
+            return None  # 人都不对，改写也没用，留给校验器
+        return led.check_line(a["npc"], a.get("line", ""), a.get("mode", ""), a.get("basis", ""), host.names(), host.guilt(a["npc"]))  # type: ignore[attr-defined]
 
     def _judge_context(self, out: Any) -> str:
         """给审稿看的：说话的人记得什么（全部），真的发生过什么，真相是什么。"""

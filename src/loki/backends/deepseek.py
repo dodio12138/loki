@@ -133,7 +133,7 @@ class DeepSeekBackend:
         try:
             return out_model.model_validate(data)
         except ValidationError as e:
-            if out_model.__name__ in ("Reflection", "Faults") or not isinstance(data, dict):
+            if out_model.__name__ in ("Reflection", "Faults", "Lines") or not isinstance(data, dict):
                 raise BackendError(f"DeepSeek 输出无法解析：{str(e)[:200]}") from e
             # 决策：宽松收下，错的动词交给校验器逐个 Beat 丢弃
             self.last_usage["lenient"] = str(e).splitlines()[0][:80]

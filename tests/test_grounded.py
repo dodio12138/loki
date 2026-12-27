@@ -144,3 +144,33 @@ def test_own_loose_talk_is_not_knowledge():
     led = Ledger(public="")
     led.remember("mira", "said", "礁石上那根杖，沾着泥。", 5, "e1", loose=True)
     assert "随口" in (led.check_line("mira", "礁石上那根杖，我见过。", "memory", "mira.1", []) or "")
+
+
+def test_rejected_line_gets_one_rewrite_from_real_memory(tmp_path):
+    from loki.backends.mock import MockBackend
+    from loki.core.judge import Faults, Line, Lines
+    from loki.protocol import Beat, Decision, VerbCall
+    tasks = []
+
+    class Drafts(MockBackend):
+        name, can_judge = "drafts", True
+
+        def generate(self, task, wake, system, user, out_model):
+            tasks.append(task)
+            if task == "reflect":
+                return super().generate(task, wake, system, user, out_model)
+            if task == "judge":
+                return Faults(faults=[])
+            if task == "rewrite":
+                assert "名单" in user and "helga.1 本来就知道：我是港务长" in user
+                return Lines(lines=[Line(n=1, line="我是港务长，这里我说了算。", tone="冷", mode="memory", basis="helga.1")])
+            return Decision(beats=[Beat(id="b", kind="setup", summary="", verbs=[VerbCall(verb="npc_say", args={
+                "npc": "helga", "line": "名单在我手里。", "tone": "", "mode": "guess", "basis": ""})])])
+    b = Drafts()
+    s = Session(RunConfig(seed=5, case="lighthouse", grounded=True), tmp_path / "a", backends={"T1": b, "T2": b, "T3": b})
+    events, rec = s.step()
+    assert rec["decision"]["beats"][0]["verbs"][0]["args"]["line"] == "我是港务长，这里我说了算。"
+    assert tasks[:4] == ["decide", "judge", "rewrite", "judge"]
+    s.finish()
+    entries = load_run(s.out_dir)[1]
+    assert next(e for e in entries if e["k"] == "model")["drafted"] == 1

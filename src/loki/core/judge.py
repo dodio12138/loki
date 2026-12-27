@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -41,7 +41,44 @@ class Faults(BaseModel):
     faults: list[Fault] = Field(description="只列有问题的；没有就给空列表")
 
 
-def items(out: Any) -> list[tuple[str, str, str]]:
+REWRITE = """\
+你替导演改台词。下面几句被退回了，因为里面有没来历的内容。只用给你的记忆、公开的事和真的发生过的事重写，不许添任何新的人、物、经过、约定。
+
+- 最好的写法是照记忆说（mode=memory，basis 填那条记忆的编号）：把他真的见过、听过的事，用他的口气讲出来，可以只讲一半，可以讲得不情愿。
+- 或者说谎（mode=lie，basis 填他想瞒的那条记忆）：只否认或歪曲已有的事。
+- 或者猜测、反问、表态（mode=guess，basis 留空）：最多 40 个字，不讲发生过的事。
+- 玩家刚问了话的，要让人听得出是在回答这句话。
+- 不要和他以前说过的话重复，也不要打架。台词简短，符合人物。
+- 实在没什么可说，line 留空。"""
+
+
+class Line(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    n: int = Field(description="被退的那句的编号")
+    line: str = Field(description="重写后的台词；不说就留空")
+    tone: str
+    mode: Literal["memory", "lie", "guess"]
+    basis: str
+
+
+class Lines(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lines: list[Line]
+
+
+def speech(out: Any) -> dict[str, dict[str, Any]]:
+    """台词的键 -> 它的参数（可以就地改）。"""
+    return {f"beat:{i}:{j}": c.args for i, b in enumerate(getattr(out, "beats", [])) for j, c in enumerate(b.verbs) if c.verb == "npc_say"}
+
+
+def rewrite_prompt(back: list[tuple[str, dict[str, Any], str]], context: str, asked: str) -> str:
+    return (context + (f"\n\n# 玩家刚才\n{asked}" if asked else "") + "\n\n# 被退回的台词\n"
+            + "\n".join(f"{n}. {a.get('npc')}：「{a.get('line')}」 退回理由：{why}" for n, (_, a, why) in enumerate(back, 1)))
+
+
+def items(out: Any, only: set[str] | None = None) -> list[tuple[str, str, str]]:
     """一次输出里要审的内容：[(键, 说话人, 描述)]。键用来把结论对回原处。"""
     got: list[tuple[str, str, str]] = []
     kinds = {"memory": "照记忆说", "lie": "说谎", "guess": "猜测"}
@@ -61,7 +98,7 @@ def items(out: Any) -> list[tuple[str, str, str]]:
         got.append(("whisper", "", f"低语：{out.whisper}"))
     got += [(f"note:{i}", "", f"笔记（{n.entity}）：{n.note}") for i, n in enumerate(out.dossier_notes)]
     got += [(f"op:{i}", "", f"{'新悬念' if o.op == 'open' else '进展'}（{o.id}）：{o.desc}") for i, o in enumerate(out.thread_ops) if o.op != "abandon"]
-    return got
+    return [x for x in got if only is None or x[0] in only]
 
 
 def prompt(todo: list[tuple[str, str, str]], context: str) -> str:

@@ -38,6 +38,7 @@ class Brain:
         self.journal = journal
         self.replay = replay
         self.grounded = grounded
+        self.precheck: Callable[[dict[str, Any]], str | None] | None = None  # 程序那一关，改写前先问一遍
         self.judge_context: Callable[[Any], str] | None = None  # 记账模式下由 Loki 给：谁记得什么、真的发生过什么
         self.set_mask(mask)
 
@@ -80,7 +81,7 @@ class Brain:
             result: BaseModel = kind.model_validate(rec["output"])
             used = rec["backend"]
             usage = rec.get("usage")
-            verdicts = rec.get("verdicts") or {}
+            verdicts, drafted = rec.get("verdicts") or {}, rec.get("drafted", 0)
             shown = f"replay({used})"
         else:
             backend = self._backend(wake.tier)
@@ -103,21 +104,23 @@ class Brain:
             else:
                 result = llm_to_decision(out)
             shown = used
+            drafted = len(judge.speech(result)) if self.grounded else 0
             verdicts = self._judge(backend, wake, result) if used == backend.name else {}
+            verdicts = self._rewrite(backend, wake, result, verdicts)
         # 在校验之前记录：重放时校验器会在同一份输入上重新跑一遍
         if self.journal:
             self.journal.write("model", tick=wake.tick, wake_id=wake.wake_id, task=task,
                                tier=wake.tier, backend=used, usage=usage, output=result.model_dump(),
-                               **({"verdicts": verdicts} if verdicts else {}))
+                               **({"verdicts": verdicts} if verdicts else {}), **({"drafted": drafted} if drafted else {}))
         if task == "reflect":
             return BrainResult(tier_used=wake.tier, backend=shown, reflection=result, note=note,  # type: ignore[arg-type]
                                usage=usage, verdicts=verdicts)
         return BrainResult(tier_used=wake.tier, backend=shown, decision=result, note=note,  # type: ignore[arg-type]
                            usage=usage, verdicts=verdicts)
 
-    def _judge(self, backend: Backend, wake: WakeContext, result: Any) -> dict[str, str]:
+    def _judge(self, backend: Backend, wake: WakeContext, result: Any, only: set[str] | None = None) -> dict[str, str]:
         """记账模式：再问一次模型，只挑没来历的。后端不会审（假模型）就跳过。"""
-        todo = judge.items(result) if self.grounded else []
+        todo = judge.items(result, only) if self.grounded else []
         if not todo or self.judge_context is None or not getattr(backend, "can_judge", False):
             return {}
         try:
@@ -125,3 +128,22 @@ class Brain:
             return judge.verdicts(todo, judge.Faults.model_validate(out.model_dump()))
         except BackendError as e:
             return {key: f"没审成（{str(e)[:30]}）" for key, _, _ in todo}
+
+    def _rewrite(self, backend: Backend, wake: WakeContext, result: Any, verdicts: dict[str, str]) -> dict[str, str]:
+        """被退的台词给一次改写的机会，改完再审。就地改 result，返回最后的退回名单。"""
+        if not getattr(backend, "can_judge", False) or self.precheck is None or self.judge_context is None or not self.grounded:
+            return verdicts
+        says = judge.speech(result)
+        back = [(k, a, why) for k, a in says.items() if (why := verdicts.get(k) or self.precheck(a))]
+        if not back:
+            return verdicts
+        asked = "；".join(t.detail for t in wake.triggers if t.type == "player_probe")
+        try:
+            out = backend.generate("rewrite", wake, judge.REWRITE, judge.rewrite_prompt(back, self.judge_context(result), asked), judge.Lines)  # type: ignore[arg-type]
+            new = {back[x.n - 1][0]: x for x in judge.Lines.model_validate(out.model_dump()).lines if 1 <= x.n <= len(back) and x.line.strip()}
+        except (BackendError, ValueError):
+            return verdicts
+        for k, x in new.items():
+            says[k].update(line=x.line, tone=x.tone, mode=x.mode, basis=x.basis)
+        left = {k: v for k, v in verdicts.items() if k not in new}
+        return {**left, **(self._judge(backend, wake, result, set(new)) if new else {})}
