@@ -65,7 +65,7 @@ class UnrulyBackend:
             elif kind == "打岔":
                 verbs = [("npc_say", {**say, "line": r.choice(IDLE), "mode": "guess", "basis": ""})]
             elif kind == "撒谎":
-                verbs = [("npc_say", {**say, "line": "灰须？我跟他一句话都没说过。", "mode": "lie", "basis": mid})]
+                verbs = [("npc_say", {**say, "line": "灰须？我跟他一句话都没说过。", "mode": "lie", "basis": next((m[0] for m in mem.get(npc, []) if m[1].startswith(("见过", "听说"))), mid)})]
             elif kind in ("登记", "排除真凶"):
                 d.thread_ops.append(opening)
                 clears = w["case"]["favorite_truth"].split("/")[0] if kind == "排除真凶" and w.get("case") else ""

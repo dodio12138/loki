@@ -51,5 +51,5 @@ def start_ledger(w: World, canon: list[str]) -> Ledger:
         if n.secret:
             led.remember(n.id, "knew", n.secret, w.tick)
         for topic, line in (d.lines.get(n.id, {}) if d else {}).items():
-            led.remember(n.id, "knew", f"关于「{topic}」，我对外都这么说：{line}", w.tick)
+            led.remember(n.id, "knew", f"关于「{topic}」，我对外都这么说：{line}", w.tick, stance=True)
     return led

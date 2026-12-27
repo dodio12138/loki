@@ -174,3 +174,18 @@ def test_rejected_line_gets_one_rewrite_from_real_memory(tmp_path):
     s.finish()
     entries = load_run(s.out_dir)[1]
     assert next(e for e in entries if e["k"] == "model")["drafted"] == 1
+
+
+def test_public_stance_is_nothing_to_hide_and_finds_stay_private():
+    led = Ledger(public="灰须死在灯塔。奥尔莎是神殿祭司。")
+    led.remember("dorran", "knew", "关于「昨夜」，我对外都这么说：我早早睡了。", 6, stance=True)
+    led.remember("helga", "saw", "外乡人进了港务所", 6, "e0")
+    assert "没有什么好瞒" in (led.check_line("dorran", "我睡得早。", "lie", "dorran.1", []) or "")
+    assert led.check_line("dorran", "我早早睡了。", "memory", "dorran.1", []) is None
+    assert led.check_line("dorran", "行，我进去了。", "guess", "", [])  # 自己做过的事不是猜测
+    find = Event(id="e1", tick=9, type="discover", actor="player", target="i", witnesses=["player"], data={"desc": "一只炉沿沾血的神殿铜香炉"})
+    led.absorb([find], lambda e: "外乡人找到了一只炉沿沾血的神殿铜香炉")
+    assert "没人给 helga 看过" in (led.check_line("helga", "香炉是神殿的，你去敲门。", "guess", "", []) or "")
+    show = Event(id="e2", tick=10, type="show", actor="player", target="helga", witnesses=["player", "helga"], data={})
+    led.absorb([show], lambda e: "外乡人拿一只炉沿沾血的神殿铜香炉给海尔格看")
+    assert led.check_line("helga", "香炉是神殿的，你去敲门。", "guess", "", []) is None

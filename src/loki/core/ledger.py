@@ -35,6 +35,7 @@ EVIDENCE = ("鞋", "靴", "袖口", "脚印", "指印", "手印", "血", "刀", 
             "暗门", "地道", "树洞", "铜牌", "铜币", "印章", "伤口", "箱子", "提着灯", "没点的灯", "一盏灯", "提灯")
 _COUNT = re.compile(r"第[二三四五六七八九十\d]+(?:个|双|把|盏)|[两三四五六七八九十\d]+(?:个人|双|把|盏|张|封|艘|具|名|位)|[三四五六七八九十]个|[多少]了?一个")
 _PAST = re.compile(r"看见|看到|听见|撞见|瞧见|认出|我数|亲眼|那晚|那夜|那天|的时候|先前|后来|昨夜|昨晚|当时|刚才|今早|有人(?:问|让|给|往|叫|来)")
+_SELF = re.compile(r"我[^，。？！…—]{0,8}[了过](?![吗？?])")  # 自己做过的事
 _CJK = re.compile(r"[\u4e00-\u9fff]+")
 _COMMON = {"外乡", "乡人", "什么", "这个", "那个", "没有", "不是", "自己", "一个", "知道", "他们", "我们", "你们", "说过", "怎么", "还是", "已经", "就是", "的人", "关于", "是谁"}
 
@@ -59,6 +60,7 @@ class Memo(BaseModel):
     kind: str
     text: str
     event: str = ""  # 来自哪个事件；knew 没有
+    stance: bool = False  # 他对外的说法：可以照着说，不能当成“想瞒的事”
     loose: bool = False  # 自己随口猜的、传的话：说过，但不等于知道
 
 
@@ -79,16 +81,18 @@ class Ledger(BaseModel):
     people: dict[str, list[Memo]] = Field(default_factory=dict)
     facts: dict[str, Fact] = Field(default_factory=dict)
     public: str = ""  # 人人都知道的：开场交代过的事
+    finds: list[str] = Field(default_factory=list)  # 玩家捡到的东西：没给谁看过，谁就不该提
     player: list[str] = Field(default_factory=list)  # 玩家亲历过的，低语和物品可以提
     rumors: dict[str, str] = Field(default_factory=dict)  # 传言 -> 来源的记忆编号；空 = 没来历
     sworn: str = ""  # 真凶已经照实情撒过谎：真相不能再换人
     rejected: list[str] = Field(default_factory=list)  # 上次被退回的提案，下次告诉模型
 
     # ---------------------------------------------------------- 记
-    def remember(self, who: str, kind: str, text: str, tick: int, event: str = "", loose: bool = False) -> None:
+    def remember(self, who: str, kind: str, text: str, tick: int, event: str = "", loose: bool = False,
+                 stance: bool = False) -> None:
         mine = self.people.setdefault(who, [])
         if text and not any(m.text == text and m.kind == kind for m in mine):
-            mine.append(Memo(id=f"{who}.{len(mine) + 1}", tick=tick, kind=kind, text=text, event=event, loose=loose))
+            mine.append(Memo(id=f"{who}.{len(mine) + 1}", tick=tick, kind=kind, text=text, event=event, loose=loose, stance=stance))
 
     def absorb(self, events: list[Event], tell: Callable[[Event], str]) -> None:
         """事件发生了：在场的每个人各记一笔。没在场的人不会知道。"""
@@ -96,6 +100,8 @@ class Ledger(BaseModel):
             for f in self.facts.values():
                 if f.item and e.type == "discover" and e.target == f.item and not f.settled:
                     f.settled = e.id
+            if e.type == "discover" and e.data.get("desc") and e.data["desc"] not in self.finds:
+                self.finds.append(e.data["desc"])
             text = tell(e)
             if not text:
                 continue
@@ -153,11 +159,20 @@ class Ledger(BaseModel):
             if m.kind == "lied":
                 return f"npc_say：{basis} 是他撒过的谎，再说一遍也还是谎，mode 要写 lie"
         if mode == "lie":
-            hidden = guilt if basis == f"{who}.truth" else m.text if (m := self.memo(basis)) and basis.startswith(who + ".") else ""
+            m = self.memo(basis) if basis.startswith(who + ".") else None
+            hidden = guilt if basis == f"{who}.truth" else m.text if m else ""
+            if m and (m.stance or m.kind in ("said", "lied")):
+                return f"npc_say：{basis} 是他公开说过的话，没有什么好瞒的；照着说就用 memory，表态就用 guess"
             if not hidden:
                 return f"npc_say：说谎要在 basis 写明瞒的是自己的哪条记忆（{basis or '没填'}）"
         if mode == "guess" and len(line) > MAX_GUESS:
             return f"npc_say：猜测和态度最多 {MAX_GUESS} 个字；要讲事情，就指出记忆"
+        if mode == "guess" and (did := _SELF.search(line)):
+            return f"npc_say：「{did.group()}」说的是自己做过的事，不能算猜测"
+        known = self.known_text(who)
+        for item in self.finds:
+            if seen := {g for g in grams(item) - grams(self.public) if g in line and g not in known}:
+                return f"npc_say：没人给 {who} 看过「{item}」，他不该提{'、'.join(sorted(seen))}"
         if mode == "guess" and (past := _PAST.search(line)):
             return f"npc_say：「{past.group()}」说的是发生过的事，不能算猜测；要么指出记忆，要么标成谎话"
         new = marks(line) - marks(self.known_text(who) + guilt)

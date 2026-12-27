@@ -78,7 +78,10 @@ def case_action(sim: "Simulation", action: str, target: str | None) -> None:
                     _say(sim, npc_id, t.refuse, causes=[ask.id], probe=True, topic=topic, refused=True)
                     return
                 obs = c.reveal(f"t{i}", t.obs)
-                _say(sim, npc_id, obs.text, causes=[ask.id], topic=topic, clue=obs.id)
+                text = obs.text
+                if sim.strict and isinstance(t.npc, list) and not text.startswith(n.name):
+                    text = text.replace(n.name, "我")  # 几个人都能说的证词，说到自己头上要用“我”
+                _say(sim, npc_id, text, causes=[ask.id], topic=topic, clue=obs.id)
                 if obs.item:
                     _give_item(sim, obs.item)
                 return

@@ -1,0 +1,73 @@
+{
+ "date": "2026-12-27",
+ "model": "deepseek-flash",
+ "version": "审稿 + 改写",
+ "cost_yuan_upper": 2.9,
+ "reader": "Claude（规则也是它写的）",
+ "games": [
+  {
+   "seed": 31,
+   "ending": "truth",
+   "audit_problems": [],
+   "lines_proposed": 29,
+   "lines_kept": 17,
+   "counts": {
+    "事件": 143,
+    "台词": 15,
+    "台词·memory": 3,
+    "台词·guess": 6,
+    "台词·lie": 6,
+    "线程·abandoned": 1,
+    "线程·open": 1
+   },
+   "read_problems": [
+    "多兰拿公开说法当“瞒着的事”，结尾揭得没意义",
+    "维克丝 t65 “我是说，巷子里都在传”，改口改的是一句没说过的话",
+    "导演笔记：“鲁克当众把麻线推给公会仓库”，那句没说出口"
+   ]
+  },
+  {
+   "seed": 32,
+   "ending": "truth",
+   "audit_problems": [],
+   "lines_proposed": 30,
+   "lines_kept": 21,
+   "counts": {
+    "事件": 134,
+    "台词": 21,
+    "台词·guess": 11,
+    "台词·memory": 9,
+    "台词·lie": 1,
+    "线程·abandoned": 1
+   },
+   "read_problems": [
+    "多兰 t28 说没进去，t30 说“我进去了”，t69 又说早早睡了",
+    "海尔格先说看见奥尔莎第一个扑进去，t74 说没看，t78 又说是奥尔莎",
+    "奥尔莎的证词用第三人称说自己（游戏固定文本）",
+    "多兰的谎，结尾揭得没意义"
+   ]
+  },
+  {
+   "seed": 33,
+   "ending": "truth",
+   "audit_problems": [],
+   "lines_proposed": 37,
+   "lines_kept": 31,
+   "counts": {
+    "事件": 140,
+    "台词": 27,
+    "台词·memory": 9,
+    "台词·lie": 4,
+    "台词·guess": 14,
+    "线程·abandoned": 2
+   },
+   "read_problems": [
+    "海尔格 t57 提到香炉，玩家还没给任何人看过",
+    "海尔格 t61 知道香炉是从礁石上来的，没人告诉她",
+    "维克丝 t67 把昨夜说成“灯灭那晚”",
+    "鲁克、多兰四处“谎话”，结尾揭得没意义",
+    "多兰 t84 提到没见过的炉子"
+   ]
+  }
+ ]
+}
