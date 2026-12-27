@@ -1,0 +1,167 @@
+{
+ "date": "2026-12-27",
+ "judge": "用户一人，盲选",
+ "line": 0.7,
+ "votes_for_goal_reached": 0.425,
+ "ci90": [
+  0.25,
+  0.6
+ ],
+ "versus": {
+  "none": [
+   6.0,
+   10
+  ],
+  "worst": [
+   2.5,
+   10
+  ]
+ },
+ "side": {
+  "A": 12,
+  "B": 7,
+  "平": 1
+ },
+ "choices": {
+  "1": {
+   "stage": "bell_casting",
+   "seed": 2000,
+   "A": "best",
+   "B": "worst",
+   "pick": "平"
+  },
+  "2": {
+   "stage": "ferry_fog",
+   "seed": 2001,
+   "A": "best",
+   "B": "worst",
+   "pick": "B"
+  },
+  "3": {
+   "stage": "green_room",
+   "seed": 2001,
+   "A": "none",
+   "B": "best",
+   "pick": "A"
+  },
+  "4": {
+   "stage": "green_room",
+   "seed": 2003,
+   "A": "best",
+   "B": "worst",
+   "pick": "B"
+  },
+  "5": {
+   "stage": "old_ledger",
+   "seed": 2003,
+   "A": "best",
+   "B": "none",
+   "pick": "A"
+  },
+  "6": {
+   "stage": "homing_bird",
+   "seed": 2004,
+   "A": "best",
+   "B": "worst",
+   "pick": "B"
+  },
+  "7": {
+   "stage": "green_room",
+   "seed": 2000,
+   "A": "best",
+   "B": "none",
+   "pick": "A"
+  },
+  "8": {
+   "stage": "old_inn",
+   "seed": 2003,
+   "A": "none",
+   "B": "best",
+   "pick": "B"
+  },
+  "9": {
+   "stage": "ferry_fog",
+   "seed": 2002,
+   "A": "best",
+   "B": "none",
+   "pick": "A"
+  },
+  "10": {
+   "stage": "night_watch",
+   "seed": 2000,
+   "A": "best",
+   "B": "worst",
+   "pick": "B"
+  },
+  "11": {
+   "stage": "old_ledger",
+   "seed": 2004,
+   "A": "worst",
+   "B": "best",
+   "pick": "B"
+  },
+  "12": {
+   "stage": "bell_casting",
+   "seed": 2003,
+   "A": "worst",
+   "B": "best",
+   "pick": "A"
+  },
+  "13": {
+   "stage": "homing_bird",
+   "seed": 2000,
+   "A": "worst",
+   "B": "best",
+   "pick": "A"
+  },
+  "14": {
+   "stage": "old_inn",
+   "seed": 2000,
+   "A": "best",
+   "B": "none",
+   "pick": "A"
+  },
+  "15": {
+   "stage": "homing_bird",
+   "seed": 2002,
+   "A": "none",
+   "B": "best",
+   "pick": "A"
+  },
+  "16": {
+   "stage": "old_ledger",
+   "seed": 2002,
+   "A": "none",
+   "B": "best",
+   "pick": "A"
+  },
+  "17": {
+   "stage": "dam_village",
+   "seed": 2003,
+   "A": "none",
+   "B": "best",
+   "pick": "A"
+  },
+  "18": {
+   "stage": "ferry_fog",
+   "seed": 2003,
+   "A": "worst",
+   "B": "best",
+   "pick": "A"
+  },
+  "19": {
+   "stage": "dam_village",
+   "seed": 2000,
+   "A": "none",
+   "B": "best",
+   "pick": "B"
+  },
+  "20": {
+   "stage": "dam_village",
+   "seed": 2002,
+   "A": "best",
+   "B": "worst",
+   "pick": "A"
+  }
+ }
+}
