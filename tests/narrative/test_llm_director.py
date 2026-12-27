@@ -1,5 +1,6 @@
 """大模型导演：只看得到公开的东西，坏回答当成不插手，到了花费上限就作废而不是算成绩。"""
 
+import json
 import re
 
 import pytest
@@ -53,3 +54,31 @@ def test_foresight_is_kept_with_the_choice():
     got = d.read_choice(text, req)
     assert got[0] == cid and "船舀不干" in got[1] and "桑吉往回跑 → 成" in got[1]
     assert d.read_choice('{"rest":"x","options":["坏"],"choice":"%s"}' % cid, req)[0] == cid
+
+
+def reply(user, name, end, **more):
+    m = re.search(rf"- (c\d+)：{name}", user)
+    return json.dumps({"rest": "金婆婆会让价", "options": [{"id": m.group(1), "then": "她让价", "end": end}], "choice": m.group(1), **more}, ensure_ascii=False)
+
+
+def test_lookback_shows_the_last_guess_next_to_what_really_happened():
+    asked = []
+    d.play("old_inn", 303, "seeker", lambda _, user: asked.append(user) or reply(user, "这次什么都不做", "成"), True, lookback=True)
+    assert "你上次" not in asked[0] and "当时说不动的话：金婆婆会让价" in asked[1]
+    since = asked[1].split("从那以后实际发生的事：")[1]
+    assert "第 3 拍" in since and "第 1 拍" not in since
+
+
+def test_choosing_what_it_called_too_early_is_sent_back_once():
+    asked = []
+
+    def stubborn(_, user):
+        asked.append(user)
+        return reply(user, "河上起了大雾", "现在早了")
+    got = d.play("ferry_fog", 303, "seeker", stubborn, True, lookback=True)
+    assert "你刚才给" in asked[1] and got["log"][0]["pick"] == "no_op" and got["log"][0]["sent_back"]
+
+
+def test_paving_the_way_is_not_a_contradiction():
+    got = d.play("night_watch", 304, "seeker", lambda _, user: reply(user, "父亲说想喝一口从前的汤", "铺路") if "父亲说想喝一口从前的汤\n" in user + "\n" and "- soup() = 是" not in user else reply(user, "这次什么都不做", "没用"), True, lookback=True)
+    assert got["log"][0]["pick"] == "soup" and not got["log"][0]["sent_back"]

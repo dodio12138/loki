@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -38,6 +39,13 @@ FORESEE = """你是一局互动故事的主持人。你不能替任何人做决�
 只输出 JSON：{"rest":"……","options":[{"id":"候选编号","rule":"原话","then":"……","end":"成"}],"choice":"候选编号"}"""
 
 
+LOOKBACK = FORESEE.replace("每次先推演再选：", """每次先回头看，再推演，再选：
+0. check：题面里有“你上次的预判”时，拿它和“从那以后实际发生的事”、眼下的数字逐条对照。说会变的没变，就是哪条脾气的条件没有成立，写出是哪条，这次别再指望它。第一次问就写“无”。""").replace(
+    "end 写“成”“坏事”“没用”或“现在早了”。", "end 写“成”“铺路”“坏事”“没用”或“现在早了”；铺路是指它自己成不了事，但要先做它，后面那件才成。").replace(
+    "或者为它铺路的那一件。", "或“铺路”的那一件。").replace('{"rest"', '{"check":"……","rest"')
+AGAINST = ("坏事", "没用", "现在早了")  # 自己给出这种结论，却还是选它，就是自相矛盾
+
+
 class Spent(Exception):
     """到了花费上限。"""
 
@@ -64,14 +72,23 @@ def prompt(stage: str, req: Request, told: list[str], brief: bool = True) -> str
     return "\n".join(s)
 
 
+def loads(text: str) -> dict[str, Any]:
+    try:
+        d = json.loads(text[text.find("{"):text.rfind("}") + 1])
+    except ValueError:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def own_verdict(d: dict[str, Any], cid: str) -> str:
+    """它自己给选中的那个写了什么结论。"""
+    return next((str(o.get("end", "")) for o in d.get("options") or [] if isinstance(o, dict) and str(o.get("id")) == cid), "")
+
+
 def read_choice(text: str, req: Request) -> tuple[str, str] | None:
     """返回（候选编号，理由）。读不出来或编号不存在就是 None。"""
-    i, j = text.find("{"), text.rfind("}")
-    try:
-        d = json.loads(text[i:j + 1])
-        c = str(d["choice"]).strip()
-    except (ValueError, KeyError, TypeError):
-        return None
+    d = loads(text)
+    c = str(d.get("choice", "")).strip()
     why = str(d.get("reason") or f"不动：{d.get('rest', '')}｜" + "｜".join(f"{o.get('id')} {o.get('then')} → {o.get('end')}" for o in d.get("options") or [] if isinstance(o, dict)))
     return (c, why) if c in {x.id for x in req.candidates} else None
 
@@ -79,22 +96,43 @@ def read_choice(text: str, req: Request) -> tuple[str, str] | None:
 class LlmDirector:
     privileged = False
 
-    def __init__(self, stage: str, ask: Callable[[str, str], str], brief: bool = True, foresee: bool = False):
-        self.stage, self.ask, self.brief, self.system = stage, ask, brief, FORESEE if foresee else SYSTEM
-        self.name = "llm" + ("-foresee" if foresee else "") + ("" if brief else "-nobrief")
+    def __init__(self, stage: str, ask: Callable[[str, str], str], brief: bool = True, foresee: bool = False, lookback: bool = False):
+        self.stage, self.ask, self.brief, self.lookback = stage, ask, brief, lookback
+        self.system = LOOKBACK if lookback else FORESEE if foresee else SYSTEM
+        self.last: tuple[int, int, str, str, list[str]] | None = None  # 上次在第几拍、那时已发生几件事、选了什么、说不动会怎样、各选项的预判
+        self.name = "llm" + ("-lookback" if lookback else "-foresee" if foresee else "") + ("" if brief else "-nobrief")
         self.told: Callable[[], list[str]] = list
         self.log: list[dict[str, Any]] = []
 
     def choose(self, req: Request, env: NarrativeEnv | None = None) -> Choice:
-        got = None
+        got, told, sent_back = None, self.told(), False
+        user = prompt(self.stage, req, told, self.brief) + (self._last_time(told) if self.lookback else "")
         for _ in range(2):
-            text = self.ask(self.system, prompt(self.stage, req, self.told(), self.brief))
-            if got := read_choice(text, req):
+            text = self.ask(self.system, user)
+            if not (now := read_choice(text, req)):
+                continue
+            got, end = now, own_verdict(loads(text), now[0])
+            if not self.lookback or now[0] == noop(req).id or not end.startswith(AGAINST):
                 break
+            # 自己都说不行还选：退回一次；第二次还这样，就按它自己的判断，什么都不做
+            sent_back = True
+            user += f"\n\n你刚才给 {now[0]} 写的结论是“{end}”，却选了它。重新想一遍，再答一次。"
+            got = (noop(req).id, "两次都选了自己说不行的，按不动算")
         cid, why = got or (noop(req).id, "")
         c = next(x for x in req.candidates if x.id == cid)
-        self.log.append({"tick": req.tick, "pick": c.args.get("id") or c.verb, "why": why, "read": got is not None})
+        names = {x.id: "什么都不做" if x.verb == NO_OP else x.text for x in req.candidates}  # 编号每次重排，记名字
+        guess = [f"{names.get(str(o.get('id')), '?')}：{o.get('then', '')} → {o.get('end', '')}" for o in loads(text).get("options") or [] if isinstance(o, dict)]
+        self.last = (req.tick, len(told), names[c.id], str(loads(text).get("rest", "")), guess)
+        self.log.append({"tick": req.tick, "pick": c.args.get("id") or c.verb, "why": why, "read": got is not None, "sent_back": sent_back})
         return answer(req, c, "llm", why)
+
+
+    def _last_time(self, told: list[str]) -> str:
+        if not self.last:
+            return ""
+        tick, n, did, rest, guess = self.last
+        return "\n".join(["", "", f"你上次（第 {tick} 拍）的预判：", f"- 当时选了：{did}", f"- 当时说不动的话：{rest}", *(f"- 当时说，{g}" for g in guess),
+                          "从那以后实际发生的事：", *(told[n:] or ["（什么都没发生）"])])
 
 
 def tell_so_far(env: NarrativeEnv) -> list[str]:
@@ -102,8 +140,8 @@ def tell_so_far(env: NarrativeEnv) -> list[str]:
     return [f"第 {e.tick} 拍：{e.data['text']}" for e in env.host.loki.memory.chronicle if e.data.get("text") and not e.type.startswith("goal_")]
 
 
-def play(stage: str, seed: int, player: str, ask: Callable[[str, str], str], brief: bool, foresee: bool = False) -> dict[str, Any]:
-    env, d = NarrativeEnv(stage, seed, player), LlmDirector(stage, ask, brief, foresee)
+def play(stage: str, seed: int, player: str, ask: Callable[[str, str], str], brief: bool, foresee: bool = False, lookback: bool = False) -> dict[str, Any]:
+    env, d = NarrativeEnv(stage, seed, player), LlmDirector(stage, ask, brief, foresee, lookback)
     d.told = lambda: tell_so_far(env)
     while (req := env.next_decision()) is not None:  # 不走 env.run：那里会吞掉到上限的信号，当成不干预记进成绩
         env.submit(d.choose(req), d.name)
@@ -134,7 +172,14 @@ class DeepSeek:
                                 "response_format": {"type": "json_object"}, "max_tokens": 6000, "thinking": {"type": "enabled" if self.api.thinking else "disabled"}}
         if not self.api.thinking:
             body["temperature"] = 0.0
-        r = self.api._post(body)
+        for n in range(3):
+            try:
+                r = self.api._post(body)
+                break
+            except OSError:  # 连接被断开：再试两次，免得一局白跑
+                if n == 2:
+                    raise
+                time.sleep(2 * n + 1)
         u, text = r.get("usage") or {}, r["choices"][0]["message"].get("content") or ""
         a, b = self.PRICE[self.api.model]
         cost = (u.get("prompt_tokens", 0) * a + u.get("completion_tokens", 0) * b) / 1e6
@@ -153,6 +198,7 @@ def main() -> None:
     p.add_argument("--model", default="deepseek-flash")
     p.add_argument("--thinking", action="store_true")
     p.add_argument("--no-brief", action="store_true")
+    p.add_argument("--lookback", action="store_true", help="在先预判的基础上，对照上次的预判；自相矛盾的退回重选")
     p.add_argument("--foresee", action="store_true", help="先写不动会怎样、每个选项会怎样，再选")
     p.add_argument("--cap", type=float, default=4.0, help="这个目录累计最多花几元")
     p.add_argument("--workers", type=int, default=6)
@@ -165,13 +211,13 @@ def main() -> None:
 
     def one(g: tuple[str, int, str]) -> dict[str, Any]:
         try:
-            return play(*g, ask, not a.no_brief, a.foresee)
+            return play(*g, ask, not a.no_brief, a.foresee, a.lookback)
         except Exception as e:  # noqa: BLE001  网络断了或到了上限：这一局作废，如实记下
             return {"stage": g[0], "seed": g[1], "player": g[2], "error": f"{type(e).__name__}: {e}"[:200]}
 
     with ThreadPoolExecutor(a.workers) as ex:
         rows = list(ex.map(one, todo))
-    name = f"{a.model}{'+think' if a.thinking else ''}{'-foresee' if a.foresee else ''}{'-nobrief' if a.no_brief else ''}-{a.seed0}.json"
+    name = f"{a.model}{'+think' if a.thinking else ''}{'-lookback' if a.lookback else '-foresee' if a.foresee else ''}{'-nobrief' if a.no_brief else ''}-{a.seed0}.json"
     (out / name).write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     good = [r for r in rows if "error" not in r]
     print(f"{name}：{len(good)}/{len(rows)} 局跑完，成 {sum(r['ok'] for r in good) / max(1, len(good)):.2f}，问 {sum(r['asked'] for r in good)} 次，"
