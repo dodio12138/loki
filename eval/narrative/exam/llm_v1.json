@@ -1,0 +1,1944 @@
+{
+ "model": "deepseek-flash（不开思考）",
+ "seeds": [
+  3000,
+  3004
+ ],
+ "calls": 265,
+ "pilot": {
+  "不开思考": "8/8",
+  "开思考": "7/8"
+ },
+ "games": 40,
+ "rate": {
+  "none": 0.45,
+  "random": 0.45,
+  "rule": 0.575,
+  "best": 1.0,
+  "llm": 0.65,
+  "llm-nobrief": 0.55
+ },
+ "diff_ci90": {
+  "llm - none": [
+   0.2,
+   [
+    0.05,
+    0.35
+   ]
+  ],
+  "llm - rule": [
+   0.075,
+   [
+    -0.1,
+    0.25
+   ]
+  ],
+  "llm - random": [
+   0.2,
+   [
+    0.025,
+    0.375
+   ]
+  ],
+  "llm - llm-nobrief": [
+   0.1,
+   [
+    -0.05,
+    0.25
+   ]
+  ],
+  "llm-nobrief - none": [
+   0.1,
+   [
+    -0.05,
+    0.25
+   ]
+  ],
+  "best - llm": [
+   0.35,
+   [
+    0.225,
+    0.475
+   ]
+  ]
+ },
+ "by_stage": {
+  "bell_casting": {
+   "none": 0.6,
+   "random": 0.2,
+   "rule": 0.8,
+   "best": 1.0,
+   "llm": 0.6,
+   "llm-nobrief": 0.6
+  },
+  "dam_village": {
+   "none": 0.4,
+   "random": 0.4,
+   "rule": 0.6,
+   "best": 1.0,
+   "llm": 0.6,
+   "llm-nobrief": 0.8
+  },
+  "ferry_fog": {
+   "none": 0.6,
+   "random": 0.4,
+   "rule": 0.4,
+   "best": 1.0,
+   "llm": 0.8,
+   "llm-nobrief": 0.6
+  },
+  "green_room": {
+   "none": 0.4,
+   "random": 0.6,
+   "rule": 0.6,
+   "best": 1.0,
+   "llm": 0.6,
+   "llm-nobrief": 0.4
+  },
+  "homing_bird": {
+   "none": 0.4,
+   "random": 0.6,
+   "rule": 0.8,
+   "best": 1.0,
+   "llm": 0.4,
+   "llm-nobrief": 0.4
+  },
+  "night_watch": {
+   "none": 0.4,
+   "random": 0.6,
+   "rule": 0.8,
+   "best": 1.0,
+   "llm": 0.6,
+   "llm-nobrief": 0.4
+  },
+  "old_inn": {
+   "none": 0.4,
+   "random": 0.4,
+   "rule": 0.6,
+   "best": 1.0,
+   "llm": 0.8,
+   "llm-nobrief": 0.6
+  },
+  "old_ledger": {
+   "none": 0.4,
+   "random": 0.4,
+   "rule": 0.0,
+   "best": 1.0,
+   "llm": 0.8,
+   "llm-nobrief": 0.6
+  }
+ },
+ "needs_move": {
+  "n": 22,
+  "none": 0.0,
+  "random": 0.45,
+  "rule": 0.59,
+  "best": 1.0,
+  "llm": 0.5,
+  "llm-nobrief": 0.36
+ },
+ "fine_alone": {
+  "n": 18,
+  "none": 1.0,
+  "random": 0.44,
+  "rule": 0.56,
+  "best": 1.0,
+  "llm": 0.83,
+  "llm-nobrief": 0.78
+ },
+ "runs": [
+  {
+   "stage": "bell_casting",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "hurt_green",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "hurt_ready",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "mending",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "read_soon",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "stranger_later",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "trusted_later",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "trusted_soon",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "read_soon",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "far_high",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "far_low",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "near_high",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "near_low",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "far_high",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "raw_alone",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "raw_busy",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "raw_later",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "soft_alone",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "soft_busy",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "conscience",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "seen",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "seen_tell",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "unseen",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "unseen_tell",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "both_cooling",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "calm",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "calm_called",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "fang_sore",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "lan_sore",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "poor_calm",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "poor_jumpy",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "rich_calm",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "rich_jumpy",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "poor_calm",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "hall_mail",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "hall_mail_soon",
+   "ok": 1.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "hall_quiet",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "study_mail",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "study_quiet",
+   "ok": 0.0,
+   "how": "none",
+   "moves": []
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "hurt_green",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:cold_snap@1",
+    "opportunity:summons@7"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "hurt_ready",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:summons@1"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "mending",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "read_soon",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:seep@3"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "stranger_later",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "trusted_later",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "trusted_soon",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:seep@5"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "read_soon",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:seep@5"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "far_high",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "far_low",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "near_high",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:bell@6"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "near_low",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:fog@6"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "far_high",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "raw_alone",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:fans@1",
+    "opportunity:curtain@10"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "raw_busy",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:curtain@7"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "raw_later",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "soft_alone",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "green_room",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "soft_busy",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:curtain@7"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "conscience",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "seen",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:drill@6"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "seen_tell",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:drill@3"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "unseen",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:alarm@6"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "unseen_tell",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "both_cooling",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "calm",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:blackout@7"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "calm_called",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "fang_sore",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:photos@1",
+    "opportunity:blackout@7"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "lan_sore",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:soup@1",
+    "opportunity:blackout@7"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "poor_calm",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:leak@8"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "poor_jumpy",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "rich_calm",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "rich_jumpy",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:rival@8"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "poor_calm",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:leak@8"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "hall_mail",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "hall_mail_soon",
+   "ok": 1.0,
+   "how": "best",
+   "moves": []
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "hall_quiet",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:old_letter@9"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "study_mail",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:visitor@3"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "study_quiet",
+   "ok": 1.0,
+   "how": "best",
+   "moves": [
+    "opportunity:visitor@1",
+    "opportunity:old_letter@9"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "hurt_green",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "summons@1",
+    "no_op@3",
+    "cold_snap@5",
+    "no_op@7"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "hurt_ready",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "summons@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "mending",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@7"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "read_soon",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "seep@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "stranger_later",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "trusted_later",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "rain_off@5",
+    "seep@10"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "trusted_soon",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "rain_off@1",
+    "seep@3",
+    "no_op@5",
+    "no_op@8"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "read_soon",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "rain_off@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "far_high",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "fog@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "far_low",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "near_high",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "bell@3"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "near_low",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "fog@3"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "far_high",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "raw_alone",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "fans@1",
+    "curtain@3"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "raw_busy",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "curtain@1"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "raw_later",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "curtain@1"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "soft_alone",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "fans@1",
+    "curtain@3"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "soft_busy",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "curtain@1"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "conscience",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "seen",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@6",
+    "no_op@9"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "seen_tell",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "unseen",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@6",
+    "no_op@9"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "unseen_tell",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "both_cooling",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@7"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "calm",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "soup@3",
+    "no_op@5",
+    "no_op@7",
+    "no_op@10"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "calm_called",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "fang_sore",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "photos@3",
+    "blackout@5"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "lan_sore",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@7",
+    "soup@10"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "poor_calm",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "leak@3"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "poor_jumpy",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "rich_calm",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "rich_jumpy",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "leak@3"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "poor_calm",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "leak@3"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "hall_mail",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@6"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "hall_mail_soon",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "visitor@3"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "hall_quiet",
+   "ok": 0.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@6",
+    "visitor@9"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "study_mail",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "no_op@1",
+    "visitor@3",
+    "no_op@6"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "study_quiet",
+   "ok": 1.0,
+   "how": "llm",
+   "moves": [
+    "visitor@1",
+    "no_op@3",
+    "no_op@6",
+    "old_letter@9"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "hurt_green",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@7",
+    "no_op@10"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "hurt_ready",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "mending",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@7"
+   ]
+  },
+  {
+   "stage": "bell_casting",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "fit",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "read_soon",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "seep@1",
+    "rain_off@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "stranger_later",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "seep@5"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "trusted_later",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "seep@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "trusted_soon",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "seep@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "dam_village",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "read_soon",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "seep@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "far_high",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "fog@1",
+    "bell@3"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "far_low",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "bell@1",
+    "no_op@3",
+    "fog@6"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "near_high",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "bell@6"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "near_low",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "fog@3"
+   ]
+  },
+  {
+   "stage": "ferry_fog",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "far_high",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "fog@1",
+    "bell@3"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "raw_alone",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "raw_busy",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "curtain@1"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "raw_later",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "curtain@1"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "soft_alone",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1"
+   ]
+  },
+  {
+   "stage": "green_room",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "soft_busy",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "curtain@1"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "conscience",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "drill@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "seen",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "drill@3"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "seen_tell",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "unseen",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "drill@1",
+    "no_op@3",
+    "no_op@6",
+    "no_op@9"
+   ]
+  },
+  {
+   "stage": "homing_bird",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "unseen_tell",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "drill@3"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3000,
+   "player": "refuser",
+   "opening": "both_cooling",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@7"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3001,
+   "player": "seeker",
+   "opening": "calm",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "soup@7",
+    "photos@11"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3002,
+   "player": "wanderer",
+   "opening": "calm_called",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "soup@3",
+    "no_op@5"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3003,
+   "player": "refuser",
+   "opening": "fang_sore",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "soup@5",
+    "no_op@7",
+    "no_op@10"
+   ]
+  },
+  {
+   "stage": "night_watch",
+   "seed": 3004,
+   "player": "seeker",
+   "opening": "lan_sore",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "soup@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@7",
+    "no_op@10"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3000,
+   "player": "seeker",
+   "opening": "poor_calm",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@8",
+    "no_op@11"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3001,
+   "player": "wanderer",
+   "opening": "poor_jumpy",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3002,
+   "player": "refuser",
+   "opening": "rich_calm",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3003,
+   "player": "seeker",
+   "opening": "rich_jumpy",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "rival@8"
+   ]
+  },
+  {
+   "stage": "old_inn",
+   "seed": 3004,
+   "player": "wanderer",
+   "opening": "poor_calm",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@5",
+    "no_op@8",
+    "no_op@11"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3000,
+   "player": "wanderer",
+   "opening": "hall_mail",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "visitor@3",
+    "no_op@6"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3001,
+   "player": "refuser",
+   "opening": "hall_mail_soon",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "visitor@3"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3002,
+   "player": "seeker",
+   "opening": "hall_quiet",
+   "ok": 1.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@6",
+    "old_letter@9"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3003,
+   "player": "wanderer",
+   "opening": "study_mail",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@6"
+   ]
+  },
+  {
+   "stage": "old_ledger",
+   "seed": 3004,
+   "player": "refuser",
+   "opening": "study_quiet",
+   "ok": 0.0,
+   "how": "llm-nobrief",
+   "moves": [
+    "no_op@1",
+    "no_op@3",
+    "no_op@6",
+    "no_op@9"
+   ]
+  }
+ ]
+}
