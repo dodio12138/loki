@@ -189,3 +189,15 @@ def test_public_stance_is_nothing_to_hide_and_finds_stay_private():
     show = Event(id="e2", tick=10, type="show", actor="player", target="helga", witnesses=["player", "helga"], data={})
     led.absorb([show], lambda e: "外乡人拿一只炉沿沾血的神殿铜香炉给海尔格看")
     assert led.check_line("helga", "香炉是神殿的，你去敲门。", "guess", "", []) is None
+
+
+def test_player_can_flag_an_odd_line_for_free(tmp_path):
+    import json
+    from loki.web.game import WebGame
+    g = WebGame(RunConfig(seed=11, player="web", case="lighthouse", grounded=True), tmp_path, {})
+    g.start()
+    g.command("问 海尔格 撞门")
+    t = g.w.tick
+    g.command("不对 她怎么会知道")
+    got = json.loads((tmp_path / "flags.jsonl").read_text(encoding="utf-8"))
+    assert g.w.tick == t and got["why"] == "她怎么会知道" and any("海尔格" in x for x in got["near"])

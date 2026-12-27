@@ -44,6 +44,10 @@ def build_backends(kind: str, args: argparse.Namespace) -> dict[str, Backend]:
         return {"T1": m, "T2": m, "T3": m}
     if kind == "deepseek":
         from loki.backends.deepseek import DeepSeekBackend
+        if getattr(args, "cap", None) and args.ds_model == "deepseek-flash" and not args.ds_thinking:
+            from loki.host.tryout import CappedDeepSeek
+            b = CappedDeepSeek(Path(args.out) / f"spent-{time.strftime('%Y%m%d-%H%M%S')}.jsonl", args.cap, soft=True)
+            return {"T1": b, "T2": b, "T3": b}
         fast = DeepSeekBackend(model=args.ds_model, thinking=False)
         deep = DeepSeekBackend(model=args.ds_model, thinking=args.ds_thinking)
         return {"T1": fast, "T2": deep, "T3": deep}
@@ -282,6 +286,7 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--pack", default="fog_harbor")
     s.add_argument("--out", default="runs/web")
     s.add_argument("--case", default="lighthouse", help="命案范本；传空字符串则是自由沙盒")
+    s.add_argument("--cap", type=float, default=2.0, help="deepseek-flash 每局最多花几元，到了就换假模型接着玩；0 = 不限")
     s.add_argument("--no-director", action="store_true", help="默认隐藏导演视角（游戏里可用「导演 开」打开）")
     add_backend_args(s, default="deepseek")
 

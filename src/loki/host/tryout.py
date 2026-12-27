@@ -26,12 +26,16 @@ class Spent(RuntimeError):
 
 
 class CappedDeepSeek(DeepSeekBackend):
-    def __init__(self, purse: Path, cap: float):
+    def __init__(self, purse: Path, cap: float, soft: bool = False):
         super().__init__("deepseek-flash", thinking=False)
         self.purse, self.cap = purse, cap
+        self.soft = soft  # 有人在玩：到上限就换假模型接着玩，不把局打断
+        purse.parent.mkdir(parents=True, exist_ok=True)
         self.cost = sum(json.loads(x)["cost"] for x in purse.read_text(encoding="utf-8").splitlines()) if purse.exists() else 0.0
 
     def _post(self, body: dict) -> dict:
+        if self.cost >= self.cap and self.soft:
+            raise BackendError(f"到花费上限了（约 {self.cost:.2f} 元）")
         if self.cost >= self.cap:
             raise Spent(f"已经花了约 {self.cost:.2f} 元")
         for n in range(3):

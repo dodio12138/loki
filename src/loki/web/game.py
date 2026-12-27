@@ -8,6 +8,7 @@ WebPlayer.choose 在这里阻塞，等前端发来命令；命令处理完、循
 
 from __future__ import annotations
 
+import json
 import queue
 import threading
 import time
@@ -46,6 +47,7 @@ ALIASES: dict[str, list[str]] = {
     "clues": ["线索本", "线索", "推理", "clues"],
     "hint": ["提示", "下一步", "hint"],
     "accuse": ["指认", "指控", "accuse"],
+    "flag": ["不对", "标记", "flag"],
     "director": ["导演", "director"],
     "menu": ["帮助", "help", "?", "？", "h"],
     "clear": ["清屏", "clear", "cls"],
@@ -73,6 +75,7 @@ MENU = """\
   同一处再检查不花时间，只回显上次看到的
   指认 <人> <手法>   例：指认 维克丝 1、指认 无人 4。只有一次机会，需要确认。
 其他
+  不对 <原因>  哪句话别扭就记下来，连同前面几行一起存，不花时间。例：不对 她刚说没见过
   导演 开/关   显示或隐藏 Loki 的导演视角      清屏
 提示：人可以用名字、字母或 id；这里只有一个人时可以省略。Tab 补全，↑↓ 翻历史。"""
 
@@ -122,6 +125,7 @@ class WebGame:
         self.story: list[str] = []
         self.last_day = 0
         self.over = False
+        self.capped = False
         self.pending_accuse: str | None = None
         self.thread = threading.Thread(target=self._run, daemon=True)
 
@@ -214,6 +218,9 @@ class WebGame:
             self.story.append(text)
             if kind in ("whisper", "say", "good", "clue"):
                 self.notes.append(f"第{w.day}天 {w.hour:02d}:00 · {w.locations[w.player.location].name}  {line}")
+        if rec and "花费上限" in rec.get("backend", "") and not self.capped:
+            self.capped = True
+            self.emit("sys", "（这局的模型花费到上限了，后面由简单的假模型接着演。）")
         if rec and (rec["tier"] != "T0" or (rec.get("decision") or {}).get("beats")):
             from loki.cli import show_wake
             self.emit("loki", "\n".join(show_wake(rec, color=False)).strip("\n"))
@@ -298,7 +305,9 @@ class WebGame:
     def command(self, line: str) -> dict[str, Any]:
         with self.lock:
             line = line.strip()
-            if self.over:
+            if self._parse(line)[0] == "flag" if line else False:
+                self._flag(self._parse(line)[1])
+            elif self.over:
                 self.emit("sys", "这局已经结束。输入「新游戏」再来一局。")
             elif not line:
                 pass
@@ -307,6 +316,13 @@ class WebGame:
             else:
                 self._dispatch(line)
             return {"out": self.flush(), "ctx": self.context()}
+
+    def _flag(self, why: str) -> None:
+        """玩家觉得哪里说不通：记下原因和前面几行，留着回头看。"""
+        near = [o["t"] for o in self.transcript if o["k"] not in ("art", "legend", "loki", "cmd", "title", "sys")][-8:]
+        with open(self.out_dir / "flags.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"tick": self.w.tick, "why": why, "near": near}, ensure_ascii=False) + "\n")
+        self.emit("sys", "记下了。")
 
     def _parse(self, line: str) -> tuple[str | None, str]:
         parts = line.split(maxsplit=1)
