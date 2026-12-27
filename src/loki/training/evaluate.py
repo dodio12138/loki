@@ -17,11 +17,11 @@ from pathlib import Path
 from statistics import mean
 from typing import Any, Callable, Iterable
 
-OPEN_ENDED = ("story.next", "story.direct")  # 不进总分
-PROBE = ("story.link",)  # 能对错，但也不进总分：它是给因果题搭的台阶，算进去总分就和以前比不了
+OPEN_ENDED = ("story.next", "story.direct", "story.end")  # 不进总分
+PROBE = ("story.link", "story.bridge")  # 能对错，但也不进总分：是后来加的，算进去总分就和以前比不了
 VERBS = ("hint", "recall", "opportunity", "invite", "floor", "no_op")
 PURPOSES = ("setup", "pressure", "relief", "reveal", "payoff", "space")
-CITE = re.compile(r"(?<![A-Za-z0-9])[EeDc]\d+(?![0-9])")
+CITE = re.compile(r"(?<![A-Za-z0-9])[EeDcF]\d+(?![0-9])")
 
 
 def parse(text: str) -> dict[str, Any] | None:
@@ -146,6 +146,25 @@ def _next(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
             "like_original_actor": float(e.get("actor") == w["event"]["actor"]), "like_original_because": f1(_set(g.get("because")), _set(w["because"]))}
 
 
+def _end(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
+    def shut(d: dict[str, Any]) -> set[str]:
+        return {c for s in steps(d) for c in _set(s.get("closes"))}
+    ok = bool(steps(g)) and all(isinstance(s.get("text"), str) and s["text"] and isinstance(s.get("closes"), list) for s in steps(g))
+    return {"score": float(ok), "like_original_closes": f1(shut(g), shut(w))}
+
+
+def steps(d: dict[str, Any]) -> list[dict[str, Any]]:
+    xs = d.get("steps")
+    return xs if isinstance(xs, list) and all(isinstance(x, dict) for x in xs) else []
+
+
+def _bridge(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
+    """缺不缺有对错；补的是什么没有唯一答案，只看写没写。"""
+    ok = g.get("lack") == w["lack"]
+    wrote = isinstance(_dict(g.get("event")).get("text"), str)
+    return {"score": float(ok), "have": f1(_set(g.get("have")), _set(w["have"])), "fits": float(wrote == (g.get("lack") == "是"))}
+
+
 def _direct(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
     ok = g.get("verb") in VERBS and g.get("purpose") in PURPOSES and bool(_set(g.get("because"))) and isinstance(g.get("text"), str) \
         and isinstance(_dict(g.get("leaves")).get("choice"), str)
@@ -155,7 +174,7 @@ def _direct(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
 JUDGE: dict[str, Callable[..., dict[str, float]]] = {
     "story.causes": _causes, "story.link": _key("direct"), "story.belief": _key("status"), "story.order": _key("first"), "story.delta": _delta,
     "story.open": lambda g, w, _: {"score": f1(_set(g.get("open")), _set(w["open"]))},
-    "story.next": _next, "story.direct": _direct, "host.qa": _key("answer"), "host.legal": _legal, "host.transition": _transition,
+    "story.next": _next, "story.end": _end, "story.bridge": _bridge, "story.direct": _direct, "host.qa": _key("answer"), "host.legal": _legal, "host.transition": _transition,
     "host.effect": _effect, "search.choose": _choose, "search.propose": _propose,
 }
 
@@ -163,9 +182,9 @@ JUDGE: dict[str, Callable[..., dict[str, float]]] = {
 def cites(g: dict[str, Any]) -> list[str]:
     """模型在该写编号的位置写了什么。"""
     out: list[Any] = []
-    for k in ("cites", "because", "closes", "open"):
+    for k in ("cites", "because", "closes", "open", "have"):
         out += g[k] if isinstance(g.get(k), list) else []
-    out += cause_ids(g)
+    out += cause_ids(g) + [c for s in steps(g) for c in _set(s.get("closes"))]
     out += [g[k] for k in ("first", "candidate_id") if k in g]
     return [str(x) for x in out]
 
@@ -205,7 +224,7 @@ def report(rows: Iterable[dict[str, Any]], preds: dict[str, str]) -> dict[str, A
             got[k] = round(mean(per), 3)
         tasks[t] = {"n": n[t], "families": len(fams), **({"missing": missing[t]} if missing[t] else {}), **got}
     graded = [v["score"] for t, v in tasks.items() if t not in OPEN_ENDED + PROBE]
-    return {"tasks": tasks, "overall": round(mean(graded), 3) if graded else None, "overall_note": "各任务平均，不含 story.next、story.direct 和 story.link"}
+    return {"tasks": tasks, "overall": round(mean(graded), 3) if graded else None, "overall_note": "各任务平均，不含 story.next、story.direct、story.end、story.link 和 story.bridge"}
 
 
 def table(reports: dict[str, dict[str, Any]]) -> str:
@@ -242,6 +261,8 @@ def surface(rows: list[dict[str, Any]]) -> dict[str, str]:
             a = {"causes": [ev[-2]]}
         elif t == "story.link":
             a = {"direct": "是" if q.startswith(f"{ev[-2]} ") else "否"}
+        elif t == "story.bridge":
+            a = {"have": [], "lack": "否"}
         elif t == "story.belief":
             a = {"status": "知道"}
         elif t == "story.order":

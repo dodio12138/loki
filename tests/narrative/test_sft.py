@@ -31,7 +31,7 @@ def host():
 def test_story_rows_pass_the_gate():
     rows = story()
     # 这个夹具太小，配不出隔得一样远的一对因果，所以没有 story.link
-    assert {x["task"] for x in rows} == {"story.causes", "story.belief", "story.order", "story.open", "story.next", "story.delta"}
+    assert {x["task"] for x in rows} == {"story.causes", "story.belief", "story.order", "story.open", "story.next", "story.delta", "story.end", "story.bridge"}
     assert sft.problems(rows) == []
 
 
@@ -62,6 +62,22 @@ def test_distance_alone_cannot_answer_a_link():
         a, b = (int(i) for i in re.search(r"问：E(\d+) 是不是 E(\d+) ", ask(x)).groups())
         n.setdefault(b - a, []).append(ans(x)["direct"])
     assert n and all(v.count("是") == v.count("否") for v in n.values())
+
+
+def test_filling_back_ends_when_everything_joins_the_opening():
+    t = StoryTrace.model_validate(trace2())
+    at = {e.id: e for e in t.events}
+    _, steps = sft.landing(t, at, 3)
+    walk = sft.backward(at, 3, [e.id for e, _ in steps])
+    known = {i for i, e in at.items() if e.order <= 3} | {e.id for e, _ in steps}
+    for seen, e, have, miss in walk:
+        assert e.id in {x.id for x in seen} and set(have) <= known
+        if miss is None:
+            assert set(have) == {c.event for c in e.causes}
+        else:
+            assert miss.id not in known and miss.order < e.order
+            known.add(miss.id)
+    assert walk[-1][3] is None
 
 
 def test_next_event_only_sees_the_past():

@@ -1,7 +1,7 @@
 """统一的监督样本：一种对话格式，三类能力，靠任务标签区分。
 
     A 结构理解   story.causes story.link story.belief story.order story.open  host.qa
-    B 状态预测   story.next story.delta                            host.transition host.effect
+    B 状态预测   story.next story.delta story.end story.bridge                            host.transition host.effect
     C 导演提案   story.direct host.legal                                        search.choose search.propose
 
 来源写在任务名的前半截，训练时可以按组取舍，不会混成一锅：
@@ -33,10 +33,10 @@ from loki.training.dataset import dumps, render_scene, split_of
 from loki.training.story_data import load_traces
 from loki.training.story_trace import EventType, StoryEvent, StoryTrace
 
-SCHEMA = "loki-sft/4"  # 2：题目写明答案格式；3：先写依据再下判断，答案按题面格式的顺序写；4：因果题逐件核对，另加成对的因果题
+SCHEMA = "loki-sft/5"  # 2：题目写明答案格式；3：先写依据再下判断，答案按题面格式的顺序写；4：因果题逐件核对，另加成对的因果题；5：先定结局再补中间
 SYSTEM = "你是叙事导演的结构模型。按任务标签作答，只输出一个 JSON，引用只用输入里出现过的编号。"
 GROUPS = {"understand": ["story.causes", "story.link", "story.belief", "story.order", "story.open", "host.qa"],
-          "predict": ["story.next", "story.delta", "host.transition", "host.effect"],
+          "predict": ["story.next", "story.delta", "story.end", "story.bridge", "host.transition", "host.effect"],
           "direct": ["story.direct", "host.legal", "search.choose", "search.propose"]}
 GROUP_OF = {t: g for g, ts in GROUPS.items() for t in ts}
 FEW = 60  # 训练集里，一个家族的同一种介入最多取这么多，免得一两个舞台的招牌动作盖过别的
@@ -48,6 +48,7 @@ SECRET = re.compile(r"truth\(|obs\(|claim\(|heard\(|decision\.vote|sway\(|conclu
 # 怎样才算直接原因。前面的事六成以上都间接牵得到，只问“少了它会不会发生”分不开，还要问中间有没有隔着别的事
 DIRECT = "少了它，{e} 就不会这样发生，而且中间没隔着别的事，才算直接"
 LINKS = 12  # 每个故事最多取这么多对“是”和“否”
+BRIDGES = 12  # 每个故事，“还缺一步”和“不缺了”各最多取这么多
 KNOW = {"knows": "知道", "believes_false": "误信", "suspects": "怀疑", "unknown": "不知道"}
 # 把状态拆成两步：他信没信，事情属不属实。只是把标注的状态说开，没有添新判断；起疑的事标注没说真假，就不写
 STEPS = {"knows": {"belief": "信了", "fact": "属实"}, "believes_false": {"belief": "信了", "fact": "不属实"},
@@ -62,6 +63,8 @@ FORMAT = {
     "story.order": '{"first":"编号"}',
     "story.open": '{"open":["编号"]}',
     "story.next": '{"certainty":"possible","event":{"type":"' + "、".join(get_args(EventType)) + ' 之一","actor":"谁或null","target":"对谁或null","text":"发生什么"},"because":["编号"],"closes":["收掉的悬念编号"],"opens":["新悬念"]}',
+    "story.end": '{"steps":[{"closes":["收掉的悬念编号"],"text":"发生什么"}]}',
+    "story.bridge": '{"have":["编号"],"lack":"是或否","event":{"type":"' + "、".join(get_args(EventType)) + ' 之一","actor":"谁或null","target":"对谁或null","text":"发生什么"}}，不缺就不写 event',
     "story.delta": '{"beliefs":[{"who":"谁","claim":"什么事","status":"知道、误信、怀疑或不知道"}],"closes":["悬念编号"],"opens":["新悬念"]}',
     "story.direct": '{"because":["编号"],"purpose":"setup、pressure、relief、reveal、payoff或space","verb":"动作","text":"安排什么","leaves":{"who":"谁来决定","choice":"一句话写有哪些选项"}}',
     "host.qa": '{"answer":"选项原文"}',
@@ -129,6 +132,38 @@ def even_links(t: StoryTrace, at: dict[str, StoryEvent]) -> list[tuple[StoryEven
     return [p for pair in r.sample(out, min(LINKS, len(out))) for p in pair]
 
 
+def landing(t: StoryTrace, at: dict[str, StoryEvent], k: int) -> tuple[list[Any], list[tuple[StoryEvent, list[Any]]]]:
+    """开头 k 件事留下的悬念，和它们在后面怎么收：按先后排的几件事，各收掉哪些。最后一件是全篇最后收悬念的事，即使它不收开头的。"""
+    hang = [d for d in t.dependencies if at[d.opened].order <= k and (d.closed is None or at[d.closed].order > k)]
+    shut: dict[str, list[Any]] = defaultdict(list)
+    for d in hang:
+        if d.closed:
+            shut[d.closed].append(d)
+    ends = [at[d.closed] for d in t.dependencies if d.closed and at[d.closed].order > k]
+    if not shut or not ends:
+        return hang, []
+    last = max(ends, key=lambda e: e.order)
+    return hang, [(at[i], shut.get(i, [])) for i in sorted({*shut, last.id}, key=lambda i: at[i].order)]
+
+
+def backward(at: dict[str, StoryEvent], k: int, fixed: list[str]) -> list[tuple[list[StoryEvent], StoryEvent, list[str], StoryEvent | None]]:
+    """从结局往回补。每一步看最早一件前因没齐的事，补上离它最近的那个缺的前因，直到都接上开头。
+
+    返回每一步的（后面已定的事，正在问的事，已经有的直接原因，缺的那件或 None）。生成时走的就是同一条路。
+    """
+    front, tail, done, out = {i for i, e in at.items() if e.order <= k}, set(fixed), set(), []
+    while todo := sorted((at[i] for i in tail - done), key=lambda e: e.order):
+        e, seen = todo[0], sorted((at[i] for i in tail), key=lambda x: x.order)
+        need = sorted((c.event for c in e.causes), key=lambda i: at[i].order)
+        miss = [i for i in need if i not in front | tail]
+        out.append((seen, e, [i for i in need if i not in miss], at[miss[-1]] if miss else None))
+        if miss:
+            tail.add(miss[-1])
+        else:
+            done.add(e.id)
+    return out
+
+
 def story_rows(t: StoryTrace, split: str) -> list[dict[str, Any]]:
     fam, src = f"story.{t.story_id}", f"model:{t.annotator.name}"
     prov = {"kind": "story_trace", "work": t.source.work, "author": t.source.author, "facts": "checked_against_original"}
@@ -170,6 +205,28 @@ def story_rows(t: StoryTrace, split: str) -> list[dict[str, Any]]:
         if beliefs or opens or shut:
             add("story.delta", f"已经发生：\n{before.text}\n还悬着：\n{todo}\n刚刚发生：{e.summary}\n这件事改变了什么？列出能确定的认知变化、收掉的和新开的悬念。",
                 {"beliefs": beliefs, "closes": [dep[d.id] for d in shut], "opens": opens})
+    n, gaps = len(order), []
+    for k in sorted({3, 4, 5, n // 3}):
+        hang, steps = landing(t, at, k)
+        if not steps or k > n - 3:
+            continue
+        log, dep = _Log(t, order[:k]), {d.id: f"D{i + 1}" for i, d in enumerate(hang)}
+        todo = "\n".join(f"{dep[d.id]} {d.text}" for d in hang)
+        add("story.end", f"开头：\n{log.text}\n还悬着：\n{todo}\n先定结局：这些悬念后来怎样收，故事停在哪里？按先后写几件关键的事，最后一件是结局。",
+            {"steps": [{"closes": [dep[d.id] for d in ds], "text": e.summary} for e, ds in steps]})
+        if k in (3, n // 3):
+            for seen, e, have, miss in backward(at, k, [e.id for e, _ in steps]):
+                name = {**log.of, **{x.id: f"F{i + 1}" for i, x in enumerate(seen)}}
+                late = "\n".join(f"{name[x.id]} {x.summary}" for x in seen)
+                gaps.append((miss is None, f"开头：\n{log.text}\n后面已定：\n{late}\n问：{name[e.id]} 要这样发生，直接的前因齐了吗？先列已经有的，再说缺不缺；缺就补上离它最近的一件。",
+                             {"have": [name[i] for i in have], "lack": "否"} if miss is None else
+                             {"have": [name[i] for i in have], "lack": "是", "event": {"type": miss.type, "actor": log.names.get(miss.actor or ""),
+                                                                                    "target": log.names.get(miss.target or ""), "text": miss.summary}}))
+    r = rng(t.story_id, "bridge")
+    for full in (False, True):
+        xs = [(b, a) for f, b, a in gaps if f is full]
+        for b, a in r.sample(xs, min(BRIDGES, len(xs))):
+            add("story.bridge", b, a)
     for x, e in even_links(t, at):
         log = _Log(t, order[:e.order])
         a, b = log.of[x.id], log.of[e.id]
@@ -558,11 +615,12 @@ def problems(rows: list[dict[str, Any]]) -> list[str]:
         m = SECRET.search(user)
         if m:
             bad.append(f"{x['id']}：输入里出现 {m.group(0)}")
-        cites = [*t.get("cites", []), *t.get("because", []), *t.get("closes", []), *t.get("open", []), *t.get("causes", []), *(re.sub(r"\D+$", "", c) for c in t.get("check", []) if x["task"] == "story.causes")]
+        cites = [*t.get("cites", []), *t.get("because", []), *t.get("closes", []), *t.get("open", []), *t.get("causes", []), *t.get("have", []), *(c for s in t.get("steps", []) for c in s["closes"]), *(re.sub(r"\D+$", "", c) for c in t.get("check", []) if x["task"] == "story.causes")]
         if "first" in t:
             cites.append(t["first"])
         bad += [f"{x['id']}：引用 {c} 不在输入里" for c in cites if not re.search(rf"(?<![A-Za-z0-9]){re.escape(c)}(?![0-9])", user)]
-        if x["task"] == "story.next" and t["event"]["text"] in user:
+        new = [s["text"] for s in t.get("steps", [])] + ([t["event"]["text"]] if "event" in t else [])
+        if any(y in user for y in new):
             bad.append(f"{x['id']}：答案已经写在输入里")
         keys = re.findall(r'"(\w+)":', FORMAT[x["task"]])
         if [k for k in keys if k in t] != list(t):
