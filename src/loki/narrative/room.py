@@ -205,7 +205,7 @@ def tell(stage: str, seed: int, how: str) -> list[str]:
 def pairs(stages: list[str], n: int = 20, seed0: int = 2000) -> tuple[str, dict[str, dict[str, Any]]]:
     """给人盲选的对照：同一局，一篇由 best 导演；另一篇一半是不插手，一半是插错手（worst）。左右各一半。返回（题面，答案）。"""
     r, text, key, todo, used = random.Random("pairs"), [], {}, [], set()
-    for foe in ("worst", "none"):
+    for foe in ("none", "worst"):  # 先从题少的一池里取，免得后面凑不够
         pool = []
         for s in stages:
             for seed in range(seed0, seed0 + len(load_stage(s).openings)):
