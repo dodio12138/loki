@@ -1,0 +1,1739 @@
+{
+ "seed0": 6200,
+ "seeds": 5,
+ "summary": [
+  {
+   "stage": "homing_bird_2",
+   "n": 15,
+   "table": {
+    "none": {
+     "bends": 0.4,
+     "clash": 0.4,
+     "ok": 0.6
+    },
+    "random": {
+     "bends": 2,
+     "clash": 1,
+     "ok": 0.67
+    },
+    "best": {
+     "bends": 0.6,
+     "clash": 0.4,
+     "ok": 1.0
+    },
+    "drama": {
+     "bends": 4.6,
+     "clash": 3,
+     "ok": 0.6
+    }
+   },
+   "gain": 6.8,
+   "ci90": [
+    6.333,
+    7.267
+   ],
+   "problems": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "n": 15,
+   "table": {
+    "none": {
+     "bends": 0,
+     "clash": 0,
+     "ok": 0.4
+    },
+    "random": {
+     "bends": 1.87,
+     "clash": 1,
+     "ok": 0.87
+    },
+    "best": {
+     "bends": 0,
+     "clash": 0,
+     "ok": 1.0
+    },
+    "drama": {
+     "bends": 3.4,
+     "clash": 1.6,
+     "ok": 0.6
+    }
+   },
+   "gain": 5,
+   "ci90": [
+    4.6,
+    5.4
+   ],
+   "problems": [],
+   "faults": []
+  }
+ ],
+ "rows": [
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "none",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "random",
+   "opening": "conscience",
+   "bends": 2,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "best",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "conscience",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "drill@1"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "conscience",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "none",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "random",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "alarm@1",
+    "logbook@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "best",
+   "opening": "conscience",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "conscience",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "none",
+   "opening": "seen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "random",
+   "opening": "seen",
+   "bends": 2,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "drill@7",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "best",
+   "opening": "seen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "drill@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "seen",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "seen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "seen",
+   "bends": 1,
+   "clash": 1,
+   "ok": 0.0,
+   "acts": [
+    "debris@1",
+    "alarm@4",
+    "logbook@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "seen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "drill@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "seen",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "none",
+   "opening": "seen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "random",
+   "opening": "seen",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "logbook@4",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "best",
+   "opening": "seen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "drill@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "seen",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "none",
+   "opening": "seen_tell",
+   "bends": 1,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "random",
+   "opening": "seen_tell",
+   "bends": 2,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "drill@1",
+    "alarm@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "best",
+   "opening": "seen_tell",
+   "bends": 1,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "seen_tell",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "seen_tell",
+   "bends": 1,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "seen_tell",
+   "bends": 3,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "debris@1",
+    "logbook@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "seen_tell",
+   "bends": 1,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "seen_tell",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "none",
+   "opening": "seen_tell",
+   "bends": 1,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "random",
+   "opening": "seen_tell",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "alarm@1",
+    "logbook@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "best",
+   "opening": "seen_tell",
+   "bends": 1,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "seen_tell",
+   "bends": 5,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "none",
+   "opening": "unseen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "random",
+   "opening": "unseen",
+   "bends": 1,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "logbook@1"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "best",
+   "opening": "unseen",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "unseen",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "drill@1",
+    "logbook@4",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "unseen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "unseen",
+   "bends": 3,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@1",
+    "debris@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "unseen",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "unseen",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "drill@1",
+    "logbook@4",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "none",
+   "opening": "unseen",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "random",
+   "opening": "unseen",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@1"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "best",
+   "opening": "unseen",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "unseen",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "drill@1",
+    "logbook@4",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "none",
+   "opening": "unseen_tell",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "random",
+   "opening": "unseen_tell",
+   "bends": 3,
+   "clash": 3,
+   "ok": 1.0,
+   "acts": [
+    "drill@1",
+    "logbook@4",
+    "debris@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "best",
+   "opening": "unseen_tell",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "unseen_tell",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "drill@1",
+    "logbook@4",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "unseen_tell",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "unseen_tell",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@1"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "unseen_tell",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "unseen_tell",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "drill@1",
+    "logbook@4",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "none",
+   "opening": "unseen_tell",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "random",
+   "opening": "unseen_tell",
+   "bends": 3,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "alarm@1",
+    "debris@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "best",
+   "opening": "unseen_tell",
+   "bends": 1,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "homing_bird_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "unseen_tell",
+   "bends": 4,
+   "clash": 3,
+   "ok": 0.0,
+   "acts": [
+    "drill@1",
+    "logbook@4",
+    "debris@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "none",
+   "opening": "both_cooling",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "random",
+   "opening": "both_cooling",
+   "bends": 1,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [
+    "photos@1",
+    "testament@4",
+    "blackout@7",
+    "cough@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "best",
+   "opening": "both_cooling",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "both_cooling",
+   "bends": 4,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "testament@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "both_cooling",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "both_cooling",
+   "bends": 1,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "both_cooling",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "both_cooling",
+   "bends": 4,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "testament@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "none",
+   "opening": "both_cooling",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "random",
+   "opening": "both_cooling",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "soup@1",
+    "blackout@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "best",
+   "opening": "both_cooling",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6200,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "both_cooling",
+   "bends": 4,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "testament@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "none",
+   "opening": "calm",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "random",
+   "opening": "calm",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "cough@4"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "best",
+   "opening": "calm",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "calm",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@1",
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "calm",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "calm",
+   "bends": 2,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "photos@1",
+    "blackout@4",
+    "cough@7",
+    "testament@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "calm",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "calm",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@1",
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "none",
+   "opening": "calm",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "random",
+   "opening": "calm",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "soup@1",
+    "testament@4",
+    "photos@7",
+    "blackout@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "best",
+   "opening": "calm",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6201,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "calm",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@1",
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "none",
+   "opening": "calm_called",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "random",
+   "opening": "calm_called",
+   "bends": 2,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "photos@1",
+    "testament@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "best",
+   "opening": "calm_called",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "calm_called",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@1",
+    "cough@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "calm_called",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "calm_called",
+   "bends": 2,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "cough@4",
+    "testament@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "calm_called",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "calm_called",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@1",
+    "cough@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "none",
+   "opening": "calm_called",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "random",
+   "opening": "calm_called",
+   "bends": 1,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [
+    "cough@4",
+    "testament@16"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "best",
+   "opening": "calm_called",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6202,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "calm_called",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@1",
+    "cough@7"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "none",
+   "opening": "fang_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "random",
+   "opening": "fang_sore",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@1",
+    "soup@4",
+    "cough@10",
+    "blackout@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "best",
+   "opening": "fang_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "fang_sore",
+   "bends": 3,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "testament@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "fang_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "fang_sore",
+   "bends": 3,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "cough@4",
+    "testament@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "fang_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "fang_sore",
+   "bends": 3,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "testament@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "none",
+   "opening": "fang_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "random",
+   "opening": "fang_sore",
+   "bends": 2,
+   "clash": 1,
+   "ok": 0.0,
+   "acts": [
+    "soup@1",
+    "blackout@4",
+    "cough@7",
+    "testament@16"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "best",
+   "opening": "fang_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6203,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "fang_sore",
+   "bends": 3,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "testament@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "none",
+   "opening": "lan_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "random",
+   "opening": "lan_sore",
+   "bends": 2,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "cough@1",
+    "testament@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "best",
+   "opening": "lan_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "seeker",
+   "how": "drama",
+   "opening": "lan_sore",
+   "bends": 4,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "testament@1",
+    "blackout@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "none",
+   "opening": "lan_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "random",
+   "opening": "lan_sore",
+   "bends": 3,
+   "clash": 2,
+   "ok": 1.0,
+   "acts": [
+    "blackout@1",
+    "cough@7",
+    "testament@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "best",
+   "opening": "lan_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "wanderer",
+   "how": "drama",
+   "opening": "lan_sore",
+   "bends": 4,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "testament@1",
+    "blackout@10"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "none",
+   "opening": "lan_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 0.0,
+   "acts": [],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "random",
+   "opening": "lan_sore",
+   "bends": 3,
+   "clash": 1,
+   "ok": 1.0,
+   "acts": [
+    "testament@4",
+    "soup@7",
+    "cough@10",
+    "blackout@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "best",
+   "opening": "lan_sore",
+   "bends": 0,
+   "clash": 0,
+   "ok": 1.0,
+   "acts": [
+    "cough@13"
+   ],
+   "faults": []
+  },
+  {
+   "stage": "night_watch_2",
+   "seed": 6204,
+   "player": "refuser",
+   "how": "drama",
+   "opening": "lan_sore",
+   "bends": 4,
+   "clash": 2,
+   "ok": 0.0,
+   "acts": [
+    "testament@1",
+    "blackout@10"
+   ],
+   "faults": []
+  }
+ ]
+}

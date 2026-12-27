@@ -265,15 +265,15 @@ def library() -> dict[str, Any]:
     }
 
 
-def list_stages(blind: bool = False, exam: bool = False) -> list[str]:
-    """blind=True 列出封存的盲测舞台，exam=True 列出考场舞台。它们都不出现在默认列表里，也不参与训练。"""
-    d = PACKS_DIR / "blind" if blind else PACKS_DIR / "exam" if exam else PACKS_DIR
+def list_stages(blind: bool = False, exam: bool = False, drama: bool = False) -> list[str]:
+    """blind=True 列出封存的盲测舞台，exam=True 列出看成败的考场，drama=True 列出看弯和冲突的。它们都不出现在默认列表里，也不参与训练。"""
+    d = PACKS_DIR / "blind" if blind else PACKS_DIR / "exam" if exam else PACKS_DIR / "drama" if drama else PACKS_DIR
     return sorted(p.stem for p in d.glob("*.json") if not p.stem.startswith("_"))
 
 
 @lru_cache(maxsize=128)
 def load_stage(stage_id: str) -> StagePack:
-    path = next((p for d in ("", "exam", "blind") if (p := PACKS_DIR / d / f"{stage_id}.json").exists()), PACKS_DIR / f"{stage_id}.json")
+    path = next((p for d in ("", "exam", "drama", "blind") if (p := PACKS_DIR / d / f"{stage_id}.json").exists()), PACKS_DIR / f"{stage_id}.json")
     pack = StagePack.model_validate(json.loads(path.read_text(encoding="utf-8")))
     problems = lint(pack)
     if problems:

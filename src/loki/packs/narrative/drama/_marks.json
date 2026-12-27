@@ -1,0 +1,51 @@
+{
+ "homing_bird_2": {
+  "up": [
+   "own_public",
+   "own_private",
+   "own_late",
+   "come_out",
+   "make_peace",
+   "break_door",
+   "brace",
+   "step_down",
+   "start"
+  ],
+  "down": [
+   "tell_all",
+   "tell_log",
+   "tells",
+   "find_mark",
+   "accuse",
+   "lock_in",
+   "shake",
+   "trapped",
+   "grab_han",
+   "air"
+  ],
+  "clash": [
+   "accuse",
+   "grab_han",
+   "lock_in"
+  ]
+ },
+ "night_watch_2": {
+  "up": [
+   "hold_father",
+   "come_in",
+   "reach_out",
+   "add_name",
+   "dawn_together"
+  ],
+  "down": [
+   "storm_out",
+   "read_will",
+   "throw_will",
+   "dawn_apart"
+  ],
+  "clash": [
+   "storm_out",
+   "throw_will"
+  ]
+ }
+}

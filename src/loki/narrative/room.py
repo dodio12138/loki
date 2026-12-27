@@ -19,7 +19,7 @@ from __future__ import annotations
 import random
 from concurrent.futures import ProcessPoolExecutor
 from statistics import mean
-from typing import Any
+from typing import Any, Callable
 
 from loki.narrative.director import Candidate, Choice, NO_OP, Request
 from loki.narrative.env import NarrativeEnv
@@ -36,14 +36,17 @@ def main_goal(pack: StagePack) -> str:
     return max(pack.goals, key=lambda g: (pack.goals[g].stakes, pack.goals[g].owner == "player", g))
 
 
-def reached(env: NarrativeEnv, goal: str) -> float:
+def reached(env: NarrativeEnv, goal: str | Callable[[NarrativeEnv], float]) -> float:
+    """goal 是目标名就看成没成；是函数就用它打分（drama.py 看弯和冲突）。"""
+    if callable(goal):
+        return goal(env)
     return float(env.host.goal_status.get(goal) == "satisfied")
 
 
 Later = tuple[str, int]  # 之后再用哪个机会，至少隔几个 tick
 
 
-def _branch(env: NarrativeEnv, req: Request, c: Candidate, goal: str, then: Later | None) -> float:
+def _branch(env: NarrativeEnv, req: Request, c: Candidate, goal: str | Callable[[NarrativeEnv], float], then: Later | None) -> float:
     got = []
     for pl in TEACHER_PLAYERS:
         for s in SALTS:
@@ -58,7 +61,7 @@ def _branch(env: NarrativeEnv, req: Request, c: Candidate, goal: str, then: Late
     return mean(got)
 
 
-def lookahead(env: NarrativeEnv, req: Request, goal: str, deep: bool = True) -> dict[str, float]:
+def lookahead(env: NarrativeEnv, req: Request, goal: str | Callable[[NarrativeEnv], float], deep: bool = True) -> dict[str, float]:
     """每个动作的主目标达成率。deep 时还试“之后再用一个机会”，取最好的接法：有的局面要先甲、等一会儿、再乙。"""
     # 眼下用不了的也算：前一步可能正好让它能用
     opps = [o for o in getattr(env.host, "st").opps if o not in env.host.used]  # type: ignore[attr-defined]
@@ -67,7 +70,7 @@ def lookahead(env: NarrativeEnv, req: Request, goal: str, deep: bool = True) -> 
         out[c.id] = _branch(env, req, c, goal, None)
         for o in opps if deep else []:
             for d in DELAYS:
-                if out[c.id] < 1 and o != c.args.get("id"):
+                if (callable(goal) or out[c.id] < 1) and o != c.args.get("id"):
                     out[c.id] = max(out[c.id], _branch(env, req, c, goal, (o, d)))
     return out
 
@@ -77,7 +80,7 @@ class OutcomeDirector:
 
     privileged = True
 
-    def __init__(self, goal: str, sign: int = 1):
+    def __init__(self, goal: str | Callable[[NarrativeEnv], float], sign: int = 1):
         self.goal, self.sign, self.name = goal, sign, "best" if sign > 0 else "worst"
 
     def choose(self, req: Request, env: NarrativeEnv | None = None) -> Choice:
@@ -186,9 +189,13 @@ def show(rows: list[dict[str, Any]]) -> str:
 
 
 def tell(stage: str, seed: int, how: str) -> list[str]:
-    """一局讲成几行。连着重复的并成一行；达成、落空的提示会直接说出答案，不写。"""
+    """一局讲成几行。"""
     goal = main_goal(load_stage(stage))
-    env = NarrativeEnv(stage, seed, "seeker").run(NoDirector() if how == "none" else OutcomeDirector(goal, 1 if how == "best" else -1))
+    return lines(NarrativeEnv(stage, seed, "seeker").run(NoDirector() if how == "none" else OutcomeDirector(goal, 1 if how == "best" else -1)))
+
+
+def lines(env: NarrativeEnv) -> list[str]:
+    """连着重复的并成一行；达成、落空的提示会直接说出答案，不写。"""
     skip = ("goal_", "curtain", "time", "offer_passed", "sit", "steady", "talk_price")
     out: list[list[Any]] = []
     for e in env.host.loki.memory.chronicle:
