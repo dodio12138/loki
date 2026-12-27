@@ -1,0 +1,292 @@
+{
+ "note": "第二轮，数据 loki-sft/3（sft_v5），每组种子 0，只在验证集。数字从 Kaggle 页面抄录。old_core_search 是第一轮的模型来答新题。挑检查点也用同一个验证集，成绩略偏高。",
+ "date": "2026-12-27",
+ "setup": {
+  "base": "Qwen3-0.6B",
+  "lora_r": 16,
+  "steps": 800,
+  "check": 200,
+  "batch": "2x8",
+  "lr": 0.0002,
+  "story_share": 0.4
+ },
+ "overall": {
+  "majority": 0.342,
+  "surface": 0.518,
+  "zero": 0.208,
+  "old_core_search": 0.608,
+  "core": 0.532,
+  "core_search": 0.605
+ },
+ "by_source": {
+  "majority": {
+   "host": 0.316,
+   "search": 0.532,
+   "story": 0.287
+  },
+  "surface": {
+   "host": 0.348,
+   "search": 0.788,
+   "story": 0.545
+  },
+  "zero": {
+   "host": 0.246,
+   "search": 0.108,
+   "story": 0.217
+  },
+  "old_core_search": {
+   "host": 0.613,
+   "search": 0.688,
+   "story": 0.573
+  },
+  "core": {
+   "host": 0.721,
+   "search": 0.077,
+   "story": 0.562
+  },
+  "core_search": {
+   "host": 0.714,
+   "search": 0.482,
+   "story": 0.568
+  }
+ },
+ "tasks": {
+  "majority": {
+   "host.effect": 0.422,
+   "host.legal": 0.525,
+   "host.qa": 0.167,
+   "host.transition": 0.148,
+   "search.choose": 0.265,
+   "search.propose": 0.798,
+   "story.belief": 0.54,
+   "story.causes": 0.081,
+   "story.delta": 0.285,
+   "story.open": 0.455,
+   "story.order": 0.075
+  },
+  "surface": {
+   "host.effect": 0.478,
+   "host.legal": 0.475,
+   "host.qa": 0.293,
+   "host.transition": 0.148,
+   "search.choose": 0.777,
+   "search.propose": 0.798,
+   "story.belief": 0.54,
+   "story.causes": 0.591,
+   "story.delta": 0.457,
+   "story.open": 0.639,
+   "story.order": 0.5
+  },
+  "zero": {
+   "host.effect": 0.217,
+   "host.legal": 0.467,
+   "host.qa": 0.277,
+   "host.transition": 0.024,
+   "search.choose": 0.217,
+   "search.propose": 0.0,
+   "story.belief": 0.403,
+   "story.causes": 0.065,
+   "story.delta": 0.292,
+   "story.open": 0.0,
+   "story.order": 0.325
+  },
+  "old_core_search": {
+   "host.effect": 0.688,
+   "host.legal": 0.487,
+   "host.qa": 0.78,
+   "host.transition": 0.495,
+   "search.choose": 0.765,
+   "search.propose": 0.61,
+   "story.belief": 0.71,
+   "story.causes": 0.573,
+   "story.delta": 0.441,
+   "story.open": 0.589,
+   "story.order": 0.55
+  },
+  "core": {
+   "host.effect": 0.603,
+   "host.legal": 0.933,
+   "host.qa": 0.813,
+   "host.transition": 0.536,
+   "search.choose": 0.15,
+   "search.propose": 0.004,
+   "story.belief": 0.651,
+   "story.causes": 0.588,
+   "story.delta": 0.408,
+   "story.open": 0.589,
+   "story.order": 0.575
+  },
+  "core_search": {
+   "host.effect": 0.663,
+   "host.legal": 0.921,
+   "host.qa": 0.807,
+   "host.transition": 0.463,
+   "search.choose": 0.736,
+   "search.propose": 0.228,
+   "story.belief": 0.63,
+   "story.causes": 0.568,
+   "story.delta": 0.384,
+   "story.open": 0.631,
+   "story.order": 0.625
+  }
+ },
+ "families": {
+  "captain_change": {
+   "zero": 0.2,
+   "old_core_search": 0.542,
+   "core": 0.493,
+   "core_search": 0.616,
+   "surface": 0.542
+  },
+  "echo_chamber": {
+   "zero": 0.159,
+   "old_core_search": 0.698,
+   "core": 0.533,
+   "core_search": 0.708,
+   "surface": 0.461
+  },
+  "ferry_wait": {
+   "zero": 0.23,
+   "old_core_search": 0.595,
+   "core": 0.48,
+   "core_search": 0.574,
+   "surface": 0.475
+  },
+  "lantern_fair": {
+   "zero": 0.159,
+   "old_core_search": 0.628,
+   "core": 0.719,
+   "core_search": 0.687,
+   "surface": 0.133
+  },
+  "long_haul": {
+   "zero": 0.21,
+   "old_core_search": 0.719,
+   "core": 0.505,
+   "core_search": 0.629,
+   "surface": 0.531
+  },
+  "story.birthday_gifts_heist": {
+   "zero": 0.172,
+   "old_core_search": 0.606,
+   "core": 0.624,
+   "core_search": 0.661,
+   "surface": 0.555
+  },
+  "story.blue_carbuncle": {
+   "zero": 0.26,
+   "old_core_search": 0.683,
+   "core": 0.647,
+   "core_search": 0.639,
+   "surface": 0.601
+  },
+  "story.emperors_new_clothes": {
+   "zero": 0.178,
+   "old_core_search": 0.485,
+   "core": 0.41,
+   "core_search": 0.474,
+   "surface": 0.448
+  },
+  "story.station_master": {
+   "zero": 0.249,
+   "old_core_search": 0.584,
+   "core": 0.54,
+   "core_search": 0.533,
+   "surface": 0.537
+  },
+  "story.the_bet": {
+   "zero": 0.22,
+   "old_core_search": 0.518,
+   "core": 0.577,
+   "core_search": 0.597,
+   "surface": 0.554
+  },
+  "story.white_bone_demon": {
+   "zero": 0.187,
+   "old_core_search": 0.536,
+   "core": 0.548,
+   "core_search": 0.527,
+   "surface": 0.573
+  },
+  "story.zhongshan_wolf": {
+   "zero": 0.199,
+   "old_core_search": 0.591,
+   "core": 0.552,
+   "core_search": 0.483,
+   "surface": 0.549
+  }
+ },
+ "best_step": {
+  "core": 600,
+  "core_search": 600
+ },
+ "val_loss_mean": {
+  "steps": [
+   200,
+   400,
+   600,
+   800
+  ],
+  "core": [
+   0.8187,
+   0.7812,
+   0.7677,
+   0.7742
+  ],
+  "core_search": [
+   0.618,
+   0.5711,
+   0.5525,
+   0.5571
+  ]
+ },
+ "errors": {
+  "host.legal": {
+   "n": 240,
+   "right": {
+    "old_core_search": 117,
+    "core": 224,
+    "core_search": 221
+   },
+   "check": {
+    "core": 0.953,
+    "core_search": 0.968
+   }
+  },
+  "search.propose": {
+   "该介入": 37,
+   "不该介入": 164,
+   "该介入时介入了": {
+    "old_core_search": 5,
+    "core_search": 24
+   },
+   "动词和首选一致": {
+    "old_core_search": 1,
+    "core_search": 11
+   },
+   "不该介入却介入": {
+    "old_core_search": 46,
+    "core_search": 111
+   }
+  },
+  "story.belief": {
+   "n": 101,
+   "right": {
+    "old_core_search": 72,
+    "core": 66,
+    "core_search": 63
+   },
+   "误信 22 题答对": {
+    "old_core_search": 0,
+    "core": 6,
+    "core_search": 13
+   },
+   "知道被说成误信": {
+    "old_core_search": 0,
+    "core": 5,
+    "core_search": 16
+   }
+  }
+ },
+ "session_hours": 1.95
+}
