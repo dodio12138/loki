@@ -87,13 +87,19 @@ class Validator:
         led, host = self.ledger, self.adapter
         assert led is not None
         if verb == "npc_say":
-            return led.check_line(a.npc, a.line, a.mode, a.basis, host.names())  # type: ignore[attr-defined]
+            return led.check_line(a.npc, a.line, a.mode, a.basis, host.names(), host.guilt(a.npc))  # type: ignore[attr-defined]
         if verb == "spread_rumor":
             if not host.entity_exists(a.about):
                 return f"spread_rumor.about={a.about} 不存在"
+            if a.basis:
+                m = led.memo(a.basis)
+                if m is None or not related(a.content, m.text, host.names()):  # type: ignore[attr-defined]
+                    return f"spread_rumor：来源 {a.basis} 不存在或对不上"
             new = marks(a.content) - marks(led.all_text())
             return f"spread_rumor：谣言里的{'、'.join(sorted(new))}没有登记过" if new else None
         if verb == "steer_truth":
+            if led.sworn and a.solution.split("/")[0] != led.sworn:
+                return f"steer_truth：{led.sworn} 已经按实情撒过谎，真凶不能再换"
             bad = next((f for f in led.facts.values() if f.clears and f.clears == a.solution.split("/")[0]), None)
             return f"steer_truth：{bad.id} 已经排除了 {bad.clears}" if bad else None
         if verb in ("add_fact", "place_item"):
@@ -102,6 +108,12 @@ class Validator:
             if self.closing(self._now):
                 return f"{verb}：快到结尾了，不能再添新东西"
             self._adding += 1
+        if verb == "place_item":
+            if not host.entity_exists(a.holder, "location"):
+                return "place_item.holder 必须是地点：放在人身上，玩家永远拿不到"
+            new = marks(a.desc) - marks(led.all_text())
+            if host.truth_culprit() and new:  # type: ignore[attr-defined]
+                return f"place_item：命案里的物证只能由游戏给（{'、'.join(sorted(new))}）"
         if verb == "add_fact":
             if a.id in led.facts:
                 return f"add_fact：{a.id} 已经登记过，不能改"
@@ -129,6 +141,9 @@ class Validator:
             return f"{e.id} 发生在开线之前"
         if e.data.get("mode") in ("lie", "guess") or e.type in ("rumor_heard", "whisper"):
             return f"{e.id} 只是谎话、猜测或传言"
+        m = self.ledger.memo(e.data.get("basis") or "")  # type: ignore[union-attr]
+        if m is not None and m.kind in ("said", "lied"):
+            return f"{e.id} 只是他把自己说过的话又说了一遍"
         owed = "".join(f.text for f in self.ledger.facts.values() if f.thread == op.id)  # type: ignore[union-attr]
         if not related(self.adapter.tell(e), th.desc + owed, self.adapter.names()):  # type: ignore[attr-defined]
             return f"{e.id} 和这条线不相干"
@@ -192,8 +207,19 @@ class Validator:
             notes.append(f"线程 {op.id} 未开：已开 {MAX_OPEN_THREADS} 条（上限），先 close/abandon 旧线")
         return ops + opens[:room]
 
-    def validate(self, d: Decision, now: int, budget: int) -> tuple[Decision, list[str]]:
+    def strip(self, d, verdicts: dict[str, str], notes: list[str]) -> None:
+        """拿掉审稿退回的部分。Beat 是原子的，一句不行整个不要。"""
+        notes += [f"审稿退回：{why}" for why in verdicts.values()]
+        if "whisper" in verdicts:
+            d.whisper = ""
+        for name, key in (("beats", "beat"), ("dossier_notes", "note"), ("thread_ops", "op")):
+            if hasattr(d, name):
+                setattr(d, name, [x for i, x in enumerate(getattr(d, name)) if f"{key}:{i}" not in verdicts])
+
+    def validate(self, d: Decision, now: int, budget: int, verdicts: dict[str, str] | None = None) -> tuple[Decision, list[str]]:
         notes: list[str] = []
+        if verdicts:
+            self.strip(d, verdicts, notes)
         kept: list[Beat] = []
         self._now = now
         self._opening = {o.id for o in d.thread_ops if o.op == "open" and o.id not in self.memory.threads}

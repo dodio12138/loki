@@ -58,6 +58,8 @@ def strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
 
 
 class DeepSeekBackend:
+    can_judge = True  # 记账模式下会多一次审稿
+
     def __init__(self, model: str = "deepseek-flash", thinking: bool = False,
                  max_tokens: int = 4000, temperature: float = 0.8, timeout: float = 180):
         self.key = load_key()
@@ -99,7 +101,7 @@ class DeepSeekBackend:
             "thinking": {"type": "enabled" if self.thinking else "disabled"},
         }
         if not self.thinking:
-            body["temperature"] = self.temperature
+            body["temperature"] = 0.0 if task == "judge" else self.temperature
         err: BackendError | None = None
         for _ in range(2):  # strict 模式偶尔仍会吐出坏 JSON：重试一次再放弃
             try:
@@ -131,7 +133,7 @@ class DeepSeekBackend:
         try:
             return out_model.model_validate(data)
         except ValidationError as e:
-            if out_model.__name__ == "Reflection" or not isinstance(data, dict):
+            if out_model.__name__ in ("Reflection", "Faults") or not isinstance(data, dict):
                 raise BackendError(f"DeepSeek 输出无法解析：{str(e)[:200]}") from e
             # 决策：宽松收下，错的动词交给校验器逐个 Beat 丢弃
             self.last_usage["lenient"] = str(e).splitlines()[0][:80]

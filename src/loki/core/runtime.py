@@ -13,7 +13,8 @@ from typing import Any
 from loki.backends.base import Backend
 from loki.core.brain import Brain, BrainResult
 from loki.core.journal import Journal, ReplaySource, digest
-from loki.core.ledger import MAX_FACTS, Fact, Ledger
+from loki.core import judge
+from loki.core.ledger import KINDS, MAX_FACTS, Fact, Ledger
 from loki.core.masks import MASKS
 from loki.core.memory import Legend, LokiMemory, Plant, Thread
 from loki.core.pacing import Pacing
@@ -57,6 +58,7 @@ class Loki:
         self.validator = Validator(adapter, self.memory, self.mask, ledger)
         self.brain = Brain(backends or {}, pack, self.mask, build_llm_decision_model(adapter.affordances()),
                            journal=journal, replay=replay, grounded=ledger is not None)
+        self.brain.judge_context = self._judge_context if ledger is not None else None
         self.wake_seq = 0
         self.log_dir = Path(log_dir) if log_dir else None
         if self.log_dir:
@@ -106,12 +108,15 @@ class Loki:
                                 | {eid for h in hits if h.complete for eid in h.event_ids}),
         }
         if res.reflection is not None:
+            if self.ledger is not None:
+                self.ledger.rejected = []
+                self.validator.strip(res.reflection, res.verdicts, self.ledger.rejected)
             self.commit_reflection(res.reflection, now)
             record["reflection"] = res.reflection.model_dump()
         elif res.decision is not None:
-            decision, notes = self.validator.validate(res.decision, now, wake.budget["verbs"])
+            decision, notes = self.validator.validate(res.decision, now, wake.budget["verbs"], res.verdicts)
             if self.ledger is not None:
-                self.ledger.rejected = notes[:4]
+                self.ledger.rejected = [n for n in notes if not n.startswith(("闹钟", "低语被压下：距"))][:5]
             receipts = self.commit(decision, now, wake.wake_id)
             record.update(decision=decision.model_dump(), rejections=notes,
                           receipts=[r for r in receipts])
@@ -176,13 +181,31 @@ class Loki:
         led = self.ledger
         assert led is not None
         return {
-            "memories": {who: led.view(who, now) for who in sorted(led.people)
+            "memories": {who: led.view(who, now, guilt=self.adapter.guilt(who)) for who in sorted(led.people)
                          if who in focus and self.adapter.entity_alive(who)},
             "open_facts": [{"id": f.id, "text": f.text, "thread": f.thread} for f in led.open_facts()],
             "fact_slots": max(0, MAX_FACTS - len(led.owing(self.memory.threads, now))),
             "closing": self.validator.closing(now),
             "rejected_last_time": led.rejected,
         }
+
+    def _judge_context(self, out: Any) -> str:
+        """给审稿看的：说话的人记得什么（全部），真的发生过什么，真相是什么。"""
+        led, host = self.ledger, self.adapter
+        assert led is not None
+        who = sorted({w for _, w, _ in judge.items(out) if w in led.people})
+        lines = ["# 公开的事（人人知道）", led.public[-700:], "", "# 真相（只有审稿和真凶知道）", host.guilt(host.truth_culprit()) or "没有凶手或没有命案"]  # type: ignore[attr-defined]
+        for w in who:
+            mine = led.people[w]
+            keep = mine[:8] + mine[8:][-22:]
+            lines += ["", f"# {w} 的记忆"] + [f"{m.id} {KINDS[m.kind]}：{m.text}" for m in keep]
+            if host.guilt(w):  # type: ignore[attr-defined]
+                lines.append(f"{w}.truth 本来就知道：{host.guilt(w)}")  # type: ignore[attr-defined]
+        real = [(e, t) for e in self.memory.chronicle if (t := host.tell(e))]  # type: ignore[attr-defined]
+        lines += ["", "# 真的发生过的事（笔记和进展只能以此为准）"] + [f"第{e.tick // 24 + 1}天{e.tick % 24}点 {t}" for e, t in real[-45:]]
+        if led.facts:
+            lines += ["", "# 登记过的新事实"] + [f.text for f in led.facts.values()]
+        return "\n".join(lines)
 
     # ------------------------------------------------------------------ 提交
     def commit(self, d: Decision, now: int, wake_id: str = "") -> list[dict[str, Any]]:
@@ -236,6 +259,9 @@ class Loki:
             led.facts[a["item_id"]] = Fact(id=a["item_id"], text=a["desc"].rstrip("。"), item=a["item_id"], tick=now)
         elif call.verb == "spread_rumor":
             led.remember(a["npc"], "heard", f"听人说：{a['content']}", now)
+            led.rumors[a["content"]] = a["basis"]
+        elif call.verb == "npc_say" and a["basis"].endswith(".truth"):
+            led.sworn = a["npc"]
 
     def apply_threads(self, ops: list[ThreadOp], now: int) -> None:
         for op in ops:

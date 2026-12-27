@@ -41,6 +41,12 @@ class FogHarborAdapter:
     def deadline(self) -> int | None:
         return case_for(self.w).d.deadline_tick if self.w.case else None
 
+    def guilt(self, who: str) -> str:
+        """真凶自己知道自己做了什么。别人没有这条记忆。"""
+        if not self.w.case or who != self.truth_culprit():
+            return ""
+        return "是我干的。" + case_for(self.w).d.methods[self.w.case.favorite.split("/")[1]].truth.replace("凶手", "我")
+
     def truth_culprit(self) -> str:
         return self.w.case.favorite.split("/")[0] if self.w.case else ""
 

@@ -22,6 +22,7 @@ def tell(w: World, e: Event) -> str:
         "discover": f"外乡人找到了{d.get('desc')}",
         "help": f"外乡人帮了{b}一把",
         "give": f"外乡人给了{b}几枚钱",
+        "steal": f"外乡人偷了{b}的钱，没人发现",
         "caught_stealing": f"外乡人偷{b}的钱，被当场抓住",
         "attacked": f"{a}扑向外乡人",
         "ambush": f"{a}伏击外乡人",

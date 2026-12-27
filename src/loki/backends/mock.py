@@ -48,6 +48,8 @@ class MockBackend:
             for c in b.verbs:
                 if c.verb == "npc_say":
                     c.args |= {"mode": "guess", "basis": ""}
+                elif c.verb == "spread_rumor":
+                    c.args |= {"basis": ""}
         for op in d.thread_ops:
             if op.op == "close":
                 op.evidence = why

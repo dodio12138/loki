@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from loki.protocol import WakeContext
 
-Task = Literal["decide", "reflect"]
+Task = Literal["decide", "reflect", "judge"]
 
 
 class BackendError(RuntimeError):

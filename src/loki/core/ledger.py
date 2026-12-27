@@ -78,6 +78,9 @@ class Ledger(BaseModel):
     people: dict[str, list[Memo]] = Field(default_factory=dict)
     facts: dict[str, Fact] = Field(default_factory=dict)
     public: str = ""  # 人人都知道的：开场交代过的事
+    player: list[str] = Field(default_factory=list)  # 玩家亲历过的，低语和物品可以提
+    rumors: dict[str, str] = Field(default_factory=dict)  # 传言 -> 来源的记忆编号；空 = 没来历
+    sworn: str = ""  # 真凶已经照实情撒过谎：真相不能再换人
     rejected: list[str] = Field(default_factory=list)  # 上次被退回的提案，下次告诉模型
 
     # ---------------------------------------------------------- 记
@@ -95,6 +98,8 @@ class Ledger(BaseModel):
             text = tell(e)
             if not text:
                 continue
+            if ("player" in e.witnesses or e.actor == "player") and text not in self.player:
+                self.player.append(text)
             speech = e.data.get("line") or e.data.get("rumor")
             for who in dict.fromkeys([*e.witnesses, *([e.actor] if e.actor else [])]):
                 if who == "player":
@@ -112,7 +117,7 @@ class Ledger(BaseModel):
         return self.public + "".join(m.text for m in self.people.get(who, []))
 
     def all_text(self) -> str:
-        return self.public + "".join(m.text for ms in self.people.values() for m in ms) + "".join(f.text for f in self.facts.values())
+        return self.public + "".join(self.player) + "".join(m.text for ms in self.people.values() for m in ms) + "".join(f.text for f in self.facts.values())
 
     def open_facts(self) -> list[Fact]:
         return [f for f in self.facts.values() if not f.settled]
@@ -122,16 +127,16 @@ class Ledger(BaseModel):
         return [f for f in self.open_facts()
                 if (now - f.tick < ITEM_LIFE if f.item else f.thread in threads and threads[f.thread].status == "open")]
 
-    def view(self, who: str, now: int, k: int = 9) -> list[str]:
+    def view(self, who: str, now: int, k: int = 9, guilt: str = "") -> list[str]:
         """给模型看的个人记忆：本来就知道的、自己说过的优先，再加最近的见闻。"""
         mine = self.people.get(who, [])
         first = [m for m in mine if m.kind == "knew"][:4] + [m for m in mine if m.kind in ("said", "lied")][-3:]
         rest = [m for m in mine if m not in first][-max(0, k - len(first)):]
         return [f"{m.id} {KINDS[m.kind]}{f'（{now - m.tick}h前）' if m.event else ''}：{m.text[:60]}"
-                for m in sorted(first + rest, key=lambda m: int(m.id.rsplit('.', 1)[1]))]
+                for m in ([Memo(id=f"{who}.truth", tick=now, kind="knew", text=guilt)] if guilt else []) + sorted(first + rest, key=lambda m: int(m.id.rsplit('.', 1)[1]))]
 
     # ---------------------------------------------------------- 核对
-    def check_line(self, who: str, line: str, mode: str, basis: str, names: list[str]) -> str | None:
+    def check_line(self, who: str, line: str, mode: str, basis: str, names: list[str], guilt: str = "") -> str | None:
         """能不能说这句话。返回退回的理由。"""
         if mode not in MODES:
             return f"npc_say.mode={mode} 不认识"
@@ -141,11 +146,17 @@ class Ledger(BaseModel):
                 return f"npc_say：{who} 没有记忆 {basis or '（没填）'}，说不出这句话"
             if not related(line, m.text, names):
                 return f"npc_say：台词和依据 {basis} 对不上"
+            if m.kind == "lied":
+                return f"npc_say：{basis} 是他撒过的谎，再说一遍也还是谎，mode 要写 lie"
+        if mode == "lie":
+            hidden = guilt if basis == f"{who}.truth" else m.text if (m := self.memo(basis)) and basis.startswith(who + ".") else ""
+            if not hidden:
+                return f"npc_say：说谎要在 basis 写明瞒的是自己的哪条记忆（{basis or '没填'}）"
         if mode == "guess" and len(line) > MAX_GUESS:
             return f"npc_say：猜测和态度最多 {MAX_GUESS} 个字；要讲事情，就指出记忆"
         if mode == "guess" and (past := _PAST.search(line)):
             return f"npc_say：「{past.group()}」说的是发生过的事，不能算猜测；要么指出记忆，要么标成谎话"
-        new = marks(line) - marks(self.known_text(who))
+        new = marks(line) - marks(self.known_text(who) + guilt)
         if new:
             return f"npc_say：{who} 不该知道{'、'.join(sorted(new))}，没登记过，也没人告诉过他"
         return None
@@ -157,9 +168,11 @@ class Closing(BaseModel):
     lines: list[str] = Field(default_factory=list)
 
 
-def epilogue(ledger: Ledger, threads: list[Any], heard: list[tuple[str, str]], name: Callable[[str], str]) -> Closing:
-    """heard：玩家听到过的谎话 [(谁, 台词)]。"""
-    out = [f"{name(who)}说过「{line}」——那是谎话。" for who, line in heard]
+def epilogue(ledger: Ledger, threads: list[Any], heard: list[tuple[str, str, str]], name: Callable[[str], str],
+             rumors: list[tuple[str, str]] = []) -> Closing:
+    """heard：玩家听到过的谎话 [(谁, 台词, 瞒着的事)]；rumors：玩家听到过的传言 [(谁, 内容)]。"""
+    out = [f"{name(who)}说过「{line}」——那是谎话。其实：{hidden.rstrip('。')}。" for who, line, hidden in heard]
+    out += [f"{name(who)}传的「{text}」，查无实据。" for who, text in rumors if ledger.rumors.get(text) == ""]
     for f in ledger.open_facts():
         out.append(f"{f.text}，一直留在原处，没有人找到。" if f.item else f"{f.text}——这是真的，只是没有人查到底。")
     owed = {f.thread for f in ledger.open_facts()}

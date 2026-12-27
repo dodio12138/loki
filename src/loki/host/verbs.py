@@ -79,7 +79,11 @@ class SteerTruth(BaseModel):
 class NpcSayGrounded(NpcSay):
     mode: Literal["memory", "lie", "guess"] = Field(
         description="memory=照自己的记忆说（basis 必填）；lie=故意说谎；guess=猜测、态度、打岔，不能讲发生过的事")
-    basis: str = Field(description="mode=memory 时填这个 NPC 自己的一条记忆编号，如 pip.3；否则留空")
+    basis: str = Field(description="这个 NPC 自己的一条记忆编号，如 pip.3。memory=照哪条说；lie=瞒的是哪条；guess 留空")
+
+
+class SpreadRumorGrounded(SpreadRumor):
+    basis: str = Field(description="消息出自谁的哪条记忆，如 mira.4；没有来历就留空（结尾会写明查无实据）")
 
 
 class AddFact(BaseModel):
@@ -123,9 +127,10 @@ STEER_TRUTH = VerbSpec(name="steer_truth", params=SteerTruth, cost=0,
 GROUNDED = [
     VerbSpec(name="npc_say", params=NpcSayGrounded,
              description="让 NPC 说一句话（在场就当场说，不在场就等下次见面，12 小时没机会就作废）"),
+    VerbSpec(name="spread_rumor", params=SpreadRumorGrounded, description="让 NPC 相信一条消息；玩家与其交谈时会听到"),
     VerbSpec(name="add_fact", params=AddFact, description="登记一件故事里新多出来的事"),
 ]
-SPECS_GROUNDED = [*(s for s in SPECS if s.name != "npc_say"), *GROUNDED]
+SPECS_GROUNDED = [*(s for s in SPECS if s.name not in ("npc_say", "spread_rumor")), *GROUNDED]
 
 
 def apply_verb(sim: Simulation, call: VerbCall, cause: str = "") -> VerbReceipt:

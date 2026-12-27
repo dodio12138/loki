@@ -32,8 +32,9 @@ def test_only_people_present_remember():
     ("guess", "", "你自己掂量吧。", True),
     ("guess", "", "那晚我看见有人出来。", False),  # 往事不能算猜测
     ("guess", "", "第七个人的鞋底是干的。", False),
-    ("lie", "", "我一句话都没跟他说过。", True),
-    ("lie", "", "名单在我手里。", False),  # 撒谎也不能凭空添物证
+    ("lie", "pip.1", "我一句话都没跟他说过。", True),
+    ("lie", "", "我一句话都没跟他说过。", False),  # 没说瞒的是什么
+    ("lie", "pip.1", "名单在我手里。", False),  # 撒谎也不能凭空添物证
 ])
 def test_lines_need_a_basis(mode, basis, line, ok):
     led = Ledger()

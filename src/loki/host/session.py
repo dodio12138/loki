@@ -172,9 +172,13 @@ class Session:
         loki, w = self.loki, self.world
         if loki.ledger is None:
             return []
-        lies = [(e.actor or "", str(e.data.get("line"))) for e in loki.memory.chronicle
-                if e.type == "npc_line" and e.data.get("mode") == "lie" and "player" in e.witnesses]
-        return epilogue(loki.ledger, list(loki.memory.threads.values()), lies, w.name_of).lines
+        def hidden(e: Event) -> str:
+            m = loki.ledger.memo(e.data["basis"])  # type: ignore[union-attr]
+            return m.text if m else self.adapter.guilt(e.actor or "")
+        heard = [e for e in loki.memory.chronicle if "player" in e.witnesses]
+        lies = [(e.actor or "", str(e.data.get("line")), hidden(e)) for e in heard if e.type == "npc_line" and e.data.get("mode") == "lie"]
+        rumors = [(e.actor or "", str(e.data.get("rumor"))) for e in heard if e.type == "rumor_heard"]
+        return epilogue(loki.ledger, list(loki.memory.threads.values()), lies, w.name_of, rumors).lines
 
     def finish(self) -> None:
         self.loki.save(self.out_dir / "loki_state.json")

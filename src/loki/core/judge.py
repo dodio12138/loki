@@ -1,0 +1,76 @@
+"""审稿：词表认不出来的，交给模型逐句核对。
+
+写稿和审稿分开：审稿只看“这个人记得什么、真的发生过什么”，不管精不精彩。
+结论跟着模型输出一起写进 journal，重放时直接用，不再问模型。审不成就当全都没过：宁可少说一句。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SYSTEM = """\
+你是审稿人。故事好不好看不归你管，你只挑没来历的内容。每条都有编号和种类，逐条对照给你的“记忆”和“真的发生过的事”。
+
+- 照记忆说：内容必须都在依据那条记忆里。语气、态度、骂人、反问可以加；多出来的人、物、时间、经过不行。
+- 猜测：可以反问、表态、威胁、拒绝、打岔、猜。不能把一件事当成发生过的或确实有的来说，除非在说话人的记忆或公开的事里。
+  例：“他塞给我的，说等灯亮了再给”说了一件发生过的事，记忆里没有，就不行。
+- 说谎：可以否认、歪曲记忆里有的事。不能借说谎添出没有过的人、物、约定。说的其实是真话，也不行。
+- 传言：可以是错的、夸大的，但说的人、物得是有的；标了来源的，要和来源对得上。
+- 低语：可以打谜语，不能点出没有出现过的东西或没发生过的事。
+- 新事实：不能和真相、公开的事、任何人的记忆冲突。
+- 笔记、进展：是导演记给自己看的账，写成发生过的，就必须真的发生过。“可能”“像是”“想”这样的判断可以。提案被退回的事等于没发生。
+- 同一个人的话，和他自己以前说过的打架，不行（说谎除外）。
+- 约好了将来要做的事（几点在哪见），游戏里没有这回事，不行。
+
+只列出不行的，写编号和理由（20 字以内，指出是哪件事没来历）。都行就给空列表。不要因为含糊、难听或无聊就退。"""
+
+
+class Fault(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    n: int = Field(description="有问题的那条的编号")
+    why: str = Field(description="哪件事没来历或对不上，20 字以内")
+
+
+class Faults(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    faults: list[Fault] = Field(description="只列有问题的；没有就给空列表")
+
+
+def items(out: Any) -> list[tuple[str, str, str]]:
+    """一次输出里要审的内容：[(键, 说话人, 描述)]。键用来把结论对回原处。"""
+    got: list[tuple[str, str, str]] = []
+    kinds = {"memory": "照记忆说", "lie": "说谎", "guess": "猜测"}
+    for i, b in enumerate(getattr(out, "beats", [])):
+        for c in b.verbs:
+            a = c.args
+            if c.verb == "npc_say":
+                src = f"，依据 {a.get('basis')}" if a.get("basis") else ""
+                got.append((f"beat:{i}", a.get("npc", ""), f"{a.get('npc')} {kinds.get(a.get('mode'), '？')}{src}：「{a.get('line')}」"))
+            elif c.verb == "spread_rumor":
+                got.append((f"beat:{i}", a.get("npc", ""), f"{a.get('npc')} 传言，来源 {a.get('basis') or '没有'}：「{a.get('content')}」"))
+            elif c.verb == "add_fact":
+                got.append((f"beat:{i}", a.get("known_by", ""), f"新事实（{a.get('known_by')} 知道）：{a.get('text')}"))
+            elif c.verb == "place_item":
+                got.append((f"beat:{i}", "", f"新放一件东西（算新事实）在 {a.get('holder')}：{a.get('desc')}"))
+    if getattr(out, "whisper", ""):
+        got.append(("whisper", "", f"低语：{out.whisper}"))
+    got += [(f"note:{i}", "", f"笔记（{n.entity}）：{n.note}") for i, n in enumerate(out.dossier_notes)]
+    got += [(f"op:{i}", "", f"{'新悬念' if o.op == 'open' else '进展'}（{o.id}）：{o.desc}") for i, o in enumerate(out.thread_ops) if o.op != "abandon"]
+    return got
+
+
+def prompt(todo: list[tuple[str, str, str]], context: str) -> str:
+    return context + "\n\n# 要审的\n" + "\n".join(f"{n}. {text}" for n, (_, _, text) in enumerate(todo, 1))
+
+
+def verdicts(todo: list[tuple[str, str, str]], faults: Faults) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for f in faults.faults:
+        if 1 <= f.n <= len(todo):
+            key, _, text = todo[f.n - 1]
+            out.setdefault(key, f"{text[:28]}…——{f.why[:40]}")
+    return out

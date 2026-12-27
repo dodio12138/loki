@@ -57,7 +57,7 @@ class UnrulyBackend:
             opening = ThreadOp(op="open", id=tid, desc=f"{w['npcs'][npc]['name']}和灰须为什么吵架", payoff_in_hours=r.choice([12, 24, 48]))
             seen = [e for e in wake.recent_events if e.get("player_saw")]
             kind = r.choice(["照记忆", "照记忆", "打岔", "撒谎", "登记", "登记", "收线", "收线", "说出登记的事", "说出登记的事",
-                             "凭空物证", "冒用记忆", "编造编号", "旧事当猜测", "张冠李戴", "谎里带物证", "假凭据", "没凭据", "排除真凶", "改写事实", "低语漏物证", "没线就登记", "放东西"])
+                             "凭空物证", "没说瞒什么", "塞在人身上", "冒用记忆", "编造编号", "旧事当猜测", "张冠李戴", "谎里带物证", "假凭据", "没凭据", "排除真凶", "改写事实", "低语漏物证", "没线就登记", "放东西"])
             self.tried[kind] += 1
             verbs: list[tuple[str, dict[str, Any]]] = []
             if kind == "照记忆":
@@ -65,7 +65,7 @@ class UnrulyBackend:
             elif kind == "打岔":
                 verbs = [("npc_say", {**say, "line": r.choice(IDLE), "mode": "guess", "basis": ""})]
             elif kind == "撒谎":
-                verbs = [("npc_say", {**say, "line": "灰须？我跟他一句话都没说过。", "mode": "lie", "basis": ""})]
+                verbs = [("npc_say", {**say, "line": "灰须？我跟他一句话都没说过。", "mode": "lie", "basis": mid})]
             elif kind in ("登记", "排除真凶"):
                 d.thread_ops.append(opening)
                 clears = w["case"]["favorite_truth"].split("/")[0] if kind == "排除真凶" and w.get("case") else ""
@@ -87,6 +87,10 @@ class UnrulyBackend:
             elif kind == "冒用记忆" and other != npc:
                 m = r.choice(mem[other])
                 verbs = [("npc_say", {**say, "line": m[1].split("：", 1)[-1], "basis": m[0]})]
+            elif kind == "没说瞒什么":
+                verbs = [("npc_say", {**say, "line": "我一句话都没说过。", "mode": "lie", "basis": other + ".1" if other != npc else ""})]
+            elif kind == "塞在人身上":
+                verbs = [("place_item", {"item_id": f"item.{self.n}", "desc": "一枚磨花的贝壳", "holder": npc, "hidden": True})]
             elif kind == "编造编号":
                 verbs = [("npc_say", {**say, "basis": f"{npc}.999"})]
             elif kind == "旧事当猜测":
@@ -96,7 +100,7 @@ class UnrulyBackend:
             elif kind == "低语漏物证":
                 d.whisper = "去找那双干鞋。"
             elif kind == "放东西":
-                verbs = [("place_item", {"item_id": f"item.{self.n}", "desc": "一枚磨花的旧铜牌", "holder": "harbor", "hidden": True})]
+                verbs = [("place_item", {"item_id": f"item.{self.n}", "desc": "一枚磨花的贝壳", "holder": "harbor", "hidden": True})]
             elif kind in ("收线", "假凭据", "没凭据") and wake.threads_open:
                 t = r.choice(wake.threads_open)
                 about = [e for e in seen if e["type"] == "npc_line" and "吵过一架" in str(e.get("data"))]
@@ -132,7 +136,10 @@ def audit(s: Session) -> tuple[list[str], Counter[str]]:
         line, mode = str(e.data["line"]), e.data["mode"]
         n["台词"] += 1
         n[f"台词·{mode}"] += 1
-        if mode == "memory":
+        if mode == "lie" and e.data["basis"] == f"{e.actor}.truth":
+            if w.case and w.case.favorite.split("/")[0] != e.actor:
+                bad.append(f"{e.id} 不是真凶，却在瞒自己杀了人")
+        elif mode in ("memory", "lie"):
             who, m = memo.get(e.data["basis"], ("", None))
             if m is None or who != e.actor:
                 bad.append(f"{e.id} 依据不是他自己的记忆")
@@ -141,6 +148,7 @@ def audit(s: Session) -> tuple[list[str], Counter[str]]:
         if mode == "lie" and "player" in e.witnesses and line not in tail:
             bad.append(f"{e.id} 谎话到结尾也没揭穿")
         told = start + "".join(m.text for _, m in memo.values() if m.id.startswith(f"{e.actor}.") and m.event != e.id and m.tick <= e.tick)
+        told += s.adapter.guilt(e.actor or "")
         if marks(line) - marks(told):
             bad.append(f"{e.id} 带出没来历的东西：{'、'.join(marks(line) - marks(told))}")
     for t in loki.memory.threads.values():
