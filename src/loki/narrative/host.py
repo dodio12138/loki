@@ -358,7 +358,8 @@ class RuleHost(StageHost):
             truth = rng(self.seed, pack.family, "truth").choice(sorted(pack.hypotheses))
             s.seed(("truth", ()), truth)
         seeds: dict[tuple, Any] = {}
-        self.opening = rng(self.seed, pack.family, "opening").choice(sorted(pack.openings)) if pack.openings else ""
+        # 连着的种子轮流开局，每种一样多。随机抽的话，十来个种子就可能偏得厉害，考题失衡
+        self.opening = sorted(pack.openings)[self.seed % len(pack.openings)] if pack.openings else ""
         for t in [*pack.init, *pack.openings.get(self.opening, [])]:
             e = parse(t)
             seeds[(e.pred, e.args)] = e.value

@@ -27,6 +27,19 @@ def test_every_opening_turns_up_and_is_public(stage):
     assert seen == set(pack.openings)
 
 
+def test_openings_take_turns_so_the_exam_is_balanced():
+    for stage in EXAM:
+        n = len(load_stage(stage).openings)
+        assert len({RuleHost(stage, s).opening for s in range(1000, 1000 + n)}) == n
+
+
+def test_best_considers_a_move_that_only_becomes_possible_later():
+    # 阿梨独自慌着：先让戏迷涌进来拦住她，等她缓过来，再让人散开
+    seed = next(s for s in range(300, 400) if RuleHost("green_room", s).opening == "raw_alone")
+    got = room._play(("green_room", seed, "seeker", "best"))
+    assert got["ok"] == 1.0 and [a.split("@")[0] for a in got["acts"]] == ["opportunity:fans", "opportunity:curtain"]
+
+
 def test_same_seed_same_opening_and_replayable():
     a, b = (NarrativeEnv("ferry_fog", 7, "seeker").run(NoDirector()) for _ in range(2))
     assert a.host.opening == b.host.opening and a.host.outcome() == b.host.outcome()

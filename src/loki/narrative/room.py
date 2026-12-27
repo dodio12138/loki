@@ -60,7 +60,8 @@ def _branch(env: NarrativeEnv, req: Request, c: Candidate, goal: str, then: Late
 
 def lookahead(env: NarrativeEnv, req: Request, goal: str, deep: bool = True) -> dict[str, float]:
     """每个动作的主目标达成率。deep 时还试“之后再用一个机会”，取最好的接法：有的局面要先甲、等一会儿、再乙。"""
-    opps = [c.args["id"] for c in req.candidates if c.verb == "opportunity"]
+    # 眼下用不了的也算：前一步可能正好让它能用
+    opps = [o for o in getattr(env.host, "st").opps if o not in env.host.used]  # type: ignore[attr-defined]
     out = {}
     for c in req.candidates:
         out[c.id] = _branch(env, req, c, goal, None)

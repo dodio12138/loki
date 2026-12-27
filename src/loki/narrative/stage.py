@@ -209,7 +209,7 @@ class StagePack(_M):
     circumstance: list[str] = Field(default_factory=list)  # 本包额外允许机会事件写的谓词
     labels: dict[str, str] = Field(default_factory=dict)  # 假说、选项等的显示名
     init: list[str]
-    openings: dict[str, list[str]] = Field(default_factory=dict)  # 几种开局，由种子抽一种，接在 init 后面；都是公开的事实
+    openings: dict[str, list[str]] = Field(default_factory=dict)  # 几种开局，按种子轮流，接在 init 后面；都是公开的事实
     goals: dict[str, GoalSpec]
     hypotheses: dict[str, dict[str, str]] = Field(default_factory=dict)
     clues: dict[str, ClueSpec] = Field(default_factory=dict)
