@@ -1,0 +1,841 @@
+{
+ "date": "2026-12-27",
+ "what": "1.7B，同一模型两种写法，10 个开头 × 2 遍，盲比",
+ "judges": "两个互不知情的模型评审，没有真人",
+ "line": 0.7,
+ "plan_votes": {
+  "opus": 0.6,
+  "sonnet": 0.5,
+  "mean": 0.55,
+  "agree": 0.8
+ },
+ "by_side": {
+  "plan 在左": [
+   8,
+   24
+  ],
+  "plan 在右": [
+   14,
+   16
+  ],
+  "两侧各半折算": 0.604
+ },
+ "by_length": {
+  "plan 只有 2–3 件事": [
+   8,
+   8
+  ],
+  "plan 有 8–9 件事": [
+   14,
+   32
+  ]
+ },
+ "per_story": {
+  "opus": {
+   "next": {
+    "resolved": 0.7,
+    "contradictions": 3.55,
+    "repeats": 2.7
+   },
+   "plan": {
+    "resolved": 1.0,
+    "contradictions": 3.55,
+    "repeats": 2.2
+   }
+  },
+  "sonnet": {
+   "next": {
+    "resolved": 0.65,
+    "contradictions": 3.25,
+    "repeats": 2.95
+   },
+   "plan": {
+    "resolved": 0.9,
+    "contradictions": 3.35,
+    "repeats": 2.45
+   }
+  }
+ },
+ "writing": {
+  "1.7B next": {
+   "events": 9.0,
+   "retries": 0
+  },
+  "1.7B plan": {
+   "events": 7.6,
+   "loose": 44,
+   "retries": 12
+  },
+  "0.6B next": {
+   "events": 9.0,
+   "retries": 6
+  },
+  "0.6B plan": {
+   "events": 8.5,
+   "loose": 40,
+   "retries": 24
+  }
+ },
+ "pairs": {
+  "P1": {
+   "name": "戏班",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 1
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "A 里下毒的人和动机来回改口，失声的柳月又当众唱；B 也乱，但阿梨被认出、柳月死去，有推进和收场"
+   },
+   "sonnet": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "why": "两篇都很乱，A至少围着下药一事并有人认下，B中途跳到吐血、头发、看不见观众，更散"
+   }
+  },
+  "P2": {
+   "name": "飞船",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 5
+    },
+    "why": "A 中段反复威胁关阀门，但最后说出缺氧并重启了循环；B 一直在“知道秘密”上打转，没有结尾"
+   },
+   "sonnet": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 4
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 4
+    },
+    "why": "A最终说出了缺氧，B一直在'知道秘密'上打转"
+   }
+  },
+  "P3": {
+   "name": "渡船",
+   "seed": 0,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 5,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "A 兄妹关系和人称错乱，梅朵生死反复；B 琐碎且有误认，但先渡梅朵、她离开、老于独坐，大致成立"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "B渡了梅朵并以老于独坐收尾，A身份和生死反复矛盾"
+   }
+  },
+  "P4": {
+   "name": "当铺",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 5,
+     "repeats": 4
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 3
+    },
+    "why": "A 里小满多次自尽又活着受审；B 前半段还匣、告官有来由，后面判斩与审问重复"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 5,
+     "repeats": 5
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "why": "A受刑自尽反复重演且死而复生，B至少交代了账册告诉了县令"
+   }
+  },
+  "P5": {
+   "name": "戏班",
+   "seed": 0,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 2,
+    "next": 9
+   },
+   "opus": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 1,
+     "repeats": 0
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 3
+    },
+    "why": "A 只有两步，但认出阿梨、柳月重新开唱有收场；B 后半段反复在院门哭，下药一笔也没来由"
+   },
+   "sonnet": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 1,
+     "repeats": 0
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 4
+    },
+    "why": "A短但成立，B后半段一直在院外哭，原地重复"
+   }
+  },
+  "P6": {
+   "name": "水坝",
+   "seed": 0,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 4
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "A 反复把危险讲给不同的人听，没有推进；B 有镇长阻拦的冲突，方禾也终于告诉了村口的人，但没有结尾"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 2,
+     "repeats": 3
+    },
+    "why": "B把消息带向村里且冲突升级，A只是换人反复转述"
+   }
+  },
+  "P7": {
+   "name": "棋局",
+   "seed": 0,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "A",
+    "A": {
+     "resolved": 2,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 1
+    },
+    "why": "两篇都乱；A 中段跑到出兵上，但交代了师父被处死和沈棠赢棋；B 两人同死后又在雪中相扶，师父没有下落"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 2,
+     "contradictions": 4,
+     "repeats": 1
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 1
+    },
+    "why": "B的对局和代价有一条线，A南北使臣关系混乱，师父死在棋局之前"
+   }
+  },
+  "P8": {
+   "name": "借据",
+   "seed": 0,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 6,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 3
+    },
+    "why": "A 母亲、丈夫、生死全部错位；B 借宿重复、债务方向一度颠倒，但最后罗家承认欠款，有收束"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 6,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 3
+    },
+    "why": "A人物死了又说话，B好歹让罗家认账收尾"
+   }
+  },
+  "P9": {
+   "name": "画像",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 2,
+     "contradictions": 5,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "A 虽点明是林婉、温宁也停了手，但林婉反复烧死又复活；B 沿着追查走到“画中人就是许砚”，较讲得通"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 2,
+     "contradictions": 5,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "B围绕青衫男子即许砚推进，A林婉烧死复活反复"
+   }
+  },
+  "P10": {
+   "name": "棋局",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 4
+    },
+    "why": "A 中段反复逼交师妹，师妹身份也错，但以顾言认输、两人离开收尾；B 开局较顺，后面让来让去没有结果"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 5
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 4
+    },
+    "why": "B棋局前半段有攻防逻辑，A反复打人交人"
+   }
+  },
+  "P11": {
+   "name": "药方",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 4
+    },
+    "why": "A 凭空冒出穷孩子且药方易手混乱，但采到草并有后果；B 付钱和承诺反复颠倒，停在原地"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 2,
+     "repeats": 4
+    },
+    "why": "B重复但前后大体一致，A凭空冒出穷孩子且孙子变儿子"
+   }
+  },
+  "P12": {
+   "name": "飞船",
+   "seed": 0,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 3
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 4
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 1
+    },
+    "why": "A 大半在点烟看人，只在末尾说出氧气用完；B 短且没交代悬念，但危机直接升级到韩青窒息，有收场"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 4
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 1
+    },
+    "why": "A点烟观察反复且荒唐，B短但有一个像收束的结局"
+   }
+  },
+  "P13": {
+   "name": "灯塔",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 7,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 3,
+     "repeats": 3
+    },
+    "why": "A 死去的父亲怒吼打人，灯室烧毁又完好，林默死法混乱；B 反复见黑影、没破案，但硬伤少些"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 6,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 3
+    },
+    "why": "A死人与门锁彻底混乱，B虽只有黑影打转但冲突少"
+   }
+  },
+  "P14": {
+   "name": "药方",
+   "seed": 0,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 9
+   },
+   "opus": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 1
+    },
+    "B": {
+     "resolved": 2,
+     "contradictions": 4,
+     "repeats": 2
+    },
+    "why": "A 请求、冒险、遇雨、采到草，主线清楚，坏在死后又说话；B 虽给了村长的理由，却荒唐，前段“半边药”反复且结尾不通"
+   },
+   "sonnet": {
+    "better": "A",
+    "A": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "A围绕采药推进，B半边药和病患来回打转、缘由牵强"
+   }
+  },
+  "P15": {
+   "name": "画像",
+   "seed": 0,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 2
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 3,
+     "repeats": 5
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 1,
+     "repeats": 0
+    },
+    "why": "A 反复看见第二人、想起第二人，身份说法前后不一；B 很短，但温宁按要求停手，算有结尾"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 5
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 1,
+     "repeats": 0
+    },
+    "why": "A反复认出第二人，B短且交代了停手"
+   }
+  },
+  "P16": {
+   "name": "借据",
+   "seed": 1,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 6,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 2,
+     "contradictions": 5,
+     "repeats": 3
+    },
+    "why": "A 陈舟死后又拿出借据，债主欠债人颠倒；B 罗英身份错乱、借宿重复，但交代了母亲去向和还钱"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 5,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 2,
+     "contradictions": 5,
+     "repeats": 3
+    },
+    "why": "B给出了母亲失踪缘由和还钱结局，A人死了还在追债"
+   }
+  },
+  "P17": {
+   "name": "渡船",
+   "seed": 1,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 5,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 2,
+     "contradictions": 2,
+     "repeats": 1
+    },
+    "why": "A 换衣服和衣袋不知所云，谁先过河两种说法；B 先渡桑吉引出梅朵溺亡、桑吉跳河，因果连贯，悲剧收尾"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 4,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 2
+    },
+    "why": "B因果链更清楚且有悲剧结局，A换衣装袋难以理解"
+   }
+  },
+  "P18": {
+   "name": "水坝",
+   "seed": 1,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 8
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 3,
+     "repeats": 1
+    },
+    "B": {
+     "resolved": 2,
+     "contradictions": 2,
+     "repeats": 4
+    },
+    "why": "A 插入两具来历不明的尸体，撤离没有结果；B 告知村长重复多次，但撤离、垮坝、村庄被淹都有交代"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 2,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 2,
+     "contradictions": 2,
+     "repeats": 4
+    },
+    "why": "B虽重复多，但撤离与垮坝都有交代，结尾成立"
+   }
+  },
+  "P19": {
+   "name": "当铺",
+   "seed": 0,
+   "A": "plan",
+   "B": "next",
+   "len": {
+    "plan": 9,
+    "next": 9
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 1,
+     "contradictions": 5,
+     "repeats": 2
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 3
+    },
+    "why": "A 小满身份突变，扔河又救、交账册都没来由；B 小满告官、沈九遮掩、小满被拘较顺，后面关押重复且没收尾"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 5,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 1,
+     "contradictions": 3,
+     "repeats": 3
+    },
+    "why": "A小满性别身世突变，B线索相对连贯"
+   }
+  },
+  "P20": {
+   "name": "灯塔",
+   "seed": 0,
+   "A": "next",
+   "B": "plan",
+   "len": {
+    "next": 9,
+    "plan": 2
+   },
+   "opus": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 6,
+     "repeats": 3
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 1,
+     "repeats": 0
+    },
+    "why": "A 秦晚反复勒死早已死去的父亲和林默；B 没有写完，悬念也没解，但找到遗言和信的线索与开头不冲突"
+   },
+   "sonnet": {
+    "better": "B",
+    "A": {
+     "resolved": 0,
+     "contradictions": 6,
+     "repeats": 4
+    },
+    "B": {
+     "resolved": 0,
+     "contradictions": 1,
+     "repeats": 0
+    },
+    "why": "A反复勒死同样的人完全崩坏，B短而无硬伤但没讲完"
+   }
+  }
+ }
+}
