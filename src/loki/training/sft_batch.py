@@ -3,6 +3,7 @@
     python sft_batch.py --data DIR --out DIR --queue zero,core_search,predict --queue core,understand --seed 0
 
 每个 --queue 占一块显卡，里面的组依次跑：训练，再答验证集。一组出错不影响别的组。
+写成 old:目录 的，是拿以前训练好的模型来答现在的题，不训练。
 自己从不以失败退出：后台运行一旦失败，已经跑完的结果可能也拿不到。成败写在 status.json。
 同一条命令重跑会接着上次的做。只碰验证集。
 """
@@ -63,6 +64,14 @@ def main() -> None:
             try:
                 if n == "zero":
                     step(gpu, "zero", "zero", "--split", "val")
+                    continue
+                if n.startswith("old:"):
+                    was = Path(n[4:])
+                    name = f"old_{was.name}"
+                    (out / name).mkdir(exist_ok=True)
+                    shutil.copytree(was / "best", out / name / "best", dirs_exist_ok=True)
+                    shutil.copy(was / "done.json", out / name)
+                    step(gpu, name, "eval", "--split", "val")
                     continue
                 run = f"{n}_s{a.seed}"
                 if step(gpu, run, "train", "--recipe", n, "--seed", a.seed, "--steps", a.steps, "--check", a.check):
