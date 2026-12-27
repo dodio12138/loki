@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from loki.backends.base import Backend
+from loki.core.journal import ReplaySource
 from loki.core.masks import MASKS
 from loki.host.render import render
 from loki.host.session import RunConfig, Session
@@ -55,6 +56,16 @@ ALIASES: dict[str, list[str]] = {
 TIMED = {"go", "talk", "help", "give", "steal", "fight", "investigate", "rest", "sleep", "wait"}
 NEEDS_NPC = {"talk", "help", "give", "steal", "fight"}
 VERB_OF = {"go": "move"}
+
+GUIDE = """\
+画里带下划线的都能点：东西是查，人是谈。
+谈话：直接打字；点一句对方说过的话是追问；再点一条线索是对质。一次谈话算一小时，最多说五句。
+除了看提示、经过和线索，每做一件事过一小时。第 4 天 18:00 开船，之前要指认。
+
+喜欢打字的话，底下那行也能用：
+  去酒馆    谈 米拉    检查 门闩    搜 油桶（翻找别人提到的东西）
+  帮 皮普    给 皮普（5 枚铜币）    偷 鲁克    打 鲁克
+  等 3（等三小时）    睡    提示    地图    状态    新游戏"""
 
 MENU = """\
 不花时间
@@ -127,12 +138,12 @@ class WebPlayer:
 
 class WebGame:
     def __init__(self, cfg: RunConfig, out_dir: Path, backends: dict[str, Backend], ticks: int = 168,
-                 director: bool = True):
+                 director: bool = True, replay: ReplaySource | None = None):
         self.cfg = cfg
         self.out_dir = out_dir
         self.ticks = ticks
         self.director = director
-        self.session = Session(cfg, out_dir, backends=backends, player=WebPlayer(self))
+        self.session = Session(cfg, out_dir, backends=backends, player=WebPlayer(self), replay=replay)
         self.session.on_events = self._render_tick
         self.w = self.session.world
         self.inbox: "queue.Queue[Any]" = queue.Queue()
@@ -146,6 +157,7 @@ class WebGame:
         self.last_day = 0
         self.over = False
         self.capped = False
+        self.count = 0  # 输出的编号：页面靠它记住你看到哪了
         self.pending_accuse: str | None = None
         self.thread = threading.Thread(target=self._run, daemon=True)
 
@@ -159,7 +171,7 @@ class WebGame:
             d = load_case(self.w.case.id)
             self.emit("day", f"—— {d.title} ——")
             for line in d.intro:
-                self.emit("ev", line)
+                self.emit("ev", line, big=1, text=line)
             self.emit("sys", f"问题：{d.question}  开船之前（第 4 天 18:00）要给出答案。")
             self.emit("sys", "画里带下划线的都能点：查东西，找人谈。谈话时可以追问说过的话，拿线索对质，也可以直接打字。" if self.cfg.grounded else "怎么玩：先点底部「勘查」一行把现场查一遍，再找人问话（点人名展开）。"
                              "卡住了点「提示」，随时用「线索本」复盘，想清楚了「指认」。")
@@ -208,13 +220,15 @@ class WebGame:
         if loose:
             self.emit("menu", "还有些事，到这里交代清楚：\n" + "\n".join(f"  · {t}" for t in loose))
         steer = w.case.steered
+        if not self.director:
+            return
         self.emit("sys", f"（幕后：开局倾向按种子定为一个解；Loki 改过 {len(steer)} 次倾向"
                          + (f"：{'、'.join(steer)}" if steer else "") + "。输入「新游戏」再来一局。）")
 
     def await_input(self, waiting: dict[str, Any]) -> Any:
         self.waiting = waiting
         if waiting["mode"] == "spare":
-            self.emit("ask", f"{waiting['name']}倒在地上。饶恕还是杀死？（输入 饶 / 杀）")
+            self.emit("ask", f"{waiting['name']}倒在地上，动弹不得。", big=1, text=f"{waiting['name']}倒在地上，动弹不得。")
         self.ready.set()
         value = self.inbox.get()
         if value is None:
@@ -247,7 +261,8 @@ class WebGame:
 
     # ------------------------------------------------------------ 输出
     def emit(self, kind: str, t: str, **more: Any) -> None:
-        item = {"k": kind, "t": t, **more}
+        self.count += 1
+        item = {"k": kind, "t": t, "n": self.count, **more}
         self.out.append(item)
         if kind != "art" or len(self.transcript) < 2000:
             self.transcript.append(item)
@@ -279,10 +294,10 @@ class WebGame:
                    "att": attitude_word(n.attitude("player"))}
                   for n in sorted(w.npcs_at(pl.location), key=lambda n: n.id)]
         art, legend = scene(w)
-        exits = [{"id": k, "name": w.locations[k].name, "n": ORDER.index(k) + 1}
+        exits = [{"id": k, "name": w.locations[k].name, "n": ORDER.index(k) + 1, "who": [n.name for n in sorted(w.npcs_at(k), key=lambda n: n.id)]}
                  for k in ORDER if k != pl.location]
         return {
-            "day": w.day, "hour": w.hour, "weather": w.weather, "season": w.season,
+            "gid": self.out_dir.name, "day": w.day, "hour": w.hour, "weather": w.weather, "season": w.season,
             "here": {"id": pl.location, "name": w.locations[pl.location].name},
             "hp": round(pl.hp, 2), "gold": pl.gold, "people": people, "exits": exits,
             "mode": "over" if self.over else self.waiting.get("mode", "action"),
@@ -353,15 +368,18 @@ class WebGame:
         return sorted(set(words), key=len)
 
     # ------------------------------------------------------------ 命令
-    def command(self, line: str, said: str = "", clue: str = "") -> dict[str, Any]:
+    def command(self, line: str, said: str = "", clue: str = "", act: str = "") -> dict[str, Any]:
         with self.lock:
             line = line.strip()
-            if self._parse(line)[0] == "flag" if line else False:
+            talking = self.waiting.get("mode") == "talk"
+            if act == "flag":
+                self._flag(line)
+            elif line and not talking and self._parse(line)[0] == "flag":  # 谈话里说“不对”是在说话，不是命令
                 self._flag(self._parse(line)[1])
             elif self.over:
                 self.emit("sys", "这局已经结束。输入「新游戏」再来一局。")
             elif self.waiting.get("mode") == "talk":
-                self._converse(line, said, clue)
+                self._converse(line, said, clue, act == "end")
             elif not line:
                 pass
             elif self.waiting.get("mode") == "spare":
@@ -370,10 +388,10 @@ class WebGame:
                 self._dispatch(line)
             return {"out": self.flush(), "ctx": self.context()}
 
-    def _converse(self, line: str, said: str, clue: str) -> None:
+    def _converse(self, line: str, said: str, clue: str, end: bool = False) -> None:
         """谈话里的一句：说话、追问、摆线索、对质。编号由前端给，内容以服务器这边的为准。"""
         npc = self.waiting["npc"]
-        if line in ("离开", "再见", "走了", "不聊了"):
+        if end or line in ("离开", "再见", "走了", "不聊了"):
             self._advance({"end": True})
             return
         a = next((x["text"] for x in self._statements().get(npc, []) if x["id"] == said), "")
@@ -439,13 +457,13 @@ class WebGame:
         if cmd == "help" and not arg and len(w.npcs_at(w.player.location)) != 1:
             cmd = "menu"
         if cmd == "menu":
-            self.emit("menu", MENU)
+            self.emit("menu", GUIDE if self.cfg.grounded and self.w.case else MENU)
         elif cmd == "clear":
             self.emit("clear", "")
         elif cmd == "look":
             self.emit_scene()
         elif cmd == "map":
-            self.emit("art", town_map(w))
+            self.emit("map" if self.cfg.grounded else "art", town_map(w))
             self.emit("legend", "   ".join(f"{v} {w.npcs[k].name}" for k, v in LETTER.items() if w.npcs[k].alive)
                       + "   @ 你")
         elif cmd == "status":
@@ -485,6 +503,9 @@ class WebGame:
             n = int(arg) if arg.isdigit() else 1
             self._wait(max(1, min(n, 12)))
         else:  # investigate / rest / sleep
+            if cmd == "sleep" and self.cfg.grounded and (w.hour >= 20 or w.hour < 5):
+                self._sleep()
+                return
             if cmd == "sleep" and w.player.location != "tavern":
                 self.emit("sys", "（只有酒馆楼上有床。在这里也能和衣躺一会儿。）")
             self._act((cmd, None))
@@ -510,6 +531,17 @@ class WebGame:
                 break
         if self.w.player.location != start_loc:
             self.emit_scene()
+
+    def _sleep(self) -> None:
+        """一觉睡到天亮；中途出了事就醒。"""
+        for _ in range(12):
+            n0 = len(self.out)
+            self._advance(("sleep", None))
+            woke = any(o.get("big") for o in self.out[n0:])
+            if self.over or self.waiting.get("mode") != "action" or woke or self.w.hour == 6:
+                break
+        if not self.over and self.waiting.get("mode") == "action":
+            self.emit("ev", "天亮了。" if self.w.hour == 6 else "你被惊醒了。")
 
     def _advance(self, value: Any) -> None:
         self.ready.clear()
@@ -599,7 +631,7 @@ class WebGame:
             if arg == k or arg == t.name or any(a in arg for a in t.aliases):
                 if k in w.case.resolved:  # 查过了：直接回显，不花时间
                     obs = c.d.all_obs()[w.case.resolved[k]]
-                    self.emit("clue", f"（你又看了一遍{t.name}，没有新发现）{obs.text}")
+                    self.emit("clue", f"（你又看了一遍{t.name}，没有新发现）{obs.text}", big=1, text=obs.text, again=1)
                     return
                 self._act(("examine", k))
                 return

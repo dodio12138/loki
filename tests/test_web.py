@@ -155,3 +155,78 @@ def test_page_never_gets_the_directors_notes_while_they_are_hidden(tmp_path):
     assert any(o["k"] == "loki" for o in h.game.transcript)
     assert not any(o["k"] == "loki" for o in h.state()["out"])
     h.game.stop()
+
+
+def host_at(tmp_path, **k):
+    import argparse
+    from loki.web.server import GameHost
+    a = argparse.Namespace(**{"seed": 11, "mask": "trickster", "pack": "fog_harbor", "backend": "mock", "case": "lighthouse", "out": str(tmp_path), "ticks": 168, "no_director": True, **k})
+    return GameHost(a, lambda kind: {})
+
+
+def test_a_stopped_server_can_pick_the_game_up_again(tmp_path):
+    h = host_at(tmp_path)
+    h.new()
+    h.command("检查 门闩")
+    h.command("谈 海尔格")
+    h.command("昨夜你在哪")
+    h.command("", act="end")
+    before = h.game.context()
+    assert host_at(tmp_path).unfinished()["hour"] == before["hour"]
+    again = host_at(tmp_path)  # 新开的服务，内存里什么都没有
+    assert again.state()["ctx"] is None and again.state()["resume"]
+    got = again.resume()["ctx"]
+    for k in ("day", "hour", "gold", "here", "mode"):
+        assert got[k] == before[k]
+    assert got["case"]["found"] == before["case"]["found"] and got["case"]["statements"] == before["case"]["statements"]
+    assert again.command("检查 尸体")["ctx"]["hour"] == before["hour"] + 1  # 能接着往下玩
+    h.game.stop()
+    again.game.stop()
+
+
+def test_a_finished_game_is_not_offered_again(tmp_path):
+    h = host_at(tmp_path)
+    h.new()
+    h.command("指认 维克丝 1")
+    h.command("是")
+    h.game.thread.join(5)
+    assert h.game.over and host_at(tmp_path).unfinished() is None
+
+
+def test_speech_is_never_taken_for_a_command(tmp_path):
+    h = host_at(tmp_path)
+    h.new()
+    h.command("谈 海尔格")
+    for i, line in enumerate(("不对，你撒谎", "new 这个词你认识吗", "新游戏")):
+        ctx = h.command(line)["ctx"]
+        assert ctx["mode"] == "talk" and ctx["talk"]["left"] == 4 - i, line
+    said = [e.data["spoken"] for e in h.game.session.loki.memory.chronicle if e.type == "ask"]
+    assert said[0] == "不对，你撒谎"
+    h.command("怪怪的", act="flag")
+    assert (h.game.out_dir / "flags.jsonl").exists() and h.game.waiting["left"] == 2
+    h.game.stop()
+
+
+def test_new_game_needs_saying_twice(tmp_path):
+    h = host_at(tmp_path)
+    h.new()
+    h.command("检查 门闩")
+    gid = h.game.out_dir.name
+    assert h.command("新游戏")["ctx"]["gid"] == gid
+    h.command("地图")  # 说了别的就不算
+    assert h.command("新游戏")["ctx"]["gid"] == gid
+    assert h.command("新游戏 5")["ctx"]["case"]["clues"] == 0
+    h.game.stop()
+
+
+def test_sleeping_goes_on_till_dawn(tmp_path):
+    g = talk_game(tmp_path)
+    g.command("去 酒馆")
+    while g.w.hour < 22:
+        g.command("等")
+    t0 = g.w.tick
+    res = g.command("睡")
+    assert res["ctx"]["hour"] == 6 or any(o.get("big") for o in res["out"])  # 天亮，或者被什么事惊醒
+    assert g.w.tick - t0 > 1 or any(o.get("big") for o in res["out"])
+    assert g.command("地图")["out"][-2]["k"] == "map"
+    g.stop()
