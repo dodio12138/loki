@@ -18,7 +18,7 @@ from statistics import mean
 from typing import Any, Callable, Iterable
 
 OPEN_ENDED = ("story.next", "story.direct", "story.end")  # 不进总分
-PROBE = ("story.link", "story.bridge")  # 能对错，但也不进总分：是后来加的，算进去总分就和以前比不了
+PROBE = ("story.bridge",)  # 能对错，但也不进总分：后来加的，算进去总分就和以前比不了
 VERBS = ("hint", "recall", "opportunity", "invite", "floor", "no_op")
 PURPOSES = ("setup", "pressure", "relief", "reveal", "payoff", "space")
 CITE = re.compile(r"(?<![A-Za-z0-9])[EeDcF]\d+(?![0-9])")
@@ -74,14 +74,11 @@ def _causes(g: dict[str, Any], w: dict[str, Any], x: dict[str, Any]) -> dict[str
     prev = {f"E{int(m.group(1)) - 1}"} if m else set()
     if b - prev:
         out["far"] = f1(a - prev, b - prev)  # 除去前一件事再比。只会答“前一件”的得 0
-    if "check" in w:
-        got, want = (dict(re.findall(r"(E\d+)(直接|间接|无关)", " ".join(map(str, _set(d.get("check")))))) for d in (g, w))
-        out["check"] = mean(got.get(i) == v for i, v in want.items())
     return out
 
 
 def cause_ids(d: dict[str, Any]) -> list[str]:
-    """第三版的原因是 {id, role}，第四版只有编号。两种都认，旧模型的答案才能重新算分。"""
+    """原因写成 {id, role} 或只写编号都认。"""
     xs = d.get("causes")
     ids = [c.get("id") if isinstance(c, dict) else c for c in xs] if isinstance(xs, list) else []
     return [i for i in ids if isinstance(i, str)]
@@ -172,7 +169,7 @@ def _direct(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
 
 
 JUDGE: dict[str, Callable[..., dict[str, float]]] = {
-    "story.causes": _causes, "story.link": _key("direct"), "story.belief": _key("status"), "story.order": _key("first"), "story.delta": _delta,
+    "story.causes": _causes, "story.belief": _key("status"), "story.order": _key("first"), "story.delta": _delta,
     "story.open": lambda g, w, _: {"score": f1(_set(g.get("open")), _set(w["open"]))},
     "story.next": _next, "story.end": _end, "story.bridge": _bridge, "story.direct": _direct, "host.qa": _key("answer"), "host.legal": _legal, "host.transition": _transition,
     "host.effect": _effect, "search.choose": _choose, "search.propose": _propose,
@@ -224,7 +221,7 @@ def report(rows: Iterable[dict[str, Any]], preds: dict[str, str]) -> dict[str, A
             got[k] = round(mean(per), 3)
         tasks[t] = {"n": n[t], "families": len(fams), **({"missing": missing[t]} if missing[t] else {}), **got}
     graded = [v["score"] for t, v in tasks.items() if t not in OPEN_ENDED + PROBE]
-    return {"tasks": tasks, "overall": round(mean(graded), 3) if graded else None, "overall_note": "各任务平均，不含 story.next、story.direct、story.end、story.link 和 story.bridge"}
+    return {"tasks": tasks, "overall": round(mean(graded), 3) if graded else None, "overall_note": "各任务平均，不含 story.next、story.direct、story.end 和 story.bridge"}
 
 
 def table(reports: dict[str, dict[str, Any]]) -> str:
@@ -259,8 +256,6 @@ def surface(rows: list[dict[str, Any]]) -> dict[str, str]:
         a: dict[str, Any] | None = None
         if t == "story.causes" and len(ev) > 1:
             a = {"causes": [ev[-2]]}
-        elif t == "story.link":
-            a = {"direct": "是" if q.startswith(f"{ev[-2]} ") else "否"}
         elif t == "story.bridge":
             a = {"have": [], "lack": "否"}
         elif t == "story.belief":

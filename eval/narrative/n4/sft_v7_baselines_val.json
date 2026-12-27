@@ -73,12 +73,11 @@
     "story.causes": {
      "n": 126,
      "families": 7,
-     "check": 0.056,
      "cites_real": 1.0,
      "clean": 1.0,
-     "far": 0.137,
+     "far": 0.046,
      "parsed": 1.0,
-     "score": 0.109
+     "score": 0.081
     },
     "story.delta": {
      "n": 105,
@@ -110,13 +109,6 @@
      "parsed": 1.0,
      "score": 1.0
     },
-    "story.link": {
-     "n": 168,
-     "families": 7,
-     "clean": 1.0,
-     "parsed": 1.0,
-     "score": 0.5
-    },
     "story.next": {
      "n": 125,
      "families": 7,
@@ -144,8 +136,8 @@
      "score": 0.075
     }
    },
-   "overall": 0.344,
-   "overall_note": "各任务平均，不含 story.next、story.direct、story.end、story.link 和 story.bridge"
+   "overall": 0.342,
+   "overall_note": "各任务平均，不含 story.next、story.direct、story.end 和 story.bridge"
   },
   "表面规则": {
    "tasks": {
@@ -219,7 +211,6 @@
     "story.causes": {
      "n": 126,
      "families": 7,
-     "check": 0,
      "cites_real": 1.0,
      "clean": 1.0,
      "far": 0.0,
@@ -255,13 +246,6 @@
      "parsed": 0.0,
      "score": 0.0
     },
-    "story.link": {
-     "n": 168,
-     "families": 7,
-     "clean": 1.0,
-     "parsed": 1.0,
-     "score": 0.5
-    },
     "story.next": {
      "n": 125,
      "families": 7,
@@ -291,7 +275,7 @@
     }
    },
    "overall": 0.518,
-   "overall_note": "各任务平均，不含 story.next、story.direct、story.end、story.link 和 story.bridge"
+   "overall_note": "各任务平均，不含 story.next、story.direct、story.end 和 story.bridge"
   }
  }
 }

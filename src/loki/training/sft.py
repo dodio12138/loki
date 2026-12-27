@@ -1,6 +1,6 @@
 """统一的监督样本：一种对话格式，三类能力，靠任务标签区分。
 
-    A 结构理解   story.causes story.link story.belief story.order story.open  host.qa
+    A 结构理解   story.causes story.belief story.order story.open  host.qa
     B 状态预测   story.next story.delta story.end story.bridge                            host.transition host.effect
     C 导演提案   story.direct host.legal                                        search.choose search.propose
 
@@ -33,9 +33,9 @@ from loki.training.dataset import dumps, render_scene, split_of
 from loki.training.story_data import load_traces
 from loki.training.story_trace import EventType, StoryEvent, StoryTrace
 
-SCHEMA = "loki-sft/5"  # 2：题目写明答案格式；3：先写依据再下判断，答案按题面格式的顺序写；4：因果题逐件核对，另加成对的因果题；5：先定结局再补中间
+SCHEMA = "loki-sft/5"  # 2：题目写明答案格式；3：先写依据再下判断，答案按题面格式的顺序写；4：因果题改成逐件核对，试过更差，已退回；5：先定结局再补中间
 SYSTEM = "你是叙事导演的结构模型。按任务标签作答，只输出一个 JSON，引用只用输入里出现过的编号。"
-GROUPS = {"understand": ["story.causes", "story.link", "story.belief", "story.order", "story.open", "host.qa"],
+GROUPS = {"understand": ["story.causes", "story.belief", "story.order", "story.open", "host.qa"],
           "predict": ["story.next", "story.delta", "story.end", "story.bridge", "host.transition", "host.effect"],
           "direct": ["story.direct", "host.legal", "search.choose", "search.propose"]}
 GROUP_OF = {t: g for g, ts in GROUPS.items() for t in ts}
@@ -45,9 +45,7 @@ SPLIT_FILE = Path(__file__).with_name("story_splits.json")
 SECRET = re.compile(r"truth\(|obs\(|claim\(|heard\(|decision\.vote|sway\(|concluded|\"Q\"|margin|teacher|salt|"
                     r"player_policy|seeker|wanderer|refuser")
 
-# 怎样才算直接原因。前面的事六成以上都间接牵得到，只问“少了它会不会发生”分不开，还要问中间有没有隔着别的事
-DIRECT = "少了它，{e} 就不会这样发生，而且中间没隔着别的事，才算直接"
-LINKS = 12  # 每个故事最多取这么多对“是”和“否”
+ROLE = {"causes": "直接造成", "enables": "让它成为可能", "motivates": "给了动机"}
 BRIDGES = 12  # 每个故事，“还缺一步”和“不缺了”各最多取这么多
 KNOW = {"knows": "知道", "believes_false": "误信", "suspects": "怀疑", "unknown": "不知道"}
 # 把状态拆成两步：他信没信，事情属不属实。只是把标注的状态说开，没有添新判断；起疑的事标注没说真假，就不写
@@ -57,8 +55,7 @@ STEPS = {"knows": {"belief": "信了", "fact": "属实"}, "believes_false": {"be
 
 # 写在每道题末尾。不写的话，没训练过的模型猜不到字段名，零样本对比就只是在比谁记住了格式
 FORMAT = {
-    "story.causes": '{"check":["从近到远，每件写编号加直接、间接或无关"],"causes":["编号"]}',
-    "story.link": '{"direct":"是或否"}',
+    "story.causes": '{"causes":[{"id":"编号","role":"作用"}]}',
     "story.belief": '{"belief":"信了、起疑或没察觉","fact":"属实或不属实，信了才写","status":"状态"}',
     "story.order": '{"first":"编号"}',
     "story.open": '{"open":["编号"]}',
@@ -99,37 +96,6 @@ class _Log:
         self.names = {a.id: a.name for a in t.actors}
         self.of = {e.id: f"E{i + 1}" for i, e in enumerate(events)}
         self.text = "\n".join(f"{self.of[e.id]} {e.summary}" for e in events)
-
-
-def relation(at: dict[str, StoryEvent], x: str, e: str) -> str:
-    """x 对 e 是直接、间接还是无关。直接照标注；间接是顺着标注的因果往上能走到，没有添新判断。"""
-    todo, seen = [c.event for c in at[e].causes], set()
-    if x in todo:
-        return "直接"
-    while todo:
-        y = todo.pop()
-        if y == x:
-            return "间接"
-        if y not in seen:
-            seen.add(y)
-            todo += [c.event for c in at[y].causes]
-    return "无关"
-
-
-def even_links(t: StoryTrace, at: dict[str, StoryEvent]) -> list[tuple[StoryEvent, StoryEvent]]:
-    """隔得一样远的“是”和“否”取一样多。直接原因四成就是前一件事，不配平，模型只看远近就能蒙对。"""
-    by: dict[int, tuple[list[Any], list[Any]]] = defaultdict(lambda: ([], []))
-    for e in at.values():
-        if e.causes and e.order >= 3:
-            for x in at.values():
-                if x.order < e.order:
-                    by[e.order - x.order][relation(at, x.id, e.id) != "直接"].append((x, e))
-    r, out = rng(t.story_id, "link"), []
-    for d in sorted(by):
-        yes, no = (sorted(v, key=lambda p: p[1].order) for v in by[d])
-        n = min(len(yes), len(no))
-        out += zip(r.sample(yes, n), r.sample(no, n))
-    return [p for pair in r.sample(out, min(LINKS, len(out))) for p in pair]
 
 
 def landing(t: StoryTrace, at: dict[str, StoryEvent], k: int) -> tuple[list[Any], list[tuple[StoryEvent, list[Any]]]]:
@@ -182,10 +148,8 @@ def story_rows(t: StoryTrace, split: str) -> list[dict[str, Any]]:
         past = [x for x in order if x.order <= e.order]
         log = _Log(t, past)
         if e.causes and len(past) >= 3:
-            q, near = log.of[e.id], past[-2::-1]
-            tie = {x.id: relation(at, x.id, e.id) for x in near}
-            add("story.causes", f"已经发生：\n{log.text}\n问：{q} 的直接原因是哪几件？从近到远逐件核对前面的事。{DIRECT.format(e=q)}；要先引出别的事才牵到 {q}，是间接；两样都不是，是无关。最后只列直接的。",
-                {"check": [log.of[x.id] + tie[x.id] for x in near], "causes": [log.of[x.id] for x in near if tie[x.id] == "直接"]})
+            add("story.causes", f"已经发生：\n{log.text}\n问：{log.of[e.id]} 由哪些事引起，各起什么作用？作用只用：{'、'.join(ROLE.values())}",
+                {"causes": [{"id": log.of[c.event], "role": ROLE[c.kind]} for c in sorted(e.causes, key=lambda c: at[c.event].order)]})
         before = _Log(t, past[:-1])
         # 读者的认知按讲述顺序算，倒叙故事里和“刚发生的事”对不上，只在顺叙故事里用
         beliefs = [{"who": "读者" if k.observer == "audience" else log.names[k.observer], "claim": k.claim, "status": KNOW[k.status]}
@@ -227,11 +191,6 @@ def story_rows(t: StoryTrace, split: str) -> list[dict[str, Any]]:
         xs = [(b, a) for f, b, a in gaps if f is full]
         for b, a in r.sample(xs, min(BRIDGES, len(xs))):
             add("story.bridge", b, a)
-    for x, e in even_links(t, at):
-        log = _Log(t, order[:e.order])
-        a, b = log.of[x.id], log.of[e.id]
-        add("story.link", f"已经发生：\n{log.text}\n问：{a} 是不是 {b} 的直接原因？{DIRECT.format(e=b)}。",
-            {"direct": "是" if relation(at, x.id, e.id) == "直接" else "否"})
     for m in t.moves:
         i = at[m.at].order
         log, hang = _Log(t, order[:i]), pending(i)
@@ -615,7 +574,7 @@ def problems(rows: list[dict[str, Any]]) -> list[str]:
         m = SECRET.search(user)
         if m:
             bad.append(f"{x['id']}：输入里出现 {m.group(0)}")
-        cites = [*t.get("cites", []), *t.get("because", []), *t.get("closes", []), *t.get("open", []), *t.get("causes", []), *t.get("have", []), *(c for s in t.get("steps", []) for c in s["closes"]), *(re.sub(r"\D+$", "", c) for c in t.get("check", []) if x["task"] == "story.causes")]
+        cites = [*t.get("cites", []), *t.get("because", []), *t.get("closes", []), *t.get("open", []), *(c["id"] for c in t.get("causes", [])), *t.get("have", []), *(c for s in t.get("steps", []) for c in s["closes"])]
         if "first" in t:
             cites.append(t["first"])
         bad += [f"{x['id']}：引用 {c} 不在输入里" for c in cites if not re.search(rf"(?<![A-Za-z0-9]){re.escape(c)}(?![0-9])", user)]
@@ -625,8 +584,6 @@ def problems(rows: list[dict[str, Any]]) -> list[str]:
         keys = re.findall(r'"(\w+)":', FORMAT[x["task"]])
         if [k for k in keys if k in t] != list(t):
             bad.append(f"{x['id']}：答案的顺序和题面格式不一致")
-        if x["task"] == "story.causes" and [c + "直接" for c in t["causes"]] != [c for c in t["check"] if c.endswith("直接")]:
-            bad.append(f"{x['id']}：核对和结论对不上")
         if x["task"] == "host.legal":
             m = re.search(r"^提案：(\w+)\((.*)\)$", user, flags=re.M)
             check, why = verdict(user, m.group(1), dict(kv.split("=", 1) for kv in m.group(2).split(","))) if m else ([], "没有提案")
@@ -669,8 +626,7 @@ def guessing(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     def point(x: dict[str, Any]) -> str:
         """先写依据的题只比结论：依据每题不同，整条比就永远是 0，看不出能不能蒙对。"""
         ans = x["messages"][2]["content"]
-        key = {"host.legal": "legal", "story.causes": "causes"}.get(x["task"])
-        return str(json.loads(ans)[key]) if key else ans
+        return str(json.loads(ans)["legal"]) if x["task"] == "host.legal" else ans
 
     out = {}
     for t in sorted({x["task"] for x in rows}):

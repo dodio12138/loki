@@ -1,0 +1,112 @@
+{
+ "round": "r4",
+ "date": "2026-12-27",
+ "data": "loki-sft/4 (sft_v6)",
+ "split": "val",
+ "seed": 0,
+ "model": "Qwen/Qwen3-0.6B",
+ "steps": 800,
+ "note": "从 Kaggle 页面抄下的成绩；story.link 不进总分。far 是除去前一件事再比原因",
+ "overall": {
+  "core_search": 0.634,
+  "core_search.nolink": 0.645
+ },
+ "tasks": {
+  "host.effect": {
+   "core_search.nolink": 0.643,
+   "core_search": 0.645
+  },
+  "host.legal": {
+   "core_search.nolink": 0.933,
+   "core_search": 0.921
+  },
+  "host.qa": {
+   "core_search.nolink": 0.77,
+   "core_search": 0.813
+  },
+  "host.transition": {
+   "core_search.nolink": 0.494,
+   "core_search": 0.525
+  },
+  "search.choose": {
+   "core_search.nolink": 0.756,
+   "core_search": 0.661
+  },
+  "search.propose": {
+   "core_search.nolink": 0.756,
+   "core_search": 0.656
+  },
+  "story.belief": {
+   "core_search.nolink": 0.592,
+   "core_search": 0.631
+  },
+  "story.causes": {
+   "core_search.nolink": 0.581,
+   "core_search": 0.588
+  },
+  "story.delta": {
+   "core_search.nolink": 0.399,
+   "core_search": 0.381
+  },
+  "story.direct": {
+   "core_search.nolink": 1.0,
+   "core_search": 1.0
+  },
+  "story.link": {
+   "core_search.nolink": 0.5,
+   "core_search": 0.488
+  },
+  "story.next": {
+   "core_search.nolink": 0.982,
+   "core_search": 1.0
+  },
+  "story.open": {
+   "core_search.nolink": 0.596,
+   "core_search": 0.627
+  },
+  "story.order": {
+   "core_search.nolink": 0.575,
+   "core_search": 0.525
+  }
+ },
+ "causes": {
+  "core_search": {
+   "score": 0.588,
+   "far": 0.015,
+   "check": 0.706
+  },
+  "core_search.nolink": {
+   "score": 0.581,
+   "far": 0.02,
+   "check": 0.69
+  }
+ },
+ "causes_far_before": {
+  "r2 core_search": 0.233,
+  "r3 half": 0.264,
+  "r3 1.7B": 0.322
+ },
+ "check_wanted_vs_said": {
+  "core_search": {
+   "直接→直接": 107,
+   "直接→间接": 140,
+   "间接→间接": 908,
+   "间接→直接": 2,
+   "无关→间接": 202,
+   "无关→直接": 24,
+   "无关→无关": 2
+  }
+ },
+ "link_wanted_vs_said": {
+  "core_search": {
+   "否→否": 71,
+   "否→是": 13,
+   "是→否": 73,
+   "是→是": 11
+  },
+  "core_search.nolink": {
+   "否→是": 84,
+   "是→是": 84
+  }
+ }
+}

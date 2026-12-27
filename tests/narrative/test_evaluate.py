@@ -57,16 +57,16 @@ def test_invented_citations_are_caught(rows):
 
 
 def test_far_causes_expose_the_previous_event_habit():
-    x = sft.row("story.causes", "val", "f", "x", {}, "E1 a\nE2 b\nE3 c\nE4 d\n问：E4 的直接原因是哪几件？", {"check": ["E3直接", "E2无关", "E1直接"], "causes": ["E3", "E1"]})
-    habit = ev.judge(x, '{"check":["E3直接","E2间接"],"causes":["E3"]}')
-    assert round(habit["score"], 2) == 0.67 and habit["far"] == 0.0 and round(habit["check"], 2) == 0.33
-    assert ev.judge(x, '{"causes":[{"id":"E3","role":"直接造成"},{"id":"E1","role":"给了动机"}]}')["score"] == 1.0  # 旧模型的写法
+    x = sft.row("story.causes", "val", "f", "x", {}, "E1 a\nE2 b\nE3 c\nE4 d\n问：E4 的直接原因是哪几件？", {"causes": [{"id": "E3", "role": "直接造成"}, {"id": "E1", "role": "给了动机"}]})
+    habit = ev.judge(x, '{"causes":["E3"]}')
+    assert round(habit["score"], 2) == 0.67 and habit["far"] == 0.0
+    assert ev.judge(x, '{"causes":["E3","E1"]}')["score"] == 1.0  # 只写编号也认
 
 
-def test_link_questions_stay_out_of_the_total():
-    q = [sft.row("host.qa", "val", "f", "x", {}, "问：谁\n选项：甲、乙", {"answer": "甲"}), sft.row("story.link", "val", "f", "x", {}, "E1 a\nE2 b\n问：E1 是不是 E2 的直接原因？", {"direct": "是"})]
-    r = ev.report(q, {q[0]["id"]: '{"answer":"甲"}', q[1]["id"]: '{"direct":"否"}'})
-    assert r["overall"] == 1.0 and r["tasks"]["story.link"]["score"] == 0.0
+def test_later_questions_stay_out_of_the_total():
+    q = [sft.row("host.qa", "val", "f", "x", {}, "问：谁\n选项：甲、乙", {"answer": "甲"}), sft.row("story.bridge", "val", "f", "x", {}, "E1 a\nF1 b\n问：F1 要这样发生，直接的前因齐了吗？", {"have": ["E1"], "lack": "否"})]
+    r = ev.report(q, {q[0]["id"]: '{"answer":"甲"}', q[1]["id"]: '{"have":["E1"],"lack":"是"}'})
+    assert r["overall"] == 1.0 and r["tasks"]["story.bridge"]["score"] == 0.0
 
 
 def test_co_optimal_choice_is_right(rows):

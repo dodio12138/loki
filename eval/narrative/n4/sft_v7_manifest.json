@@ -4,7 +4,6 @@
  "groups": {
   "understand": [
    "story.causes",
-   "story.link",
    "story.belief",
    "story.order",
    "story.open",
@@ -29,13 +28,12 @@
   "understand": {
    "tasks": [
     "story.causes",
-    "story.link",
     "story.belief",
     "story.order",
     "story.open",
     "host.qa"
    ],
-   "train_rows": 6226
+   "train_rows": 4992
   },
   "predict": {
    "tasks": [
@@ -51,7 +49,6 @@
   "core": {
    "tasks": [
     "story.causes",
-    "story.link",
     "story.belief",
     "story.order",
     "story.open",
@@ -65,12 +62,11 @@
     "story.direct",
     "host.legal"
    ],
-   "train_rows": 17185
+   "train_rows": 15951
   },
   "core_search": {
    "tasks": [
     "story.causes",
-    "story.link",
     "story.belief",
     "story.order",
     "story.open",
@@ -86,21 +82,21 @@
     "search.choose",
     "search.propose"
    ],
-   "train_rows": 20863
+   "train_rows": 19629
   }
  },
  "files": {
   "train": {
-   "rows": 20863,
-   "sha256": "42624ce0ceac439a2d7c770a2fc65e1b801531d6429f37014ba893a9f0dcb0bc"
+   "rows": 19629,
+   "sha256": "ea39aaf9b06983671dba87962ebad9d342448e7ff7465eab17cf36c8b94abe61"
   },
   "val": {
-   "rows": 2421,
-   "sha256": "68a5fba9e08df0992a3a3d8837b6d0d83793ef51e3ed2231644a9894e721a2db"
+   "rows": 2253,
+   "sha256": "f58a1147a7516ab6f01d1d04f601950477fa7e3685b6b162081d9abf4a2a8ed9"
   },
   "test": {
-   "rows": 2296,
-   "sha256": "1f675ad1598488052f9df405b5cf15abb8e92d767cf715bc7209f6c239e1dfdd"
+   "rows": 2224,
+   "sha256": "d296a243aa6f9bb3e8c0b145956c82e56c715085363993e1bcdc50461f68527e"
   }
  },
  "tasks": {
@@ -163,11 +159,6 @@
    "train": 194,
    "val": 28,
    "test": 12
-  },
-  "story.link": {
-   "train": 1234,
-   "val": 168,
-   "test": 72
   },
   "story.next": {
    "train": 924,
@@ -373,8 +364,8 @@
    "cue": 0.042
   },
   "story.causes": {
-   "always": 0.098,
-   "cue": 0.098
+   "always": 0.0,
+   "cue": 0.0
   },
   "story.delta": {
    "always": 0.047,
@@ -383,10 +374,6 @@
   "story.end": {
    "always": 0.0,
    "cue": 0.0
-  },
-  "story.link": {
-   "always": 0.5,
-   "cue": 0.5
   },
   "story.next": {
    "always": 0.0,
@@ -459,11 +446,11 @@
    "target_max": 94
   },
   "story.causes": {
-   "p50": 566,
-   "p95": 990,
-   "max": 1208,
-   "target_p50": 59,
-   "target_max": 120
+   "p50": 476,
+   "p95": 869,
+   "max": 1085,
+   "target_p50": 27,
+   "target_max": 94
   },
   "story.delta": {
    "p50": 584,
@@ -485,13 +472,6 @@
    "max": 662,
    "target_p50": 105,
    "target_max": 218
-  },
-  "story.link": {
-   "p50": 503,
-   "p95": 859,
-   "max": 1040,
-   "target_p50": 5,
-   "target_max": 5
   },
   "story.next": {
    "p50": 663,
