@@ -1,0 +1,122 @@
+{
+ "1": {
+  "stage": "ferry_fog",
+  "seed": 2003,
+  "A": "best",
+  "B": "none"
+ },
+ "2": {
+  "stage": "dam_village",
+  "seed": 2000,
+  "A": "best",
+  "B": "none"
+ },
+ "3": {
+  "stage": "old_inn",
+  "seed": 2000,
+  "A": "worst",
+  "B": "best"
+ },
+ "4": {
+  "stage": "old_inn",
+  "seed": 2003,
+  "A": "best",
+  "B": "none"
+ },
+ "5": {
+  "stage": "green_room",
+  "seed": 2003,
+  "A": "best",
+  "B": "worst"
+ },
+ "6": {
+  "stage": "green_room",
+  "seed": 2001,
+  "A": "best",
+  "B": "none"
+ },
+ "7": {
+  "stage": "ferry_fog",
+  "seed": 2000,
+  "A": "best",
+  "B": "worst"
+ },
+ "8": {
+  "stage": "night_watch",
+  "seed": 2000,
+  "A": "worst",
+  "B": "best"
+ },
+ "9": {
+  "stage": "bell_casting",
+  "seed": 2003,
+  "A": "best",
+  "B": "worst"
+ },
+ "10": {
+  "stage": "old_inn",
+  "seed": 2000,
+  "A": "best",
+  "B": "none"
+ },
+ "11": {
+  "stage": "dam_village",
+  "seed": 2003,
+  "A": "none",
+  "B": "best"
+ },
+ "12": {
+  "stage": "old_ledger",
+  "seed": 2003,
+  "A": "none",
+  "B": "best"
+ },
+ "13": {
+  "stage": "green_room",
+  "seed": 2000,
+  "A": "none",
+  "B": "best"
+ },
+ "14": {
+  "stage": "homing_bird",
+  "seed": 2002,
+  "A": "best",
+  "B": "worst"
+ },
+ "15": {
+  "stage": "old_inn",
+  "seed": 2003,
+  "A": "worst",
+  "B": "best"
+ },
+ "16": {
+  "stage": "old_ledger",
+  "seed": 2000,
+  "A": "worst",
+  "B": "best"
+ },
+ "17": {
+  "stage": "dam_village",
+  "seed": 2000,
+  "A": "worst",
+  "B": "best"
+ },
+ "18": {
+  "stage": "old_ledger",
+  "seed": 2004,
+  "A": "none",
+  "B": "best"
+ },
+ "19": {
+  "stage": "dam_village",
+  "seed": 2003,
+  "A": "worst",
+  "B": "best"
+ },
+ "20": {
+  "stage": "homing_bird",
+  "seed": 2002,
+  "A": "best",
+  "B": "none"
+ }
+}

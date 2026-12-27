@@ -183,3 +183,46 @@ def show(rows: list[dict[str, Any]]) -> str:
                    + (f"  报错 {r['faults']}" if r["faults"] else ""))
         out += [f"      {o:18s} " + " ".join(f"{h} {v:.2f}" for h, v in d.items()) for o, d in r["openings"].items()]
     return "\n".join(out)
+
+
+def tell(stage: str, seed: int, how: str) -> list[str]:
+    """一局讲成几行。连着重复的并成一行；达成、落空的提示会直接说出答案，不写。"""
+    goal = main_goal(load_stage(stage))
+    env = NarrativeEnv(stage, seed, "seeker").run(NoDirector() if how == "none" else OutcomeDirector(goal, 1 if how == "best" else -1))
+    skip = ("goal_", "curtain", "time", "offer_passed", "sit", "steady", "talk_price")
+    out: list[list[Any]] = []
+    for e in env.host.loki.memory.chronicle:
+        t = e.data.get("text")
+        if t and not e.type.startswith(skip):
+            old = next((x for x in out[-2:] if x[0] == t), None)
+            if old:
+                old[1] += 1
+            else:
+                out.append([t, 1])
+    return [t + ("（一连几次）" if n > 1 else "") for t, n in out]
+
+
+def pairs(stages: list[str], n: int = 20, seed0: int = 2000) -> tuple[str, dict[str, dict[str, Any]]]:
+    """给人盲选的对照：同一局，一篇由 best 导演；另一篇一半是不插手，一半是插错手（worst）。左右各一半。返回（题面，答案）。"""
+    r, text, key, todo = random.Random("pairs"), [], {}, []
+    for foe in ("worst", "none"):
+        pool = []
+        for s in stages:
+            for seed in range(seed0, seed0 + len(load_stage(s).openings)):
+                a, b = tell(s, seed, foe), tell(s, seed, "best")
+                if a != b and min(len(a), len(b)) >= 2:
+                    pool.append((s, seed, foe, a, b))
+        r.shuffle(pool)
+        nth = [sum(y[0] == x[0] for y in pool[:i]) for i, x in enumerate(pool)]  # 各舞台轮着取
+        todo += [x for _, x in sorted(zip(nth, pool), key=lambda t: t[0])][:n // 2]
+    sides = [i % 2 == 0 for i in range(len(todo))]
+    r.shuffle(sides)
+    r.shuffle(todo)
+    for i, ((s, seed, foe, a, b), flip) in enumerate(zip(todo, sides), 1):
+        key[f"{i}"] = {"stage": s, "seed": seed, "A": "best" if flip else foe, "B": foe if flip else "best"}
+        p = load_stage(s)
+        text += [f"## {i}. {p.title}", "", p.premise, ""]
+        for side, xs in zip("AB", (b, a) if flip else (a, b)):
+            text += [f"**{side}**", "", *(f"{j}. {x}" for j, x in enumerate(xs, 1)), ""]
+        text += ["我选：", ""]
+    return "\n".join(text), key

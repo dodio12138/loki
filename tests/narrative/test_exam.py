@@ -89,3 +89,9 @@ def test_gate_catches_a_stage_a_fixed_rule_can_pass():
 def test_exam_stages_are_not_reskins():
     every = EXAM + list_stages()
     assert max(similarity(load_stage(a), load_stage(b)) for a in EXAM for b in every if a != b) < 0.3
+
+
+def test_blind_pairs_do_not_give_the_answer_away():
+    text, key = room.pairs(["ferry_fog", "old_inn"], n=4)
+    assert len(key) == 4 and sorted(v["A"] == "best" for v in key.values()) == [False, False, True, True]
+    assert not any(w in text for w in ("达成", "落空", "告一段落", "best", "worst"))
