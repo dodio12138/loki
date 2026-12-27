@@ -10,6 +10,12 @@ loki lab audit data/narrative/v2 --replay 48
 loki lab score data/narrative/v2
 ```
 
+**补充数据 `v2_extra`**（2026-12-27）：只有 19 个训练舞台，种子 16–47，5,448 个局面、3,984 条教师选择。只用来补训练集里的介入样本，验证和测试没有增加。审计通过，见 `eval/narrative/n4/v2_extra_audit.json`。
+
+```bash
+loki lab data --out data/narrative/v2_extra --seed0 16 --seeds 32 --families <19 个训练舞台>
+```
+
 ## 内容
 
 | 文件 | 行数 | 是什么 | 标签来源 |
@@ -36,7 +42,7 @@ loki lab score data/narrative/v2
 
 **和现行路线的关系**（见 [N4 训练路线补充](N4_Language_Model_Training_Addendum.md)）：宿主轨迹主要用来监督“状态怎么变”；`sft` 和 `preferences` 里的选择来自搜索代理，是单独的可选训练组，不和作品示范混在一起。故事标注要先对照原作核对，才进训练。
 
-统一成训练格式后的样本、分组和注意事项见 [loki-sft/2](sft_format.md)。
+统一成训练格式后的样本、分组和注意事项见 [loki-sft/3](sft_format.md)。
 
 ## 划分
 

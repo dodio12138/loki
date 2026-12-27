@@ -340,7 +340,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--batch", type=int, default=2, help="一次进显卡几条；T4 只有 15 GB，长样本放不下 8 条")
     p.add_argument("--accum", type=int, default=8, help="攒几批更新一次；每步实际用 batch × accum 条")
     p.add_argument("--answer-batch", type=int, default=16, help="答题和算验证损失时一批几条，不影响训练")
-    p.add_argument("--steps", type=int, default=2000)
+    p.add_argument("--steps", type=int, default=800, help="第一轮四组都在 400–800 步最好，之后只会更差")
     p.add_argument("--lr", type=float, default=2e-4)
     p.add_argument("--warmup", type=int, default=50)
     p.add_argument("--seed", type=int, default=0)

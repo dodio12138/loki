@@ -1,19 +1,33 @@
-# 统一监督样本：loki-sft/2
+# 统一监督样本：loki-sft/3
 
-2026-12-26。程序在 `src/loki/training/sft.py`，清单在 `eval/narrative/n4/sft_v4_manifest.json`。数据在本机 `data/narrative/sft_v4/`，不入库；同目录的 `samples.md` 每个任务有一条可读样例。
+2026-12-27。程序在 `src/loki/training/sft.py`，清单在 `eval/narrative/n4/sft_v5_manifest.json`。数据在本机 `data/narrative/sft_v5/`，不入库；同目录的 `samples.md` 每个任务有一条可读样例。
 
 ```bash
-loki lab sft --stories data/narrative/story_traces/verified --host data/narrative/v2 \
-  --out data/narrative/sft_v4 --vocab models/Qwen3-1.7B-Q8_0.gguf --samples data/narrative/sft_v4/samples.md
+loki lab sft --stories data/narrative/story_traces/verified --host data/narrative/v2 --more data/narrative/v2_extra \
+  --out data/narrative/sft_v5 --vocab models/Qwen3-1.7B-Q8_0.gguf --samples data/narrative/sft_v5/samples.md
 ```
 
-约半分钟。`--vocab` 只读词表，用来量长度。
+约一分钟。`--vocab` 只读词表，用来量长度。`--more` 是补充的训练舞台数据，只取里面的教师选择。
+
+## 第三版改了什么
+
+第一轮训练之后改的（成绩见 [训练方案](n4_sft_plan.md)）。
+
+| 题 | 原来的毛病 | 现在 |
+|---|---|---|
+| `host.legal` | 直接问能不能执行，答案等于抛硬币 | 先在 `check` 里逐条抄出要核对的状态，再判断。每题都只凭题面文字重推一遍，推不出宿主的判定就不出题；这次 0 题被挡下 |
+| 所有带局面的题 | “关着”（`open=否`）和“没有门”都不列出，看着一样，判定却相反。合法性题约 7% 受影响 | `open` 和 `needs` 是否的时候写出来 |
+| `story.belief` | 只给前文，可一件事是不是误信常常后文才揭晓 | 给全篇，问某件事刚发生后的状态；先答信没信、属不属实，再答状态。只是把原标注拆开，没有添新判断 |
+| `search.propose` | 答案按字母排，先写参数、再写动作、最后写理由；教师并列最好的动作只认一个 | 先理由，再动作和参数；并列最好的都算对 |
+| `search.*` 训练集 | 六成是不干预 | 另跑 19 个训练舞台 × 32 个新种子补介入；不干预不超过介入的数量（介入太少的家族最多留 10 条），同一家族同一种介入最多 60 条。验证和测试不动 |
+
+`floor` 补完也只有 7 条：教师在训练舞台上几乎不用它，再跑也补不上多少，要靠新舞台。
 
 ## 一行长什么样
 
 `{id, schema, task, group, split, family, label_source, provenance, messages, tokens}`
 
-`messages` 是系统、用户、助手三条。用户消息第一行是任务标签，如 `[story.next]`，最后一行写明答案格式；助手消息一律是紧凑 JSON。训练时只有助手消息计损失。
+`messages` 是系统、用户、助手三条。用户消息第一行是任务标签，如 `[story.next]`，最后一行写明答案格式；助手消息一律是紧凑 JSON，字段顺序和答案格式一致，依据在判断前面。训练时只有助手消息计损失。
 
 ## 任务
 
@@ -26,23 +40,23 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 | | `host.qa` | 宿主实录的因果、动机、知情、目标 | 2,850 / 300 / 300 |
 | B 状态预测 | `story.next` | 接下来一种有来由的发展 | 924 / 125 / 51 |
 | | `story.delta` | 这件事改变了谁的认知、收了和开了哪些悬念 | 772 / 105 / 43 |
-| | `host.transition` | 局面加上这一刻的事，哪些状态变了 | 2,169 / 286 / 300 |
+| | `host.transition` | 局面加上这一刻的事，哪些状态变了 | 2,223 / 293 / 300 |
 | | `host.effect` | 导演执行一个动作后，多次推演可能走向哪里 | 2,722 / 240 / 360 |
 | C 导演提案 | `story.direct` | 此刻能动什么环境、消息或场合，留给谁决定 | 250 / 28 / 0 |
-| | `host.legal` | 这个提案现在能不能执行，为什么 | 2,663 / 240 / 300 |
-| | `search.choose` | 从固定候选里选一个 | 1,831 / 233 / 360 |
-| | `search.propose` | 不给候选，自己提一个动作 | 1,254 / 201 / 300 |
+| | `host.legal` | 先核对，再判断这个提案现在能不能执行 | 2,663 / 240 / 300 |
+| | `search.choose` | 从固定候选里选一个 | 2,372 / 233 / 360 |
+| | `search.propose` | 不给候选，自己提一个动作 | 1,306 / 201 / 300 |
 
-合计 17,577 / 2,050 / 2,140 条。最长 1,271 个 token（Qwen3 词表，不含对话模板的标记）。
+合计 18,224 / 2,057 / 2,140 条。最长 1,271 个 token（Qwen3 词表，不含对话模板的标记）。
 
 任务名前半截就是来源：`story` 是公版作品标注，`host` 是真实宿主，`search` 是搜索教师的代理标签。对照实验按 `recipes` 取：
 
 | 组 | 内容 | 训练条数 |
 |---|---|---:|
 | `understand` | 全部 A | 4,992 |
-| `predict` | 全部 B | 6,587 |
-| `core` | A + B + `story.direct` + `host.legal` | 14,492 |
-| `core_search` | 再加搜索教师的两类 | 17,577 |
+| `predict` | 全部 B | 6,641 |
+| `core` | A + B + `story.direct` + `host.legal` | 14,546 |
+| `core_search` | 再加搜索教师的两类 | 18,224 |
 
 ## 划分
 
@@ -56,7 +70,7 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 - `story.next` 和 `story.delta` 只给之前的事。角色的“误信”会泄露以后的反转，只放在答案里，不放进输入。角色目标没有标时间，也不放。
 - 倒叙故事里，读者的认知不进 `story.delta`。
 - 写到隐藏状态的一刻（真相、投票内容、猜对没有）整条不用。
-- `host.legal` 在同一局面、同一动词下成对出，合法、不合法各一条。改之前只看动词就能猜对 69%，现在是 48%。
+- `host.legal` 在同一局面、同一动词下成对出，合法、不合法各一条。最早只看动词就能猜对 69%，现在是 51%。
 - 从输入判断不了的拒绝理由不出题。
 - 同一输入答案矛盾的整组丢掉；只有理由措辞不同的不算矛盾。
 
@@ -66,7 +80,7 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 
 ## 要知道的
 
-1. **故事样本占训练集的 23%（4,088 条）**，来自 53 个家族。训练时要按来源加权，否则会被宿主数据盖住。这个量还不能说明跨作品泛化。
+1. **故事样本占训练集的 22%（4,088 条）**，来自 53 个家族。训练时要按来源加权，否则会被宿主数据盖住。这个量还不能说明跨作品泛化。
 2. **故事来源的导演提案还很少**：训练 250 条、验证 28 条、测试 0 条。旧标注没有这一项，要补标。标注里的安排是从原作编排反推的，由模型写成，不是作者自述。
 3. **搜索教师自己不稳。** 3,230 个局面里有 335 个（10%），局面完全一样，它给出的动作却不同。这些没有进 `search.propose`，但 `search.choose` 的候选排列不同，查不出来，仍然在里面。
 4. `story.next` 只示范一种走向，不是唯一答案，评测时不能按字面对错算分。

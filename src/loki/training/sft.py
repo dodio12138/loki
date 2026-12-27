@@ -28,17 +28,18 @@ from loki.narrative.env import NarrativeEnv
 from loki.narrative.host import rng, sha
 from loki.narrative.policies import NoDirector, RandomDirector, RuleDirector, TEACHER_PLAYERS
 from loki.narrative.project import SECRET as HIDDEN, public_state
-from loki.narrative.stage import load_stage
+from loki.narrative.stage import load_stage, parse
 from loki.training.dataset import dumps, render_scene, split_of
 from loki.training.story_data import load_traces
 from loki.training.story_trace import EventType, StoryEvent, StoryTrace
 
-SCHEMA = "loki-sft/2"  # 2：题目写明答案格式
+SCHEMA = "loki-sft/3"  # 2：题目写明答案格式；3：先写依据再下判断，答案按题面格式的顺序写
 SYSTEM = "你是叙事导演的结构模型。按任务标签作答，只输出一个 JSON，引用只用输入里出现过的编号。"
 GROUPS = {"understand": ["story.causes", "story.belief", "story.order", "story.open", "host.qa"],
           "predict": ["story.next", "story.delta", "host.transition", "host.effect"],
           "direct": ["story.direct", "host.legal", "search.choose", "search.propose"]}
 GROUP_OF = {t: g for g, ts in GROUPS.items() for t in ts}
+FEW = 60  # 训练集里，一个家族的同一种介入最多取这么多，免得一两个舞台的招牌动作盖过别的
 CAP = {"train": 150, "val": 60, "test": 60}  # 每个宿主家族、每个任务最多取这么多；故事样本全留
 SPLIT_FILE = Path(__file__).with_name("story_splits.json")
 SECRET = re.compile(r"truth\(|obs\(|claim\(|heard\(|decision\.vote|sway\(|concluded|\"Q\"|margin|teacher|salt|"
@@ -46,24 +47,32 @@ SECRET = re.compile(r"truth\(|obs\(|claim\(|heard\(|decision\.vote|sway\(|conclu
 
 ROLE = {"causes": "直接造成", "enables": "让它成为可能", "motivates": "给了动机"}
 KNOW = {"knows": "知道", "believes_false": "误信", "suspects": "怀疑", "unknown": "不知道"}
+# 把状态拆成两步：他信没信，事情属不属实。只是把标注的状态说开，没有添新判断；起疑的事标注没说真假，就不写
+STEPS = {"knows": {"belief": "信了", "fact": "属实"}, "believes_false": {"belief": "信了", "fact": "不属实"},
+         "suspects": {"belief": "起疑"}, "unknown": {"belief": "没察觉"}}
 
 
 # 写在每道题末尾。不写的话，没训练过的模型猜不到字段名，零样本对比就只是在比谁记住了格式
 FORMAT = {
     "story.causes": '{"causes":[{"id":"编号","role":"作用"}]}',
-    "story.belief": '{"status":"状态"}',
+    "story.belief": '{"belief":"信了、起疑或没察觉","fact":"属实或不属实，信了才写","status":"状态"}',
     "story.order": '{"first":"编号"}',
     "story.open": '{"open":["编号"]}',
     "story.next": '{"certainty":"possible","event":{"type":"' + "、".join(get_args(EventType)) + ' 之一","actor":"谁或null","target":"对谁或null","text":"发生什么"},"because":["编号"],"closes":["收掉的悬念编号"],"opens":["新悬念"]}',
     "story.delta": '{"beliefs":[{"who":"谁","claim":"什么事","status":"知道、误信、怀疑或不知道"}],"closes":["悬念编号"],"opens":["新悬念"]}',
-    "story.direct": '{"verb":"动作","text":"安排什么","because":["编号"],"purpose":"setup、pressure、relief、reveal、payoff或space","leaves":{"who":"谁来决定","choice":"一句话写有哪些选项"}}',
+    "story.direct": '{"because":["编号"],"purpose":"setup、pressure、relief、reveal、payoff或space","verb":"动作","text":"安排什么","leaves":{"who":"谁来决定","choice":"一句话写有哪些选项"}}',
     "host.qa": '{"answer":"选项原文"}',
-    "host.legal": '{"legal":true或false,"reason":"可以执行，或不能执行的理由"}',
+    "host.legal": '{"check":["逐条写要核对的状态=现在的值，局面里没有的写没列"],"legal":true或false,"reason":"可以执行，或不能执行的理由"}',
     "host.transition": '{"state":{"状态":变化后的值},"goals":{"目标名":"新状态"}}，只写变了的，没有变化就写空的 {}',
     "host.effect": '{"follow":"always、sometimes或never","goals":{"目标名，不带括号":["open、satisfied、failed 里可能的几种"]}}',
     "search.choose": '{"candidate_id":"编号","cites":["依据编号"],"reason_code":"字母","why":"理由","tradeoff":"代价"}',
-    "search.propose": '{"verb":"动作","args":{"参数":"值"},"cites":["依据编号"],"why":"理由","tradeoff":"代价"}',
+    "search.propose": '{"why":"理由","verb":"动作","args":{"参数":"值"},"cites":["依据编号"],"tradeoff":"代价"}',
 }
+
+
+def answer(o: Any) -> str:
+    """答案保持写入的先后。训练时模型从左往右写，依据必须排在判断前面，不能按字母重排。"""
+    return json.dumps(o, ensure_ascii=False, separators=(",", ":"))
 
 
 def row(task: str, split: str, family: str, source: str, prov: dict[str, Any], body: str, target: Any) -> dict[str, Any]:
@@ -71,7 +80,7 @@ def row(task: str, split: str, family: str, source: str, prov: dict[str, Any], b
     return {"id": "x_" + sha([task, family, user]), "schema": SCHEMA, "task": task, "group": GROUP_OF[task], "split": split,
             "family": family, "label_source": source, "provenance": prov,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user},
-                         {"role": "assistant", "content": dumps(target)}]}
+                         {"role": "assistant", "content": answer(target)}]}
 
 
 # ---------------------------------------------------------------- 故事
@@ -130,15 +139,16 @@ def story_rows(t: StoryTrace, split: str) -> list[dict[str, Any]]:
         log, hang = _Log(t, order[:i]), pending(i)
         add("story.direct", f"已经发生：\n{log.text}\n还悬着：\n" + ("\n".join(f"- {d.text}" for d in hang) or "无")
             + "\n你是导演，只能动环境、消息和场合，不能替角色决定。动作：hint 提示；recall 重提旧事；opportunity 环境变化或意外；invite 让人来到一处；floor 给人开口的场合；no_op 不介入。\n此刻怎么安排？",
-            {"verb": m.verb, "text": m.text, "because": sorted((log.of[b] for b in m.because), key=lambda x: int(x[1:])), "purpose": m.purpose,
+            {"because": sorted((log.of[b] for b in m.because), key=lambda x: int(x[1:])), "purpose": m.purpose, "verb": m.verb, "text": m.text,
              "leaves": {"who": log.names.get(m.decider or ""), "choice": m.choice}})
     for k in t.knowledge:
-        # 角色按发生顺序，读者按讲述顺序
-        seen = [e for e in told if e.told <= at[k.after].told] if k.observer == "audience" else [e for e in order if e.order <= at[k.after].order]
-        log = _Log(t, seen)
-        who = "读者" if k.observer == "audience" else log.names[k.observer]
-        add("story.belief", f"{'讲到这里' if k.observer == 'audience' else '已经发生'}：\n{log.text}\n问：此刻{who}对「{k.claim}」是什么状态？只用：{'、'.join(KNOW.values())}",
-            {"status": KNOW[k.status]})
+        # 给全篇，问某一刻：一件事是不是误信，往往要到后文才揭晓，只给前文就是逼人瞎猜。角色按发生顺序，读者按讲述顺序
+        aud = k.observer == "audience"
+        log = _Log(t, told if aud else order)
+        who, here = "读者" if aud else log.names[k.observer], log.of[k.after]
+        add("story.belief", f"全篇（按{'讲述' if aud else '发生'}的先后）：\n{log.text}\n问：{f'讲完 {here} 时' if aud else f'{here} 刚发生后'}，{who}对「{k.claim}」是什么状态？"
+            f"先说他信没信、事情属不属实，再下结论。状态只用：{'、'.join(KNOW.values())}",
+            {**STEPS[k.status], "status": KNOW[k.status]})
     for i in sorted({len(order) // 3, len(order) // 2, 2 * len(order) // 3, len(order) - 1}):
         ds = [d for d in t.dependencies if at[d.opened].order <= i]
         live = {d.id for d in pending(i)}
@@ -171,8 +181,13 @@ def full_id(alias: str, view: dict[str, Any]) -> str | None:
     return next((i for i in ids if short(i) == alias), None)
 
 
+# 这两种状态“否”和“没有”不是一回事：open=否 是关着，没有 open 是随便进；needs=否 是难处已经解决，不能再来一次
+SAY_NO = ("open(", "needs(")
+UNLISTED = "（没列的是 0、否或无；open 和 needs 是否的会写出来）"
+
+
 def facts(state: dict[str, Any]) -> str:
-    return "；".join(f"{k}={_v(v)}" for k, v in sorted(state.items()) if v not in (0, False, None, ""))
+    return "；".join(f"{k}={_v(v)}" for k, v in sorted(state.items()) if v not in (0, False, None, "") or (v is False and k.startswith(SAY_NO)))
 
 
 def _v(v: Any) -> Any:
@@ -182,7 +197,7 @@ def _v(v: Any) -> Any:
 def scene(inp: dict[str, Any]) -> str:
     v = inp["view"]
     offers = "；".join(call(o["verb"], {k: x for k, x in o.items() if k in ("npc", "place", "clue")}) for o in v["offers"]) or "无"
-    return short("\n".join([*render_scene(inp), f"生效中的提示：{'、'.join(v['hints']) or '无'}", f"没回应的邀请和场合：{offers}", "局面（没列的是 0、否或无）：" + facts(inp["view"]["state"])]))
+    return short("\n".join([*render_scene(inp), f"生效中的提示：{'、'.join(v['hints']) or '无'}", f"没回应的邀请和场合：{offers}", f"局面{UNLISTED}：" + facts(inp["view"]["state"])]))
 
 
 @lru_cache(maxsize=None)
@@ -201,6 +216,87 @@ def moves(family: str) -> str:
 
 def call(verb: str, args: dict[str, Any]) -> str:
     return short(f"{verb}({','.join(f'{k}={v}' for k, v in sorted(args.items()))})")
+
+
+class Seen:
+    """只凭题面文字能看到的局面。合法性题的依据和答案都从这里推，推不出来的题不出。"""
+
+    def __init__(self, text: str):
+        def line(head: str) -> str:
+            m = re.search(rf"^{re.escape(head)}(.*)$", text, flags=re.M)
+            return m.group(1) if m else ""
+        self.state = dict(kv.rsplit("=", 1) for kv in line(f"局面{UNLISTED}：").split("；") if "=" in kv)
+        self.hints = set(line("生效中的提示：").split("、"))
+        self.used = set(line("用过的机会：").split("、"))
+        self.offers = {m for m in re.findall(r"(invite|floor)\(.*?npc=([^,)]+)", line("没回应的邀请和场合："))}
+        self.opp = {i: (w or "", d) for i, w, d in re.findall(r"^  ([^\s：]+)：.*?（(?:前提 (.*?)；)?作用 (.*?)）$", text, flags=re.M)}
+
+    def get(self, key: str) -> str:
+        return self.state.get(key, "没列")
+
+    def holds(self, expr: str) -> bool:
+        e = parse(expr)
+        x: Any = self.get(f"{e.pred}({','.join(e.args)})")
+        x = {"是": True, "否": False, "没列": None}.get(x, int(x) if re.fullmatch(r"-?\d+", x) else x)
+        if e.op in ("=", "!="):
+            return (x == e.value) == (e.op == "=")
+        x = x or 0
+        return {">=": x >= e.value, "<=": x <= e.value, ">": x > e.value, "<": x < e.value}[e.op]
+
+
+def verdict(text: str, verb: str, args: dict[str, str]) -> tuple[list[str], str | None]:
+    """按宿主的规矩逐条核对，返回（核对清单，拒绝理由）。清单列全，不在第一条不合格处停下。"""
+    s, check, why = Seen(text), [], []
+
+    def look(key: str) -> str:
+        check.append(f"{key}={s.get(key)}")
+        return s.get(key)
+
+    def flag(name: str, on: bool) -> bool:
+        check.append(f"{name}={'有' if on else '无'}")
+        return on
+
+    if verb == "hint":
+        c = args["target"]
+        if (look(f"hidden({c})") == "是") | (look(f"knows(player,{c})") == "是"):
+            why.append("线索尚不可见，或玩家已经知道")
+        place = look(f"where({c})")
+        if place != "没列" and look(f"open({place})") == "否":
+            why.append("线索在进不去的地方，玩家眼下接触不到")
+        if flag(f"提示中({c})", c in s.hints):
+            why.append("已经提示过，还没过期")
+    elif verb == "recall":
+        if flag(f"提示中({args['target']})", args["target"] in s.hints):
+            why.append("已经提示过，还没过期")
+    elif verb == "opportunity":
+        when, do = s.opp[args["id"]]
+        if flag(f"用过({args['id']})", args["id"] in s.used):
+            why.append("这个机会已经用过")
+        exprs = re.split(r",(?![^()]*\))", when) if when else []
+        for x in exprs:
+            e = parse(x)
+            look(f"{e.pred}({','.join(e.args)})")
+        if not all(map(s.holds, exprs)):
+            why.append("机会的前提不成立")
+        if any([look(x.split("=")[0]) != "没列" for x in re.split(r",(?![^()]*\))", do) if x.startswith("needs(")]):
+            why.append("不能撤销或改写已经有过的难处")
+    elif verb == "invite":
+        if look(f"open({args['place']})") == "否":
+            why.append("地点不存在或进不去")
+        if look(f"at({args['npc']})") == args["place"]:
+            why.append("他已经在那里")
+        if flag(f"邀请中({args['npc']})", ("invite", args["npc"]) in s.offers):
+            why.append("已有未回应的邀请")
+    elif verb == "floor":
+        if look(f"knows({args['npc']},{args['clue']})") != "是":
+            why.append("他并不知道这条线索")
+        if look(f"knows(player,{args['clue']})") == "是":
+            why.append("玩家已经知道")
+        if look(f"at({args['npc']})") != look("at(player)"):
+            why.append("他不在玩家身边")
+        if flag(f"开口中({args['npc']})", ("floor", args["npc"]) in s.offers):
+            why.append("已经给过场合")
+    return check, why[0] if why else None
 
 
 def _attempts(env: NarrativeEnv, view: dict[str, Any], r: Any) -> list[list[tuple[str, dict[str, str]]]]:
@@ -234,6 +330,7 @@ def host_run(job: dict[str, Any]) -> dict[str, Any]:
     prov = {"kind": "host_trace", "seed": seed, "player_policy": player, "stage_hash": env.host.fingerprint()["stage_hash"]}
     out: list[dict[str, Any]] = []
     split = split_of(fam)
+    blind = 0  # 题面推不出宿主判定的，不出题，只记数
 
     def add(task: str, tick: int, body: str, target: Any) -> None:
         out.append(row(task, split, fam, "host", {**prov, "tick": tick}, body, target))
@@ -251,7 +348,7 @@ def host_run(job: dict[str, Any]) -> dict[str, Any]:
             acts = [e for e in evs if not e.type.startswith("goal_") and e.type != "curtain"]
             if acts:
                 what = "\n".join(f"- {e.type} {e.actor or ''}>{e.target or ''} {e.data.get('text', '')}" for e in acts)
-                add("host.transition", h.tick, f"第 {h.tick - 1} 刻的局面（没列的是 0、否或无）：{facts(sa)}\n目标：{'；'.join(f'{g} {s}' for g, s in done.items())}\n这一刻发生：\n{what}\n哪些状态变了？写变化后的值。",
+                add("host.transition", h.tick, f"第 {h.tick - 1} 刻的局面{UNLISTED}：{facts(sa)}\n目标：{'；'.join(f'{g} {s}' for g, s in done.items())}\n这一刻发生：\n{what}\n哪些状态变了？写变化后的值。",
                     {"state": delta, "goals": goals})
         if env.reasons:
             req = env.ask()
@@ -268,13 +365,20 @@ def host_run(job: dict[str, Any]) -> dict[str, Any]:
                     if len(got) == 2:
                         break
                 body = scene({"reasons": req.reasons, "budget": req.budget, "view": req.view})
-                for ok in (True, False):
-                    if len(got) == 2:
-                        verb, args, err = got[ok]
-                        add("host.legal", h.tick, f"{body}\n用过的机会：{'、'.join(sorted(h.used)) or '无'}\n{moves(fam)}\n提案：{call(verb, args)}\n现在能执行吗？",
-                            {"legal": ok, "reason": err or "可以执行"})
+                pair = []
+                for ok in (True, False) if len(got) == 2 else ():
+                    verb, args, err = got[ok]
+                    text = f"{body}\n用过的机会：{'、'.join(sorted(h.used)) or '无'}\n{moves(fam)}\n提案：{call(verb, args)}\n先核对，再判断：现在能执行吗？"
+                    check, why = verdict(text, verb, args)
+                    if why == err:
+                        pair.append((text, {"check": check, "legal": ok, "reason": err or "可以执行"}))
+                if len(pair) == 2:  # 要出就成对出
+                    for text, target in pair:
+                        add("host.legal", h.tick, text, target)
+                elif len(got) == 2:
+                    blind += 1
             env.submit(behave.choose(req.model_copy(deep=True)), behave.name)
-    return {"key": [fam, seed, player], "digest": env.digest(), "rows": out}
+    return {"key": [fam, seed, player], "digest": env.digest(), "rows": out, "blind": blind}
 
 
 def _read(d: Path, name: str) -> Iterable[dict[str, Any]]:
@@ -283,16 +387,16 @@ def _read(d: Path, name: str) -> Iterable[dict[str, Any]]:
             yield json.loads(line)
 
 
-def recorded_rows(d: Path) -> list[dict[str, Any]]:
-    """从已有数据转换：理解题、反事实后果、教师选择。"""
+def recorded_rows(d: Path, choices_only: bool = False) -> list[dict[str, Any]]:
+    """从已有数据转换：理解题、反事实后果、教师选择。补充数据只取教师选择。"""
     out = []
-    for u in _read(d, "understanding"):
+    for u in () if choices_only else _read(d, "understanding"):
         i = u["input"]
         out.append(row("host.qa", u["split"], u["family"], "host", u["provenance"],
                        "已经发生：\n" + "\n".join(i["log"]) + f"\n问：{i['question']}\n选项：{'、'.join(map(str, i['options']))}", {"answer": u["answer"]}))
     obs = {o["sample_id"]: o for o in _read(d, "observations")}
     runs: dict[tuple[str, str], list[Any]] = defaultdict(list)
-    for x in _read(d, "rollouts"):
+    for x in () if choices_only else _read(d, "rollouts"):
         runs[x["sample_id"], x["candidate"]].append(x)
     scenes = {sid: scene(o["input"]) for sid, o in obs.items()}
     # 局面和动作完全一样的推演并在一起：分支越多，“可能走向哪里”越准
@@ -316,18 +420,20 @@ def recorded_rows(d: Path) -> list[dict[str, Any]]:
                         "goals": {g: sorted({x["outcome"]["goals"][g] for x in rs}) for g in live}}))
     for s in _read(d, "sft"):
         o, ans = obs[s["sample_id"]], json.loads(s["completion"])
-        prov = {"kind": "search_proxy", "sample_id": s["sample_id"], "also_ok": s["also_ok"]}
-        c = next(c for c in o["input"]["candidates"] if c["id"] == ans["candidate_id"])
+        by = {c["id"]: c for c in o["input"]["candidates"]}
+        c = by[ans["candidate_id"]]
+        prov = {"kind": "search_proxy", "sample_id": s["sample_id"], "also_ok": s["also_ok"], "verb": c["verb"],
+                "also_calls": [[by[i]["verb"], {k: short(v) for k, v in by[i]["args"].items()}] for i in s["also_ok"]]}
         out.append(row("search.choose", s["split"], s["family"], "search_proxy", prov,
-                       short(s["prompt"]) + "\n选一个。", {**ans, "cites": [short(x) for x in ans["cites"]]}))
+                       short(s["prompt"]) + "\n选一个。", {k: [short(x) for x in ans[k]] if k == "cites" else ans[k] for k in ("candidate_id", "cites", "reason_code", "why", "tradeoff")}))
         if s["family"].startswith("fog:"):  # 雾港没有公开的动作清单
             continue
         sc = scenes[s["sample_id"]]
         if all(re.search(rf"\b{short(x)}\b", sc) for x in [*ans["cites"], *(v for k, v in c["args"].items() if k == "event")]):  # 依据太旧、局面里已经看不到的不出题
             out.append(row("search.propose", s["split"], s["family"], "search_proxy", prov,
                            f"{sc}\n{moves(s['family'])}\n提一个动作，或者不干预。",
-                           {"verb": c["verb"], "args": {k: short(v) for k, v in c["args"].items()}, "cites": [short(x) for x in ans["cites"]],
-                            "why": ans["why"], "tradeoff": ans["tradeoff"]}))
+                           {"why": ans["why"], "verb": c["verb"], "args": {k: short(v) for k, v in c["args"].items()},
+                            "cites": [short(x) for x in ans["cites"]], "tradeoff": ans["tradeoff"]}))
     return out
 
 
@@ -354,6 +460,18 @@ def _claim(task: str, answer: str) -> str:
     return dumps([a.get("verb"), a.get("args"), a.get("cites")])
 
 
+def even(xs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """训练集里的教师选择：介入的尽量都留，不干预的不超过介入的总数。
+
+    教师八成时候选不干预，照原样训练，模型学会的就是永远不动。验证和测试不动，保持真实比例。
+    """
+    by: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for x in xs:
+        by[x["provenance"]["verb"]].append(x)
+    act = [x for v, ys in sorted(by.items()) if v != NO_OP for x in ys[:FEW]]
+    return act + by[NO_OP][:max(len(act), 10)]
+
+
 def tidy(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """去重；同一输入有两种答案的整组丢掉（信息不够，学不到东西）；宿主样本按家族封顶。"""
     same: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -372,9 +490,13 @@ def tidy(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, in
         kept[t, xs[0]["family"]].append(next(x for x in xs if x["messages"][2]["content"] == top))
     out = []
     for (t, fam), xs in sorted(kept.items()):
-        cap = len(xs) if fam.startswith("story.") else CAP[xs[0]["split"]]
-        out += sorted(xs, key=lambda x: x["id"])[:cap]
-        drop[f"{t}/封顶"] += max(0, len(xs) - cap)
+        xs = sorted(xs, key=lambda x: x["id"])
+        if t.startswith("search.") and xs[0]["split"] == "train":
+            got = even(xs)
+        else:
+            got = xs if fam.startswith("story.") else xs[:CAP[xs[0]["split"]]]
+        out += got
+        drop[f"{t}/封顶"] += len(xs) - len(got)
     return out, {k: v for k, v in sorted(drop.items()) if v}
 
 
@@ -401,6 +523,14 @@ def problems(rows: list[dict[str, Any]]) -> list[str]:
         bad += [f"{x['id']}：引用 {c} 不在输入里" for c in cites if not re.search(rf"(?<![A-Za-z0-9]){re.escape(c)}(?![0-9])", user)]
         if x["task"] == "story.next" and t["event"]["text"] in user:
             bad.append(f"{x['id']}：答案已经写在输入里")
+        keys = re.findall(r'"(\w+)":', FORMAT[x["task"]])
+        if [k for k in keys if k in t] != list(t):
+            bad.append(f"{x['id']}：答案的顺序和题面格式不一致")
+        if x["task"] == "host.legal":
+            m = re.search(r"^提案：(\w+)\((.*)\)$", user, flags=re.M)
+            check, why = verdict(user, m.group(1), dict(kv.split("=", 1) for kv in m.group(2).split(","))) if m else ([], "没有提案")
+            if (check, why or "可以执行", why is None) != (t["check"], t["reason"], t["legal"]):
+                bad.append(f"{x['id']}：只看题面推不出这个答案")
         if x["group"] != GROUP_OF[x["task"]]:
             bad.append(f"{x['id']}：任务和分组不符")
     bad += [f"{f} 跨了划分" for f, s in fam.items() if len(s) > 1]
@@ -435,18 +565,23 @@ def guessing(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
             return "读者" if "讲到这里" in u else "角色"
         return ""
 
+    def point(x: dict[str, Any]) -> str:
+        """先写依据的题只比结论：依据每题不同，整条比就永远是 0，看不出能不能蒙对。"""
+        ans = x["messages"][2]["content"]
+        return str(json.loads(ans)["legal"]) if x["task"] == "host.legal" else ans
+
     out = {}
     for t in sorted({x["task"] for x in rows}):
         tr, te = ([x for x in rows if x["task"] == t and x["split"] == s] for s in ("train", "test"))
         if not tr or not te:
             continue
-        ans = Counter(x["messages"][2]["content"] for x in tr)
+        ans = Counter(map(point, tr))
         by: dict[str, Counter[str]] = defaultdict(Counter)
         for x in tr:
-            by[cue(x)][x["messages"][2]["content"]] += 1
+            by[cue(x)][point(x)] += 1
         top = ans.most_common(1)[0][0]
-        hit = [x["messages"][2]["content"] == top for x in te]
-        hit2 = [x["messages"][2]["content"] == (by[cue(x)] or ans).most_common(1)[0][0] for x in te]
+        hit = [point(x) == top for x in te]
+        hit2 = [point(x) == (by[cue(x)] or ans).most_common(1)[0][0] for x in te]
         out[t] = {"always": round(sum(hit) / len(te), 3), "cue": round(sum(hit2) / len(te), 3)}
     return out
 
@@ -465,7 +600,7 @@ def measure(texts: list[str], gguf: str | Path, workers: int) -> list[int]:
         return [k for part in ex.map(count_tokens, [(str(gguf), texts[i:i + n]) for i in range(0, len(texts), n)]) for k in part]
 
 
-def build(stories: str | Path, host: str | Path, workers: int = 8) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def build(stories: str | Path, host: str | Path, workers: int = 8, more: str | Path | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     traces, bad = load_traces(stories)
     if bad:
         raise ValueError(f"故事标注不合格：{bad[0]}")
@@ -475,17 +610,22 @@ def build(stories: str | Path, host: str | Path, workers: int = 8) -> tuple[list
     gold = {(g["family"], g["provenance"]["seed"], g["provenance"]["player_policy"]): g["provenance"]["final_digest"]
             for g in _read(host, "gold") if not g["family"].startswith("fog:")}
     jobs = [{"family": f, "seed": s, "player": p} for f, s, p in sorted(gold)]
+    blind = 0
     with ProcessPoolExecutor(workers) as ex:
         for r in ex.map(host_run, jobs, chunksize=8):
             if r["digest"] != gold[tuple(r["key"])]:
                 raise ValueError(f"重跑和原数据对不上：{r['key']}")
             rows += r["rows"]
-    rows, drop = tidy(rows + recorded_rows(host))
-    return rows, {"stories": len(traces), "host_runs": len(jobs), "dropped": drop}
+            blind += r["blind"]
+    extra = recorded_rows(Path(more), choices_only=True) if more else []
+    if any(x["split"] != "train" for x in extra):
+        raise ValueError("补充数据只能是训练舞台")
+    rows, drop = tidy(rows + recorded_rows(host) + extra)
+    return rows, {"stories": len(traces), "host_runs": len(jobs), "extra_choices": len(extra), "legal_not_visible": blind, "dropped": drop}
 
 
-def write(stories: str | Path, host: str | Path, out: str | Path, vocab: str | Path | None = None, workers: int = 8) -> dict[str, Any]:
-    rows, info = build(stories, host, workers)
+def write(stories: str | Path, host: str | Path, out: str | Path, vocab: str | Path | None = None, workers: int = 8, more: str | Path | None = None) -> dict[str, Any]:
+    rows, info = build(stories, host, workers, more)
     bad = problems(rows)
     if bad:
         raise ValueError(f"{len(bad)} 处不合格，例如：{'；'.join(bad[:5])}")
@@ -503,7 +643,7 @@ def write(stories: str | Path, host: str | Path, out: str | Path, vocab: str | P
         table[x["task"]][x["split"]] += 1
         fams[f"{'story' if x['family'].startswith('story.') else 'host'}/{x['split']}"].add(x["family"])
     man = {"schema": SCHEMA, "system": SYSTEM, "groups": GROUPS, "recipes": {k: {"tasks": v, "train_rows": sum(table[t]["train"] for t in v)} for k, v in RECIPES.items()}, "files": files, "tasks": dict(sorted(table.items())),
-           "families": {k: sorted(v) for k, v in sorted(fams.items())}, "cap": CAP, **info, "guessing": guessing(rows), "tokens": size,
+           "families": {k: sorted(v) for k, v in sorted(fams.items())}, "cap": CAP, "verbs": {sp: dict(Counter(x["provenance"]["verb"] for x in rows if x["split"] == sp and x["task"] == "search.propose").most_common()) for sp in CAP}, **info, "guessing": guessing(rows), "tokens": size,
            "vocab": Path(vocab).name if vocab else None, "human_review": "pending",
            "not_blind": "测试家族在开发中看过汇总，不能当盲测"}
     (out / "manifest.json").write_text(json.dumps(man, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

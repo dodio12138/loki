@@ -79,6 +79,48 @@ def test_legality_has_both_answers_and_no_guesswork(host):
     assert not any(ans(x)["reason"] in sft.OPAQUE for x in xs)
 
 
+def test_legality_can_be_worked_out_from_the_text_alone(host):
+    xs = [x for x in host["rows"] if x["task"] == "host.legal"]
+    assert host["blind"] == 0 and all(ans(x)["check"] for x in xs)
+    x = next(x for x in xs if "邀请中" in ask(x) + str(ans(x)) and not ans(x)["legal"])
+    who = ans(x)["check"][1].split("=")[0]  # at(某人)
+    moved = {**x, "messages": [x["messages"][0], {**x["messages"][1], "content": ask(x).replace(f"{who}=", f"{who}=nowhere_")}, x["messages"][2]]}
+    assert any("推不出" in p for p in sft.problems([moved]))
+
+
+def test_closed_is_told_apart_from_unlisted():
+    assert sft.facts({"open(a)": False, "hidden(b)": False, "needs(c,d)": False, "at(e)": "a"}) == "at(e)=a；needs(c,d)=否；open(a)=否"
+
+
+def test_reasons_come_before_the_verdict():
+    order = {t: __import__("re").findall(r'"(\w+)":', f) for t, f in sft.FORMAT.items()}
+    assert order["host.legal"].index("check") < order["host.legal"].index("legal")
+    assert order["story.belief"][-1] == "status" and order["search.propose"][:2] == ["why", "verb"]
+    swapped = one(target={"cites": [], "why": "x", "verb": "no_op", "args": {}, "tradeoff": "y"})
+    assert any("顺序" in p for p in sft.problems([swapped]))
+
+
+def test_belief_questions_show_how_the_story_turned_out():
+    texts = [e["summary"] for e in trace()["events"]]
+    xs = [x for x in story() if x["task"] == "story.belief"]
+    assert xs and all(t in ask(x) for x in xs for t in texts)
+    for x in xs:
+        a = ans(x)
+        assert ("fact" in a) == (a["belief"] == "信了") == (a["status"] in ("知道", "误信"))
+
+
+def choice(verb, i, split="train"):
+    return sft.row("search.propose", split, "f", "x", {"verb": verb}, f"局面 {verb}{i}", {"verb": verb, "args": {}, "cites": []})
+
+
+def test_training_choices_are_not_mostly_hands_off():
+    many = [choice("no_op", i) for i in range(90)] + [choice("hint", i) for i in range(20)] + [choice("floor", i) for i in range(sft.FEW + 5)]
+    got = sft.Counter(ans(x)["verb"] for x in sft.tidy(many)[0])
+    assert got == {"no_op": 20 + sft.FEW, "hint": 20, "floor": sft.FEW}
+    val = [choice("no_op", i, "val") for i in range(50)] + [choice("hint", 0, "val")]
+    assert len(sft.tidy(val)[0]) == 51  # 验证集保持原来的比例
+
+
 def test_short_ids_can_be_restored():
     view = {"events": [{"id": "actual:e0007"}], "projection": {"D": [{"refs": ["actual:e0002"]}]}}
     assert sft.short("依据:actual:e0007,actual:e0012；e00046") == "依据:e7,e12；e00046"
@@ -101,7 +143,7 @@ def test_lineage_must_share_a_split(tmp_path, monkeypatch):
 
 
 def one(task="search.propose", user="e1 你好", target=None, split="train", family="f"):
-    return sft.row(task, split, family, "x", {}, user, target or {"cites": ["e1"]})
+    return sft.row(task, split, family, "x", {"verb": "hint"}, user, target or {"cites": ["e1"]})
 
 
 @pytest.mark.parametrize("rows,why", [

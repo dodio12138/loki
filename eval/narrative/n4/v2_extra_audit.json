@@ -1,0 +1,105 @@
+{
+ "ok": true,
+ "problems": [],
+ "rows": {
+  "observations": 5448,
+  "labels": 5448,
+  "rollouts": 175080,
+  "rejected": 1616,
+  "understanding": 11006,
+  "gold": 1824,
+  "sft": 3984,
+  "preferences": 40145
+ },
+ "samples_by_split": {
+  "train": 5448
+ },
+ "samples_by_mechanism": {
+  "mystery": 1945,
+  "reciprocity": 2118,
+  "collective": 1385
+ },
+ "samples_by_family": {
+  "archive_room": 239,
+  "bad_debt": 313,
+  "bell_cat": 367,
+  "chain_gift": 408,
+  "crossed_gifts": 73,
+  "false_alibi": 309,
+  "hidden_profile": 184,
+  "jury_room": 431,
+  "melting_ice": 223,
+  "no_culprit": 161,
+  "proud_smith": 375,
+  "rope_team": 168,
+  "sealed_letter": 459,
+  "split_guild": 24,
+  "split_witness": 303,
+  "two_beds": 415,
+  "two_keys": 251,
+  "water_council": 211,
+  "winter_loan": 534
+ },
+ "candidates_per_sample": 5.36,
+ "min_candidates": 2,
+ "pairs": {
+  "uncertain": 29939,
+  "depends": 2510,
+  "prefer": 20938,
+  "tie": 16697
+ },
+ "best": {
+  "act": 2339,
+  "no_op": 2062,
+  "tie_with_no_op": 1047
+ },
+ "preferences": {
+  "total": 20938,
+  "cost_only": 1793,
+  "noop_chosen": 5361,
+  "noop_rejected": 957,
+  "basis": {
+   "A": 10027,
+   "P": 8840,
+   "C": 7859,
+   "T": 5847,
+   "cost": 1793,
+   "F": 1766,
+   "I": 1584,
+   "M": 1213
+  }
+ },
+ "verbs_best": {
+  "opportunity": 1550,
+  "no_op": 3109,
+  "hint": 1688,
+  "invite": 315,
+  "recall": 304,
+  "floor": 21
+ },
+ "understanding_tasks": {
+  "direct_cause": 3399,
+  "cause_or_sequence": 1719,
+  "motive": 1007,
+  "who_knows": 1920,
+  "goal_status": 2688,
+  "open_dependency": 273
+ },
+ "understanding_majority": {
+  "who_knows": 0.5,
+  "goal_status": 0.49,
+  "open_dependency": 0.2,
+  "cause_or_sequence": 0.54,
+  "direct_cause": 0.11,
+  "motive": 0.56
+ },
+ "goal_outcomes": {
+  "failed": 979,
+  "open": 519,
+  "satisfied": 1574
+ },
+ "best_position_z": 0.22,
+ "replayed_samples": 35,
+ "duplicates_dropped": 617,
+ "faults": 0
+}

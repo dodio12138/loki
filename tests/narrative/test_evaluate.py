@@ -61,6 +61,19 @@ def test_co_optimal_choice_is_right(rows):
     assert [ev.judge(x, json.dumps({"candidate_id": c}))["score"] for c in ("c0", "c1", "c2")] == [0.0, 1.0, 1.0]
 
 
+def test_co_optimal_proposal_is_right():
+    x = sft.row("search.propose", "val", "f", "x", {"also_calls": [["floor", {"npc": "a"}]]}, "e1", {"verb": "hint", "args": {"target": "b"}, "cites": []})
+    score = lambda v, a: ev.judge(x, json.dumps({"verb": v, "args": a}))["score"]
+    assert (score("hint", {"target": "b"}), score("floor", {"npc": "a"}), score("floor", {"npc": "b"}), score("no_op", {})) == (1.0, 1.0, 0.0, 0.0)
+
+
+def test_legality_shows_whether_the_evidence_was_copied_right(rows):
+    x = next(x for x in rows if x["task"] == "host.legal" and not json.loads(x["messages"][2]["content"])["legal"])
+    w = json.loads(x["messages"][2]["content"])
+    s = ev.judge(x, json.dumps({**w, "check": []}, ensure_ascii=False))
+    assert s["check"] == 0.0 and s["score"] == 1.0
+
+
 def test_differing_from_the_original_story_is_not_an_error(rows):
     x = next(x for x in rows if x["task"] == "story.next")
     s = ev.judge(x, json.dumps({"event": {"type": "wait", "actor": None, "text": "谁也没动"}, "because": ["E1"], "closes": [], "opens": []}))

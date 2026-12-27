@@ -197,7 +197,7 @@ def cmd_agency(a: argparse.Namespace) -> None:
 
 def cmd_data(a: argparse.Namespace) -> None:
     from loki.training.dataset import generate
-    man = generate(a.out, a.seeds, workers=a.workers, families=a.families.split(",") if a.families else None)
+    man = generate(a.out, a.seeds, a.seed0, workers=a.workers, families=a.families.split(",") if a.families else None)
     print(json.dumps({k: v["rows"] for k, v in man["files"].items()}, ensure_ascii=False), f"{man['seconds']}s")
 
 
@@ -217,7 +217,7 @@ def cmd_stories(a: argparse.Namespace) -> None:
 
 def cmd_sft(a: argparse.Namespace) -> None:
     from loki.training.sft import samples, write
-    man = write(a.stories, a.host, a.out, a.vocab, a.workers)
+    man = write(a.stories, a.host, a.out, a.vocab, a.workers, a.more)
     if a.samples:
         Path(a.samples).write_text(samples(a.out), encoding="utf-8")
     print(json.dumps({k: man[k] for k in ("files", "tasks", "dropped", "tokens")}, ensure_ascii=False, indent=1))
@@ -288,6 +288,7 @@ def main(argv: list[str]) -> None:
     s = sub.add_parser("data", help="生成三类数据")
     s.add_argument("--out", required=True)
     s.add_argument("--seeds", type=int, default=2)
+    s.add_argument("--seed0", type=int, default=0, help="从第几个种子开始；补数据时接着原来的往后排")
     s.add_argument("--families")
     s.add_argument("--workers", type=int, default=8)
     s.set_defaults(fn=cmd_data)
@@ -306,6 +307,7 @@ def main(argv: list[str]) -> None:
     s.add_argument("--host", required=True)
     s.add_argument("--out", required=True)
     s.add_argument("--vocab", help="GGUF 文件，只读词表，用来量长度")
+    s.add_argument("--more", help="补充的训练舞台数据，只取里面的教师选择")
     s.add_argument("--samples", help="另写一份给人读的小样")
     s.add_argument("--workers", type=int, default=8)
     s.set_defaults(fn=cmd_sft)

@@ -63,6 +63,15 @@ python -m loki.training.evaluate DATA --split val --pred zero=runs/zero/pred_val
 
 挑检查点用的也是这个验证集，成绩会略偏高。中途会话被 Kaggle 取消过一次，原因没查明；`predict` 从第 1,600 步的存档续跑到底，最好的检查点在第 400 步，不受影响。连同试跑共用额度约 6.5 小时。
 
+## 第二轮（方案已定，还没跑）
+
+数据换成 `loki-sft/3`（`data/narrative/sft_v5`），改了什么见 [格式说明](sft_format.md)。**题目和评分都变了，成绩不能和第一轮的数字直接比。**
+
+- 及格线按新验证集重算：表面规则 **0.518**，最常见答案 0.342（`eval/narrative/n4/sft_v5_baselines_val.json`）。零样本重跑。过线标准不变。
+- 步数 2,000 → 800，每 200 步验证一次。
+- 第一轮存下的 `core_search` 模型也在新验证集上答一遍，这样才看得出是数据改好了，还是题目变容易了。
+- 除了总分，重点看四处：合法性的判断和 `check` 抄得对不对、该介入时介入了没有、误信、故事因果。前三处针对性地改了数据，故事因果没动，拿来当对照。
+
 ## 显卡试跑（2026-12-26，`eval/narrative/n4/sft_smoke.json`）
 
 ```bash

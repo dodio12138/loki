@@ -82,6 +82,8 @@ def _key(name: str) -> Callable[..., dict[str, float]]:
 def _legal(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
     ok = g.get("legal") is w["legal"]
     out = {"score": float(ok)}
+    if "check" in w:
+        out["check"] = f1(_set(g.get("check")), _set(w["check"]))  # 依据抄对了没有；和判断分开看，才知道错在哪一步
     if not w["legal"]:
         out["reason"] = float(ok and g.get("reason") == w["reason"])
     return out
@@ -106,9 +108,10 @@ def _choose(g: dict[str, Any], w: dict[str, Any], x: dict[str, Any]) -> dict[str
     return {"score": float(g.get("candidate_id") in {w["candidate_id"], *x["provenance"].get("also_ok", [])})}
 
 
-def _propose(g: dict[str, Any], w: dict[str, Any], _: Any) -> dict[str, float]:
-    verb = float(g.get("verb") == w["verb"])
-    out = {"score": float(bool(verb) and _dict(g.get("args")) == w["args"]), "verb": verb}
+def _propose(g: dict[str, Any], w: dict[str, Any], x: dict[str, Any]) -> dict[str, float]:
+    # 和选择题一样，教师认为并列最好的都算对
+    ok = [[w["verb"], w["args"]], *x["provenance"].get("also_calls", [])]
+    out = {"score": float([g.get("verb"), _dict(g.get("args"))] in ok), "verb": float(g.get("verb") in [v for v, _ in ok])}
     if w["verb"] != "no_op":
         out["act_when_needed"] = float(g.get("verb") in VERBS and g.get("verb") != "no_op")
     return out
