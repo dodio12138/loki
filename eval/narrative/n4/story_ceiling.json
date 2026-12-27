@@ -1,0 +1,84 @@
+{
+ "note": "7 个验证故事重标一遍，量标签本身的一致度。两个标注者互不通气，看不到原标注。都是模型，不是真人。甲答悬念题时用了自己对原作讲述顺序的了解。",
+ "date": "2026-12-27",
+ "questions": {
+  "story.causes": 126,
+  "story.belief": 101,
+  "story.open": 25
+ },
+ "annotators": {
+  "a": "Claude Opus 5.6",
+  "b": "Claude Sonnet"
+ },
+ "agreement": {
+  "a_vs_label": {
+   "story.causes": 0.8,
+   "story.belief": 0.932,
+   "story.open": 0.944,
+   "cause_role": 0.67
+  },
+  "b_vs_label": {
+   "story.causes": 0.78,
+   "story.belief": 0.958,
+   "story.open": 0.891,
+   "cause_role": 0.652
+  },
+  "a_vs_b": {
+   "story.causes": 0.876,
+   "story.belief": 0.953,
+   "story.open": 0.909,
+   "cause_role": 0.849
+  },
+  "surface_vs_label": {
+   "story.causes": 0.591,
+   "story.belief": 0.54,
+   "story.open": 0.639
+  }
+ },
+ "models_round2": {
+  "core": {
+   "story.causes": 0.588,
+   "story.belief": 0.651,
+   "story.open": 0.589
+  },
+  "core_search": {
+   "story.causes": 0.568,
+   "story.belief": 0.63,
+   "story.open": 0.631
+  },
+  "round1_core_search": {
+   "story.causes": 0.573,
+   "story.belief": 0.71,
+   "story.open": 0.589
+  }
+ },
+ "causes_with_earlier_origin": {
+  "n": 98,
+  "a": 0.759,
+  "b": 0.752,
+  "a_vs_b": 0.871,
+  "surface": 0.474
+ },
+ "both_annotators_vs_label": {
+  "都写了而原标注没有": 18,
+  "原标注有而两人都没写": 57,
+  "原标注的因果总数": 247
+ },
+ "role_counts": {
+  "label": {
+   "让它成为可能": 115,
+   "给了动机": 102,
+   "直接造成": 30
+  },
+  "a": {
+   "直接造成": 82,
+   "让它成为可能": 63,
+   "给了动机": 60
+  },
+  "b": {
+   "给了动机": 82,
+   "直接造成": 74,
+   "让它成为可能": 68
+  }
+ }
+}
