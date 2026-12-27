@@ -3,6 +3,7 @@
     python sft_run.py zero  --data DIR --out RUN                      # 不训练，直接答题
     python sft_run.py train --data DIR --out RUN --recipe core        # 训练；同一条命令重跑就接着跑
     python sft_run.py eval  --data DIR --out RUN --split val          # 用训好的适配器答题
+    python sft_run.py probe --data DIR --out RUN                      # 拿最长的样本试一步，看显存够不够
 
 - 中断不丢：检查点先写临时文件再改名；预测逐批追加，重跑跳过已答的。
 - 训练顺序由种子和步数完全决定，续跑和一口气跑完用的是同一串样本。
@@ -15,6 +16,7 @@ torch / transformers / peft 只在真正运行时才导入；上面几条的逻�
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -69,6 +71,17 @@ def shares(sources: Iterable[str], story: float) -> dict[str, float]:
         return {s: float(k) for s, k in n.items()}
     rest = sum(k for s, k in n.items() if s != "story")
     return {s: story if s == "story" else (1 - story) * k / rest for s, k in n.items()}
+
+
+def some_stories(rows: list[dict[str, Any]], n: int | None) -> list[dict[str, Any]]:
+    """只留 n 个故事家族，别的来源不动。按名字的哈希挑，少的那份总是多的那份的一部分。"""
+    if n is None:
+        return rows
+    fams = sorted({x["family"] for x in rows if source(x) == "story"}, key=lambda f: hashlib.sha256(f.encode()).hexdigest())
+    if n > len(fams):
+        raise ValueError(f"只有 {len(fams)} 个故事家族")
+    keep = set(fams[:n])
+    return [x for x in rows if source(x) != "story" or x["family"] in keep]
 
 
 def prompt_text(tok: Any, row: dict[str, Any]) -> str:
@@ -253,7 +266,8 @@ def train(a: argparse.Namespace, until: float) -> bool:
     man = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
     tasks = set(man["recipes"][a.recipe]["tasks"])
     cfg = {"model": a.model, "recipe": a.recipe, "data": data_id(data), "steps": a.steps, "batch": a.batch, "accum": a.accum, "lr": a.lr,
-           "warmup": a.warmup, "seed": a.seed, "limit": a.limit, "story_share": a.story_share, "r": a.r, "alpha": a.alpha, "dropout": a.dropout}
+           "warmup": a.warmup, "seed": a.seed, "limit": a.limit, "story_share": a.story_share, "r": a.r, "alpha": a.alpha, "dropout": a.dropout,
+           **({"story_families": a.story_families} if a.story_families else {})}
     settle_config(out, cfg)
     if (out / "done.json").exists():
         print("已经训练完，直接用 eval")
@@ -261,7 +275,7 @@ def train(a: argparse.Namespace, until: float) -> bool:
     ck = last_checkpoint(out)
     torch.manual_seed(a.seed)
     tok, m = load(a.model, ck, True, {"r": a.r, "lora_alpha": a.alpha, "lora_dropout": a.dropout})
-    rows = [x for x in read(data / "train.jsonl") if x["task"] in tasks]
+    rows = some_stories([x for x in read(data / "train.jsonl") if x["task"] in tasks], a.story_families)
     enc = [encode(tok, x, a.limit) for x in rows]
     keep = [i for i, e in enumerate(enc) if e]
     dropped = len(rows) - len(keep)
@@ -328,9 +342,41 @@ def train(a: argparse.Namespace, until: float) -> bool:
     return True
 
 
+def probe(a: argparse.Namespace) -> None:
+    """最长的样本训练一步、算一批验证、答一批题，各报显存峰值。不留任何结果。"""
+    import torch
+    tok, m = load(a.model, None, True, {"r": a.r, "lora_alpha": a.alpha, "lora_dropout": a.dropout})
+    data = Path(a.data)
+    enc = sorted((e for x in read(data / "train.jsonl") if (e := encode(tok, x, a.limit))), key=lambda e: -len(e["input_ids"]))
+    val = sorted(read(data / "val.jsonl"), key=lambda x: -len(x["messages"][1]["content"]))
+
+    def peak(what: str, t: float) -> None:
+        note(Path(a.out), event="probe", what=what, seconds=round(time.time() - t, 1), peak_gb=round(torch.cuda.max_memory_allocated() / 2**30, 2))
+        torch.cuda.reset_peak_memory_stats()
+
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    opt = torch.optim.AdamW([p for p in m.parameters() if p.requires_grad], lr=a.lr)
+    scaler = torch.amp.GradScaler("cuda")
+    t = time.time()
+    m.train()
+    for i in range(a.accum):
+        scaler.scale(loss_of(m, pad(enc[i * a.batch:(i + 1) * a.batch], tok.pad_token_id))[0]).backward()
+    scaler.step(opt)
+    peak("训练一步", t)
+    opt.zero_grad(set_to_none=True)
+    t = time.time()
+    val_loss(tok, m, val[:a.answer_batch], a.limit, a.answer_batch)
+    peak("验证一批", t)
+    t = time.time()
+    tmp = Path(a.out) / "probe.jsonl"
+    answer(tok, m, val[:a.answer_batch], tmp, a.answer_batch, t + 3600, lambda **kw: None)
+    tmp.unlink()
+    peak("答题一批", t)
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["zero", "train", "eval"])
+    p.add_argument("mode", choices=["zero", "train", "eval", "probe"])
     p.add_argument("--data", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--model", default=MODEL)
@@ -346,6 +392,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--limit", type=int, default=1536, help="超过这个长度的样本不用")
     p.add_argument("--story-share", type=float, default=0.4)
+    p.add_argument("--story-families", type=int, help="只用这么多个故事家族，看故事多少有没有影响")
     p.add_argument("--r", type=int, default=16)
     p.add_argument("--alpha", type=int, default=32)
     p.add_argument("--dropout", type=float, default=0.05)
@@ -355,6 +402,8 @@ def main(argv: list[str] | None = None) -> None:
     a = p.parse_args(argv)
     until = time.time() + a.hours * 3600
     out = Path(a.out)
+    if a.mode == "probe":
+        return probe(a)
     if a.mode == "train":
         raise SystemExit(0 if train(a, until) else 3)
     rows = read(Path(a.data) / f"{a.split}.jsonl")

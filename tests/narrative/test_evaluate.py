@@ -134,6 +134,15 @@ def test_plan_is_repeatable_and_respects_shares():
     assert max(seen) - min(seen) <= 1  # 轮着来，不偏心
 
 
+def test_fewer_stories_is_a_nested_subset_and_leaves_the_rest_alone():
+    rows = [{"task": "story.next", "family": f"s{i}"} for i in range(10) for _ in range(3)] + [{"task": "host.qa", "family": "h"}] * 5
+    fams = lambda n: {x["family"] for x in run.some_stories(rows, n) if x["family"] != "h"}
+    assert len(fams(3)) == 3 and fams(3) < fams(6) and run.some_stories(rows, None) == rows
+    assert sum(x["family"] == "h" for x in run.some_stories(rows, 3)) == 5
+    with pytest.raises(ValueError):
+        run.some_stories(rows, 11)
+
+
 def test_single_source_recipe_needs_no_share():
     assert run.shares(["host"] * 3, 0.4) == {"host": 3.0}
 

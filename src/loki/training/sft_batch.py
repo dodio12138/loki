@@ -3,6 +3,7 @@
     python sft_batch.py --data DIR --out DIR --queue zero,core_search,predict --queue core,understand --seed 0
 
 每个 --queue 占一块显卡，里面的组依次跑：训练，再答验证集。一组出错不影响别的组。
+组名后面加点号是变体，参数由 --set 给：--set "big=--model X --batch 1" 配 core_search.big。
 写成 old:目录 的，是拿以前训练好的模型来答现在的题，不训练。
 自己从不以失败退出：后台运行一旦失败，已经跑完的结果可能也拿不到。成败写在 status.json。
 同一条命令重跑会接着上次的做。只碰验证集。
@@ -13,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -34,11 +36,16 @@ def main() -> None:
     p.add_argument("--data", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--queue", action="append", required=True, help="一块显卡上依次跑的组，逗号隔开；zero 是零样本")
+    p.add_argument("--set", action="append", default=[], metavar="名字=参数", help="变体的额外参数，训练和答题都会带上")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--hours", type=float, default=8.5, help="总时限，到点各组存盘停下")
     p.add_argument("--steps", type=int, default=800)
     p.add_argument("--check", type=int, default=200)
     a = p.parse_args()
+    extra = {k: shlex.split(v) for k, v in (x.split("=", 1) for x in a.set)}
+    for n in ",".join(a.queue).split(","):  # 写错变体名，要在开跑前就停
+        if not n.startswith("old:") and "." in n and n.split(".")[1] not in extra:
+            raise SystemExit(f"没有定义变体 {n}")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     end = time.time() + a.hours * 3600
@@ -62,8 +69,10 @@ def main() -> None:
     def work(gpu: int, names: list[str]) -> None:
         for n in names:
             try:
-                if n == "zero":
-                    step(gpu, "zero", "zero", "--split", "val")
+                recipe, _, kind = n.partition(".") if not n.startswith("old:") else (n, "", "")
+                more = extra.get(kind, [])
+                if recipe == "zero":
+                    step(gpu, n, "zero", "--split", "val", *more)
                     continue
                 if n.startswith("old:"):
                     was = Path(n[4:])
@@ -74,9 +83,9 @@ def main() -> None:
                     step(gpu, name, "eval", "--split", "val")
                     continue
                 run = f"{n}_s{a.seed}"
-                if step(gpu, run, "train", "--recipe", n, "--seed", a.seed, "--steps", a.steps, "--check", a.check):
+                if step(gpu, run, "train", "--recipe", recipe, "--seed", a.seed, "--steps", a.steps, "--check", a.check, *more):
                     shutil.rmtree(out / run / "last", ignore_errors=True)  # 训练完了，续跑用的存档不再需要
-                    step(gpu, run, "eval", "--split", "val")
+                    step(gpu, run, "eval", "--split", "val", *more)
             except Exception as e:  # noqa: BLE001 一组出错，后面的照跑
                 say(f"显卡 {gpu}｜{n} 出错：{e!r}")
 
