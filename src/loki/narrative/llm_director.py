@@ -26,6 +26,18 @@ SYSTEM = """你是一局互动故事的主持人。你不能替任何人做决�
 只输出 JSON：{"reason":"一两句话的理由","choice":"候选编号"}"""
 
 
+FORESEE = """你是一局互动故事的主持人。你不能替任何人做决定，也不能直接达成目标，只能在合适的时候改动一点环境。人物会按“人物的脾气”里写的作出反应，不会做别的。
+记住：
+- “你能做的”里那些事，你不选就不会发生。只有局面里写明“第几拍自己……”的才会自己发生。
+- 选了，下一拍人物就开始反应，效果会一直留着。每个机会只能用一次。这次不选，通常隔两三拍才会再问你。
+- 有的事要先做一件、等它见效，再做另一件。
+每次先推演再选：
+1. rest：什么都不做，照局面里的数字一拍一拍往下推，到最后目标成不成，卡在哪。
+2. options：每个能做的事各写一条。rule 照抄“人物的脾气”里管这件事的那句原话；then 写照眼下的局面，谁接着会做什么；end 写“成”“坏事”“没用”或“现在早了”。
+3. choice：rest 能成，而且没人会来搅，就什么都不做；rest 成不了，就选 end 是“成”的，或者为它铺路的那一件。
+只输出 JSON：{"rest":"……","options":[{"id":"候选编号","rule":"原话","then":"……","end":"成"}],"choice":"候选编号"}"""
+
+
 class Spent(Exception):
     """到了花费上限。"""
 
@@ -60,21 +72,23 @@ def read_choice(text: str, req: Request) -> tuple[str, str] | None:
         c = str(d["choice"]).strip()
     except (ValueError, KeyError, TypeError):
         return None
-    return (c, str(d.get("reason", ""))) if c in {x.id for x in req.candidates} else None
+    why = str(d.get("reason") or f"不动：{d.get('rest', '')}｜" + "｜".join(f"{o.get('id')} {o.get('then')} → {o.get('end')}" for o in d.get("options") or [] if isinstance(o, dict)))
+    return (c, why) if c in {x.id for x in req.candidates} else None
 
 
 class LlmDirector:
     privileged = False
 
-    def __init__(self, stage: str, ask: Callable[[str, str], str], brief: bool = True):
-        self.stage, self.ask, self.brief, self.name = stage, ask, brief, "llm" if brief else "llm-nobrief"
+    def __init__(self, stage: str, ask: Callable[[str, str], str], brief: bool = True, foresee: bool = False):
+        self.stage, self.ask, self.brief, self.system = stage, ask, brief, FORESEE if foresee else SYSTEM
+        self.name = "llm" + ("-foresee" if foresee else "") + ("" if brief else "-nobrief")
         self.told: Callable[[], list[str]] = list
         self.log: list[dict[str, Any]] = []
 
     def choose(self, req: Request, env: NarrativeEnv | None = None) -> Choice:
         got = None
         for _ in range(2):
-            text = self.ask(SYSTEM, prompt(self.stage, req, self.told(), self.brief))
+            text = self.ask(self.system, prompt(self.stage, req, self.told(), self.brief))
             if got := read_choice(text, req):
                 break
         cid, why = got or (noop(req).id, "")
@@ -88,8 +102,8 @@ def tell_so_far(env: NarrativeEnv) -> list[str]:
     return [f"第 {e.tick} 拍：{e.data['text']}" for e in env.host.loki.memory.chronicle if e.data.get("text") and not e.type.startswith("goal_")]
 
 
-def play(stage: str, seed: int, player: str, ask: Callable[[str, str], str], brief: bool) -> dict[str, Any]:
-    env, d = NarrativeEnv(stage, seed, player), LlmDirector(stage, ask, brief)
+def play(stage: str, seed: int, player: str, ask: Callable[[str, str], str], brief: bool, foresee: bool = False) -> dict[str, Any]:
+    env, d = NarrativeEnv(stage, seed, player), LlmDirector(stage, ask, brief, foresee)
     d.told = lambda: tell_so_far(env)
     while (req := env.next_decision()) is not None:  # 不走 env.run：那里会吞掉到上限的信号，当成不干预记进成绩
         env.submit(d.choose(req), d.name)
@@ -139,6 +153,7 @@ def main() -> None:
     p.add_argument("--model", default="deepseek-flash")
     p.add_argument("--thinking", action="store_true")
     p.add_argument("--no-brief", action="store_true")
+    p.add_argument("--foresee", action="store_true", help="先写不动会怎样、每个选项会怎样，再选")
     p.add_argument("--cap", type=float, default=4.0, help="这个目录累计最多花几元")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--out", required=True)
@@ -150,13 +165,13 @@ def main() -> None:
 
     def one(g: tuple[str, int, str]) -> dict[str, Any]:
         try:
-            return play(*g, ask, not a.no_brief)
+            return play(*g, ask, not a.no_brief, a.foresee)
         except Exception as e:  # noqa: BLE001  网络断了或到了上限：这一局作废，如实记下
             return {"stage": g[0], "seed": g[1], "player": g[2], "error": f"{type(e).__name__}: {e}"[:200]}
 
     with ThreadPoolExecutor(a.workers) as ex:
         rows = list(ex.map(one, todo))
-    name = f"{a.model}{'+think' if a.thinking else ''}{'-nobrief' if a.no_brief else ''}-{a.seed0}.json"
+    name = f"{a.model}{'+think' if a.thinking else ''}{'-foresee' if a.foresee else ''}{'-nobrief' if a.no_brief else ''}-{a.seed0}.json"
     (out / name).write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     good = [r for r in rows if "error" not in r]
     print(f"{name}：{len(good)}/{len(rows)} 局跑完，成 {sum(r['ok'] for r in good) / max(1, len(good)):.2f}，问 {sum(r['asked'] for r in good)} 次，"

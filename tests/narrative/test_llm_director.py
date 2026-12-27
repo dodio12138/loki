@@ -43,3 +43,13 @@ def test_running_out_of_money_stops_the_game():
 def test_players_take_turns():
     g = d.games(EXAM, range(3000, 3005))
     assert len(g) == 40 and {sum(p == x for *_, p in g) for x in ("seeker", "wanderer", "refuser")} <= {13, 14}
+
+
+def test_foresight_is_kept_with_the_choice():
+    env = NarrativeEnv("ferry_fog", 300)
+    req = env.next_decision()
+    cid = req.candidates[0].id
+    text = '{"rest":"船舀不干","options":[{"id":"%s","rule":"x","then":"桑吉往回跑","end":"成"}],"choice":"%s"}' % (cid, cid)
+    got = d.read_choice(text, req)
+    assert got[0] == cid and "船舀不干" in got[1] and "桑吉往回跑 → 成" in got[1]
+    assert d.read_choice('{"rest":"x","options":["坏"],"choice":"%s"}' % cid, req)[0] == cid
