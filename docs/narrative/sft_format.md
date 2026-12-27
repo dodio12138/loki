@@ -1,13 +1,22 @@
-# 统一监督样本：loki-sft/3
+# 统一监督样本：loki-sft/4
 
-2026-12-27。程序在 `src/loki/training/sft.py`，清单在 `eval/narrative/n4/sft_v5_manifest.json`。数据在本机 `data/narrative/sft_v5/`，不入库；同目录的 `samples.md` 每个任务有一条可读样例。
+2026-12-27。程序在 `src/loki/training/sft.py`，清单在 `eval/narrative/n4/sft_v6_manifest.json`。数据在本机 `data/narrative/sft_v6/`，不入库；同目录的 `samples.md` 每个任务有一条可读样例。
 
 ```bash
 loki lab sft --stories data/narrative/story_traces/verified --host data/narrative/v2 --more data/narrative/v2_extra \
-  --out data/narrative/sft_v5 --vocab models/Qwen3-1.7B-Q8_0.gguf --samples data/narrative/sft_v5/samples.md
+  --out data/narrative/sft_v6 --vocab models/Qwen3-1.7B-Q8_0.gguf --samples data/narrative/sft_v6/samples.md
 ```
 
 约一分钟。`--vocab` 只读词表，用来量长度。`--more` 是补充的训练舞台数据，只取里面的教师选择。
+
+## 第四版改了什么
+
+只动了因果，其余题和第三版一字不差。为什么这样改，见 [训练方案](n4_sft_plan.md) 的“因果题重做”。
+
+- `story.causes`：先从近到远给前面每件事标直接、间接或无关，再列直接的。间接是顺着原标注往上推出来的，没有添新判断。去掉“作用”，它的标签不可靠。
+- `story.link`（新）：只问一对事。同一故事里，隔得一样远的“是”和“否”一样多，每个故事最多各 12 条。不进总分。
+
+写盘前多查一条：`causes` 必须正好是 `check` 里标直接的那些。
 
 ## 第三版改了什么
 
@@ -33,7 +42,8 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 
 | 能力 | 任务 | 学什么 | 训练 / 验证 / 测试 |
 |---|---|---|---:|
-| A 结构理解 | `story.causes` | 一件事由哪些事引起，各起什么作用 | 912 / 126 / 51 |
+| A 结构理解 | `story.causes` | 一件事的直接原因是哪几件 | 912 / 126 / 51 |
+| | `story.link` | 甲是不是乙的直接原因，远近配平 | 1,234 / 168 / 72 |
 | | `story.belief` | 某人此刻知道、误信、怀疑还是不知道 | 715 / 101 / 43 |
 | | `story.order` | 讲述顺序和真实先后不同 | 324 / 40 / 20 |
 | | `story.open` | 哪些悬念还没有结果 | 191 / 25 / 12 |
@@ -47,16 +57,16 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 | | `search.choose` | 从固定候选里选一个 | 2,372 / 233 / 360 |
 | | `search.propose` | 不给候选，自己提一个动作 | 1,306 / 201 / 300 |
 
-合计 18,224 / 2,057 / 2,140 条。最长 1,271 个 token（Qwen3 词表，不含对话模板的标记）。
+合计 19,458 / 2,225 / 2,212 条。最长 1,271 个 token（Qwen3 词表，不含对话模板的标记）。
 
 任务名前半截就是来源：`story` 是公版作品标注，`host` 是真实宿主，`search` 是搜索教师的代理标签。对照实验按 `recipes` 取：
 
 | 组 | 内容 | 训练条数 |
 |---|---|---:|
-| `understand` | 全部 A | 4,992 |
+| `understand` | 全部 A | 6,226 |
 | `predict` | 全部 B | 6,641 |
-| `core` | A + B + `story.direct` + `host.legal` | 14,546 |
-| `core_search` | 再加搜索教师的两类 | 18,224 |
+| `core` | A + B + `story.direct` + `host.legal` | 15,780 |
+| `core_search` | 再加搜索教师的两类 | 19,458 |
 
 ## 划分
 
@@ -80,7 +90,7 @@ loki lab sft --stories data/narrative/story_traces/verified --host data/narrativ
 
 ## 要知道的
 
-1. **故事样本占训练集的 22%（4,088 条）**，来自 53 个家族。训练时要按来源加权，否则会被宿主数据盖住。这个量还不能说明跨作品泛化。
+1. **故事样本占训练集的 27%（5,322 条）**，来自 53 个家族。训练时要按来源加权，否则会被宿主数据盖住。这个量还不能说明跨作品泛化。
 2. **故事来源的导演提案还很少**：训练 250 条、验证 28 条、测试 0 条。旧标注没有这一项，要补标。标注里的安排是从原作编排反推的，由模型写成，不是作者自述。
 3. **搜索教师自己不稳。** 3,230 个局面里有 335 个（10%），局面完全一样，它给出的动作却不同。这些没有进 `search.propose`，但 `search.choose` 的候选排列不同，查不出来，仍然在里面。
 4. `story.next` 只示范一种走向，不是唯一答案，评测时不能按字面对错算分。

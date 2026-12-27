@@ -42,7 +42,7 @@ loki lab data --out data/narrative/v2_extra --seed0 16 --seeds 32 --families <19
 
 **和现行路线的关系**（见 [N4 训练路线补充](N4_Language_Model_Training_Addendum.md)）：宿主轨迹主要用来监督“状态怎么变”；`sft` 和 `preferences` 里的选择来自搜索代理，是单独的可选训练组，不和作品示范混在一起。故事标注要先对照原作核对，才进训练。
 
-统一成训练格式后的样本、分组和注意事项见 [loki-sft/3](sft_format.md)。
+统一成训练格式后的样本、分组和注意事项见 [loki-sft/4](sft_format.md)。
 
 ## 划分
 
