@@ -104,7 +104,8 @@ def case_action(sim: "Simulation", action: str, target: str | None) -> None:
         elif item.owner == c.d.victim and npc_id == "pip":
             line = "（皮普盯着它，眼圈红了）……那是爷爷的。"
         else:
-            line = f"（{n.name}看了一眼）没见过。"
+            # 记账模式下不替他说“没见过”：说没说过、见没见过，要算数
+            line = f"（{n.name}看了一眼，没有说话）" if sim.strict else f"（{n.name}看了一眼）没见过。"
         _say(sim, npc_id, line, causes=[ev.id], probe=True, topic=f"出示：{item.desc}")
 
     elif action == "accuse":

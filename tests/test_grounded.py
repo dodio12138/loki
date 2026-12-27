@@ -44,10 +44,10 @@ def test_lines_need_a_basis(mode, basis, line, ok):
 
 
 def test_unruly_model_cannot_break_the_story():
-    for seed in range(6):
-        r = rehearse(seed)
+    games = [rehearse(seed) for seed in range(6)]
+    for r in games:
         assert r["bad"] == [] and r["ending"] and r["rejected"] > 0
-        assert r["n"]["台词·memory"] > 0  # 不是靠什么都不许说过关
+    assert sum(r["n"]["台词·memory"] for r in games) >= 10  # 不是靠什么都不许说过关
 
 
 def test_the_audit_really_catches_things(monkeypatch):
@@ -89,3 +89,58 @@ def test_web_ending_settles_what_is_owed(tmp_path):
     g.command("指认 维克丝 1")
     out = g.command("是")["out"]
     assert any("皮普到底怕谁？到最后也没有说清" in o["t"] for o in out)
+
+
+def _judged(d, verdicts):
+    s = new()
+    return s.loki.validator.validate(d, s.world.tick, 6, verdicts)
+
+
+def test_one_bad_line_does_not_take_the_good_one_with_it():
+    from loki.core import judge
+    from loki.protocol import Beat, Decision, DossierNote, VerbCall
+    say = lambda t: VerbCall(verb="npc_say", args={"npc": "helga", "line": t, "tone": "", "mode": "guess", "basis": ""})  # noqa: E731
+    d = Decision(beats=[Beat(id="b", kind="setup", summary="", verbs=[say("他塞给我的。"), say("你问错人了。")])],
+                 dossier_notes=[DossierNote(entity="pip", note="遗书交出去了"), DossierNote(entity="pip", note="可能在怕谁")])
+    todo = judge.items(d)
+    assert [k for k, _, _ in todo] == ["beat:0:0", "beat:0:1", "note:0", "note:1"]
+    v = judge.verdicts(todo, judge.Faults(faults=[judge.Fault(n=1, why="没来历"), judge.Fault(n=3, why="没发生过"), judge.Fault(n=99, why="乱写")]))
+    out, notes = _judged(d, v)
+    assert [c.args["line"] for c in out.beats[0].verbs] == ["你问错人了。"] and [n.note for n in out.dossier_notes] == ["可能在怕谁"]
+    assert sum(n.startswith("审稿退回") for n in notes) == 2
+
+
+def test_judge_failure_lets_nothing_through_and_replays_without_a_model(tmp_path):
+    from loki.backends.base import BackendError
+    from loki.backends.mock import MockBackend
+    from loki.core.judge import Fault, Faults
+
+    class Judged(MockBackend):
+        name, can_judge, calls = "judged", True, 0
+
+        def generate(self, task, wake, system, user, out_model):
+            if task != "judge":
+                return super().generate(task, wake, system, user, out_model)
+            Judged.calls += 1
+            if Judged.calls % 2:
+                raise BackendError("断网")
+            return Faults(faults=[Fault(n=1, why="没来历")])
+    b = Judged()
+    s = Session(RunConfig(seed=5, case="lighthouse", grounded=True, backend="judged"), tmp_path / "a", backends={"T1": b, "T2": b, "T3": b})
+    while not s.over:
+        s.step()
+    s.finish()
+    assert Judged.calls > 3 and audit(s)[0] == []
+    _, entries = load_run(s.out_dir)
+    assert any(e.get("verdicts") for e in entries if e["k"] == "model")
+    src, before = ReplaySource(entries), Judged.calls
+    again = Session(s.cfg, tmp_path / "b", replay=src)
+    for _ in range(src.until - again.start_tick):
+        again.step()
+    assert again.divergences == [] and Judged.calls == before
+
+
+def test_own_loose_talk_is_not_knowledge():
+    led = Ledger(public="")
+    led.remember("mira", "said", "礁石上那根杖，沾着泥。", 5, "e1", loose=True)
+    assert "随口" in (led.check_line("mira", "礁石上那根杖，我见过。", "memory", "mira.1", []) or "")

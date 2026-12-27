@@ -1,0 +1,74 @@
+{
+ "date": "2026-12-27",
+ "model": "deepseek-flash",
+ "cost_yuan_upper": 1.73,
+ "reader": "Claude（规则也是它写的）",
+ "games": [
+  {
+   "seed": 21,
+   "version": "审稿之前",
+   "ending": "truth",
+   "audit_problems": [],
+   "lines_proposed": 30,
+   "lines_kept": 20,
+   "counts": {
+    "事件": 134,
+    "台词": 17,
+    "台词·guess": 13,
+    "台词·memory": 2,
+    "台词·lie": 2,
+    "线程·abandoned": 4,
+    "线程·closed": 1,
+    "新事实·结尾交代": 1
+   },
+   "read_problems": [
+    "导演的笔记、线程进展记了没发生过的事",
+    "海尔格把真话标成谎",
+    "信放在皮普身上，永远拿不到",
+    "皮普“他塞给我的，说等灯再亮才给”，往事当猜测"
+   ]
+  },
+  {
+   "seed": 22,
+   "version": "加了审稿",
+   "ending": "truth",
+   "audit_problems": [],
+   "lines_proposed": 28,
+   "lines_kept": 10,
+   "counts": {
+    "事件": 114,
+    "台词": 8,
+    "台词·guess": 6,
+    "台词·lie": 1,
+    "台词·memory": 1,
+    "线程·abandoned": 2
+   },
+   "read_problems": [
+    "海尔格 t33 说“有人半夜说要去捞一笔”，那是米拉才知道的",
+    "米拉 t17 标成谎的话其实是表态，结尾揭得不对题"
+   ]
+  },
+  {
+   "seed": 23,
+   "version": "加了审稿",
+   "ending": "truth",
+   "audit_problems": [],
+   "lines_proposed": 32,
+   "lines_kept": 12,
+   "counts": {
+    "事件": 127,
+    "台词": 11,
+    "台词·memory": 4,
+    "台词·lie": 3,
+    "台词·guess": 4,
+    "线程·open": 1
+   },
+   "read_problems": [
+    "米拉 t38 传礁石上的铁头杖，没人告诉过她",
+    "米拉 t61 说没见过，t62、t65 又说见过，t63 又说没见过",
+    "她把自己传过的话当成亲眼见过",
+    "结尾说铁头杖的传言查无实据，其实是真的"
+   ]
+  }
+ ]
+}

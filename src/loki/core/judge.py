@@ -14,6 +14,7 @@ SYSTEM = """\
 你是审稿人。故事好不好看不归你管，你只挑没来历的内容。每条都有编号和种类，逐条对照给你的“记忆”和“真的发生过的事”。
 
 - 照记忆说：内容必须都在依据那条记忆里。语气、态度、骂人、反问可以加；多出来的人、物、时间、经过不行。
+- 括号里的动作、神情随便写，不用有来历。
 - 猜测：可以反问、表态、威胁、拒绝、打岔、猜。不能把一件事当成发生过的或确实有的来说，除非在说话人的记忆或公开的事里。
   例：“他塞给我的，说等灯亮了再给”说了一件发生过的事，记忆里没有，就不行。
 - 说谎：可以否认、歪曲记忆里有的事。不能借说谎添出没有过的人、物、约定。说的其实是真话，也不行。
@@ -45,17 +46,17 @@ def items(out: Any) -> list[tuple[str, str, str]]:
     got: list[tuple[str, str, str]] = []
     kinds = {"memory": "照记忆说", "lie": "说谎", "guess": "猜测"}
     for i, b in enumerate(getattr(out, "beats", [])):
-        for c in b.verbs:
-            a = c.args
+        for j, c in enumerate(b.verbs):
+            a, key = c.args, f"beat:{i}:{j}"
             if c.verb == "npc_say":
                 src = f"，依据 {a.get('basis')}" if a.get("basis") else ""
-                got.append((f"beat:{i}", a.get("npc", ""), f"{a.get('npc')} {kinds.get(a.get('mode'), '？')}{src}：「{a.get('line')}」"))
+                got.append((key, a.get("npc", ""), f"{a.get('npc')} {kinds.get(a.get('mode'), '？')}{src}：「{a.get('line')}」"))
             elif c.verb == "spread_rumor":
-                got.append((f"beat:{i}", a.get("npc", ""), f"{a.get('npc')} 传言，来源 {a.get('basis') or '没有'}：「{a.get('content')}」"))
+                got.append((key, a.get("npc", ""), f"{a.get('npc')} 传言，来源 {a.get('basis') or '没有'}：「{a.get('content')}」"))
             elif c.verb == "add_fact":
-                got.append((f"beat:{i}", a.get("known_by", ""), f"新事实（{a.get('known_by')} 知道）：{a.get('text')}"))
+                got.append((key, a.get("known_by", ""), f"新事实（{a.get('known_by')} 知道）：{a.get('text')}"))
             elif c.verb == "place_item":
-                got.append((f"beat:{i}", "", f"新放一件东西（算新事实）在 {a.get('holder')}：{a.get('desc')}"))
+                got.append((key, "", f"新放一件东西（算新事实）在 {a.get('holder')}：{a.get('desc')}"))
     if getattr(out, "whisper", ""):
         got.append(("whisper", "", f"低语：{out.whisper}"))
     got += [(f"note:{i}", "", f"笔记（{n.entity}）：{n.note}") for i, n in enumerate(out.dossier_notes)]

@@ -59,6 +59,7 @@ class Memo(BaseModel):
     kind: str
     text: str
     event: str = ""  # 来自哪个事件；knew 没有
+    loose: bool = False  # 自己随口猜的、传的话：说过，但不等于知道
 
 
 class Fact(BaseModel):
@@ -84,10 +85,10 @@ class Ledger(BaseModel):
     rejected: list[str] = Field(default_factory=list)  # 上次被退回的提案，下次告诉模型
 
     # ---------------------------------------------------------- 记
-    def remember(self, who: str, kind: str, text: str, tick: int, event: str = "") -> None:
+    def remember(self, who: str, kind: str, text: str, tick: int, event: str = "", loose: bool = False) -> None:
         mine = self.people.setdefault(who, [])
         if text and not any(m.text == text and m.kind == kind for m in mine):
-            mine.append(Memo(id=f"{who}.{len(mine) + 1}", tick=tick, kind=kind, text=text, event=event))
+            mine.append(Memo(id=f"{who}.{len(mine) + 1}", tick=tick, kind=kind, text=text, event=event, loose=loose))
 
     def absorb(self, events: list[Event], tell: Callable[[Event], str]) -> None:
         """事件发生了：在场的每个人各记一笔。没在场的人不会知道。"""
@@ -105,7 +106,8 @@ class Ledger(BaseModel):
                 if who == "player":
                     continue
                 if speech and who == e.actor:
-                    self.remember(who, "lied" if e.data.get("mode") == "lie" else "said", str(speech), e.tick, e.id)
+                    self.remember(who, "lied" if e.data.get("mode") == "lie" else "said", str(speech), e.tick, e.id,
+                                  loose=e.data.get("mode") == "guess" or "rumor" in e.data)
                 else:
                     self.remember(who, "heard" if speech else "saw", text, e.tick, e.id)
 
@@ -146,6 +148,8 @@ class Ledger(BaseModel):
                 return f"npc_say：{who} 没有记忆 {basis or '（没填）'}，说不出这句话"
             if not related(line, m.text, names):
                 return f"npc_say：台词和依据 {basis} 对不上"
+            if m.loose:
+                return f"npc_say：{basis} 是他自己随口说的，不等于他知道；要再说一遍态度，就用 guess"
             if m.kind == "lied":
                 return f"npc_say：{basis} 是他撒过的谎，再说一遍也还是谎，mode 要写 lie"
         if mode == "lie":
@@ -171,8 +175,11 @@ class Closing(BaseModel):
 def epilogue(ledger: Ledger, threads: list[Any], heard: list[tuple[str, str, str]], name: Callable[[str], str],
              rumors: list[tuple[str, str]] = []) -> Closing:
     """heard：玩家听到过的谎话 [(谁, 台词, 瞒着的事)]；rumors：玩家听到过的传言 [(谁, 内容)]。"""
-    out = [f"{name(who)}说过「{line}」——那是谎话。其实：{hidden.rstrip('。')}。" for who, line, hidden in heard]
-    out += [f"{name(who)}传的「{text}」，查无实据。" for who, text in rumors if ledger.rumors.get(text) == ""]
+    out = []
+    for who, hidden in dict.fromkeys((w, h) for w, _, h in heard):  # 同一个底细只揭一次
+        said = "".join(f"「{line}」" for w, line, h in heard if (w, h) == (who, hidden))
+        out.append(f"{name(who)}说过{said}——那是在瞒事。其实：{hidden.rstrip('。')}。")
+    out += [f"{name(who)}传的「{text}」，没人说得出是从哪听来的。" for who, text in rumors if ledger.rumors.get(text) == ""]
     for f in ledger.open_facts():
         out.append(f"{f.text}，一直留在原处，没有人找到。" if f.item else f"{f.text}——这是真的，只是没有人查到底。")
     owed = {f.thread for f in ledger.open_facts()}

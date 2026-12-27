@@ -150,8 +150,12 @@ class Validator:
         return None
 
     def _check_beat(self, beat: Beat, now: int, notes: list[str]) -> Beat | None:
-        for call in beat.verbs:
+        for call in list(beat.verbs):
             err = self._check_call(call)
+            if err and self.ledger is not None and call.verb in ("npc_say", "spread_rumor") and len(beat.verbs) > 1:
+                notes.append(f"去掉 {beat.id} 里的一句：{err}")
+                beat.verbs.remove(call)
+                continue
             if err:
                 notes.append(f"丢弃 Beat {beat.id}：{err}")
                 return None
@@ -208,11 +212,20 @@ class Validator:
         return ops + opens[:room]
 
     def strip(self, d, verdicts: dict[str, str], notes: list[str]) -> None:
-        """拿掉审稿退回的部分。Beat 是原子的，一句不行整个不要。"""
+        """拿掉审稿退回的部分。只是一句话不行，就只去掉那句；别的动作不行，整个 Beat 不要。"""
         notes += [f"审稿退回：{why}" for why in verdicts.values()]
         if "whisper" in verdicts:
             d.whisper = ""
-        for name, key in (("beats", "beat"), ("dossier_notes", "note"), ("thread_ops", "op")):
+        kept = []
+        for i, b in enumerate(getattr(d, "beats", [])):
+            bad = {j for j in range(len(b.verbs)) if f"beat:{i}:{j}" in verdicts}
+            if any(b.verbs[j].verb not in ("npc_say", "spread_rumor") for j in bad) or bad and len(bad) == len(b.verbs):
+                continue
+            b.verbs = [c for j, c in enumerate(b.verbs) if j not in bad]
+            kept.append(b)
+        if hasattr(d, "beats"):
+            d.beats = kept
+        for name, key in (("dossier_notes", "note"), ("thread_ops", "op")):
             if hasattr(d, name):
                 setattr(d, name, [x for i, x in enumerate(getattr(d, name)) if f"{key}:{i}" not in verdicts])
 
