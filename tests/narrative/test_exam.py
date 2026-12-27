@@ -95,3 +95,4 @@ def test_blind_pairs_do_not_give_the_answer_away():
     text, key = room.pairs(["ferry_fog", "old_inn"], n=4)
     assert len(key) == 4 and sorted(v["A"] == "best" for v in key.values()) == [False, False, True, True]
     assert not any(w in text for w in ("达成", "落空", "告一段落", "best", "worst"))
+    assert len({(v["stage"], v["seed"]) for v in key.values()}) == 4  # 不出重复的题

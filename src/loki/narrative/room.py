@@ -204,7 +204,7 @@ def tell(stage: str, seed: int, how: str) -> list[str]:
 
 def pairs(stages: list[str], n: int = 20, seed0: int = 2000) -> tuple[str, dict[str, dict[str, Any]]]:
     """给人盲选的对照：同一局，一篇由 best 导演；另一篇一半是不插手，一半是插错手（worst）。左右各一半。返回（题面，答案）。"""
-    r, text, key, todo = random.Random("pairs"), [], {}, []
+    r, text, key, todo, used = random.Random("pairs"), [], {}, [], set()
     for foe in ("worst", "none"):
         pool = []
         for s in stages:
@@ -213,8 +213,15 @@ def pairs(stages: list[str], n: int = 20, seed0: int = 2000) -> tuple[str, dict[
                 if a != b and min(len(a), len(b)) >= 2:
                     pool.append((s, seed, foe, a, b))
         r.shuffle(pool)
-        nth = [sum(y[0] == x[0] for y in pool[:i]) for i, x in enumerate(pool)]  # 各舞台轮着取
-        todo += [x for _, x in sorted(zip(nth, pool), key=lambda t: t[0])][:n // 2]
+        got = 0
+        while got < n // 2:  # 各舞台轮着取；同一个舞台的同一种开局只出一次，不让人看重复的题
+            left = [x for x in pool if x[:2] not in used]
+            if not left:
+                raise ValueError(f"凑不够 {n} 对不重复的")
+            x = min(left, key=lambda x: sum(u[0] == x[0] for u in used))
+            used.add(x[:2])
+            todo.append(x)
+            got += 1
     sides = [i % 2 == 0 for i in range(len(todo))]
     r.shuffle(sides)
     r.shuffle(todo)
