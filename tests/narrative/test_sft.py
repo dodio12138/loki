@@ -1,13 +1,14 @@
 """统一监督样本：编号不泄题、只用过去、引用都在输入里、划分冻结、能从宿主原样重跑。"""
 
 import json
+import re
 
 import pytest
 
 from loki.training import sft
 from loki.training.dataset import one_run
 from loki.training.story_trace import StoryTrace
-from tests.narrative.test_story_traces import trace
+from tests.narrative.test_story_traces import trace, trace2
 
 
 def story(**kw):
@@ -29,6 +30,7 @@ def host():
 
 def test_story_rows_pass_the_gate():
     rows = story()
+    # 这个夹具太小，配不出隔得一样远的一对因果，所以没有 story.link
     assert {x["task"] for x in rows} == {"story.causes", "story.belief", "story.order", "story.open", "story.next", "story.delta"}
     assert sft.problems(rows) == []
 
@@ -40,6 +42,26 @@ def test_ids_follow_display_order_not_the_true_order():
     got = {ask(x).split("问：")[1]: ans(x)["first"] for x in story() if x["task"] == "story.order"}
     late = [a == max(q.split("，")[0].split(" 和 "), key=lambda i: int(i[1:])) for q, a in got.items()]
     assert any(late) and not all(late)  # 不能一律答后讲的那件
+
+
+def test_causes_are_checked_one_by_one_from_near_to_far():
+    # 夹具：e3 引起 e4，e4 引起 e5，e5 引起 e6；e1 引起 e2，和这条线无关
+    x = next(x for x in story() if x["task"] == "story.causes" and "问：E6 " in ask(x))
+    assert ans(x) == {"check": ["E5直接", "E4间接", "E3间接", "E2无关", "E1无关"], "causes": ["E5"]}
+
+
+def test_a_verdict_that_ignores_the_check_is_caught():
+    x = next(x for x in story() if x["task"] == "story.causes" and "问：E6 " in ask(x))
+    x["messages"][2]["content"] = sft.answer({**ans(x), "causes": ["E4"]})
+    assert any("核对和结论对不上" in p for p in sft.problems([x]))
+
+
+def test_distance_alone_cannot_answer_a_link():
+    n = {}
+    for x in (x for x in sft.story_rows(StoryTrace.model_validate(trace2()), "train") if x["task"] == "story.link"):
+        a, b = (int(i) for i in re.search(r"问：E(\d+) 是不是 E(\d+) ", ask(x)).groups())
+        n.setdefault(b - a, []).append(ans(x)["direct"])
+    assert n and all(v.count("是") == v.count("否") for v in n.values())
 
 
 def test_next_event_only_sees_the_past():

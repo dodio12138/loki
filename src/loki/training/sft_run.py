@@ -264,10 +264,10 @@ def train(a: argparse.Namespace, until: float) -> bool:
     import torch
     data, out = Path(a.data), Path(a.out)
     man = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
-    tasks = set(man["recipes"][a.recipe]["tasks"])
+    tasks = set(man["recipes"][a.recipe]["tasks"]) - set(a.skip.split(","))
     cfg = {"model": a.model, "recipe": a.recipe, "data": data_id(data), "steps": a.steps, "batch": a.batch, "accum": a.accum, "lr": a.lr,
            "warmup": a.warmup, "seed": a.seed, "limit": a.limit, "story_share": a.story_share, "r": a.r, "alpha": a.alpha, "dropout": a.dropout,
-           **({"story_families": a.story_families} if a.story_families else {})}
+           **({"story_families": a.story_families} if a.story_families else {}), **({"skip": a.skip} if a.skip else {})}
     settle_config(out, cfg)
     if (out / "done.json").exists():
         print("已经训练完，直接用 eval")
@@ -393,6 +393,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--limit", type=int, default=1536, help="超过这个长度的样本不用")
     p.add_argument("--story-share", type=float, default=0.4)
     p.add_argument("--story-families", type=int, help="只用这么多个故事家族，看故事多少有没有影响")
+    p.add_argument("--skip", default="", help="训练时不用的任务，逗号隔开；答题照答")
     p.add_argument("--r", type=int, default=16)
     p.add_argument("--alpha", type=int, default=32)
     p.add_argument("--dropout", type=float, default=0.05)

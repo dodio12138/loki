@@ -1,0 +1,261 @@
+{
+ "split": "val",
+ "reports": {
+  "最常见答案": {
+   "tasks": {
+    "host.effect": {
+     "n": 240,
+     "families": 4,
+     "clean": 1.0,
+     "follow": 0.646,
+     "goals": 0.194,
+     "parsed": 1.0,
+     "score": 0.422
+    },
+    "host.legal": {
+     "n": 240,
+     "families": 4,
+     "check": 0.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "reason": 0.051,
+     "score": 0.525
+    },
+    "host.qa": {
+     "n": 300,
+     "families": 5,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.167
+    },
+    "host.transition": {
+     "n": 293,
+     "families": 5,
+     "clean": 1.0,
+     "exact": 0.138,
+     "parsed": 1.0,
+     "score": 0.148,
+     "when_changed": 0.0
+    },
+    "search.choose": {
+     "n": 233,
+     "families": 4,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.265
+    },
+    "search.propose": {
+     "n": 201,
+     "families": 4,
+     "act_when_needed": 0.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.798,
+     "verb": 0.798
+    },
+    "story.belief": {
+     "n": 101,
+     "families": 7,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.54
+    },
+    "story.causes": {
+     "n": 126,
+     "families": 7,
+     "check": 0.056,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "far": 0.137,
+     "parsed": 1.0,
+     "score": 0.109
+    },
+    "story.delta": {
+     "n": 105,
+     "families": 7,
+     "beliefs": 0.296,
+     "cites_real": 0.793,
+     "clean": 1.0,
+     "closes": 0.122,
+     "opens": 0.437,
+     "parsed": 1.0,
+     "score": 0.285
+    },
+    "story.direct": {
+     "n": 28,
+     "families": 4,
+     "cites_real": 0.214,
+     "clean": 1.0,
+     "like_original_because": 0.13,
+     "like_original_verb": 0.214,
+     "parsed": 1.0,
+     "score": 1.0
+    },
+    "story.link": {
+     "n": 168,
+     "families": 7,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.5
+    },
+    "story.next": {
+     "n": 125,
+     "families": 7,
+     "clean": 1.0,
+     "like_original_actor": 0.0,
+     "like_original_because": 0.03,
+     "like_original_type": 0.023,
+     "parsed": 1.0,
+     "score": 1.0
+    },
+    "story.open": {
+     "n": 25,
+     "families": 7,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.455
+    },
+    "story.order": {
+     "n": 40,
+     "families": 5,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.075
+    }
+   },
+   "overall": 0.344,
+   "overall_note": "各任务平均，不含 story.next、story.direct 和 story.link"
+  },
+  "表面规则": {
+   "tasks": {
+    "host.effect": {
+     "n": 240,
+     "families": 4,
+     "clean": 1.0,
+     "follow": 0.646,
+     "goals": 0.307,
+     "parsed": 1.0,
+     "score": 0.478
+    },
+    "host.legal": {
+     "n": 240,
+     "families": 4,
+     "check": 0.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "reason": 0.0,
+     "score": 0.475
+    },
+    "host.qa": {
+     "n": 300,
+     "families": 5,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.293
+    },
+    "host.transition": {
+     "n": 293,
+     "families": 5,
+     "clean": 1.0,
+     "exact": 0.138,
+     "parsed": 1.0,
+     "score": 0.148,
+     "when_changed": 0.0
+    },
+    "search.choose": {
+     "n": 233,
+     "families": 4,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.777
+    },
+    "search.propose": {
+     "n": 201,
+     "families": 4,
+     "act_when_needed": 0.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.798,
+     "verb": 0.798
+    },
+    "story.belief": {
+     "n": 101,
+     "families": 7,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.54
+    },
+    "story.causes": {
+     "n": 126,
+     "families": 7,
+     "check": 0,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "far": 0.0,
+     "parsed": 1.0,
+     "score": 0.591
+    },
+    "story.delta": {
+     "n": 105,
+     "families": 7,
+     "beliefs": 0.296,
+     "clean": 1.0,
+     "closes": 0.512,
+     "opens": 0.563,
+     "parsed": 1.0,
+     "score": 0.457
+    },
+    "story.direct": {
+     "n": 28,
+     "families": 4,
+     "missing": 28,
+     "clean": 0.0,
+     "like_original_because": 0.0,
+     "like_original_verb": 0.0,
+     "parsed": 0.0,
+     "score": 0.0
+    },
+    "story.link": {
+     "n": 168,
+     "families": 7,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.5
+    },
+    "story.next": {
+     "n": 125,
+     "families": 7,
+     "missing": 125,
+     "clean": 0.0,
+     "like_original_actor": 0.0,
+     "like_original_because": 0.0,
+     "like_original_type": 0.0,
+     "parsed": 0.0,
+     "score": 0.0
+    },
+    "story.open": {
+     "n": 25,
+     "families": 7,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.639
+    },
+    "story.order": {
+     "n": 40,
+     "families": 5,
+     "cites_real": 1.0,
+     "clean": 1.0,
+     "parsed": 1.0,
+     "score": 0.5
+    }
+   },
+   "overall": 0.518,
+   "overall_note": "各任务平均，不含 story.next、story.direct 和 story.link"
+  }
+ }
+}
