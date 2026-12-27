@@ -5,6 +5,7 @@
  "title": "散戏之前",
  "premise": "阿梨在你的茶里下了药，自己也难受。人多的时候她开不了口，怕极了的时候一没人她就会跑。",
  "horizon": 13,
+ "strict": true,
  "presentation": ["timeline"],
  "entities": {"place": {"back": "后台"}},
  "actors": {"player": {"name": "你（柳月）", "cares": {"truth_out": 1}, "warmth": 0.5}, "ali": {"name": "阿梨", "cares": {"truth_out": 0.8, "away": 0.9}, "warmth": 0.5}, "zhao": {"name": "赵叔", "cares": {"away": 0.1}, "warmth": 0.5}},

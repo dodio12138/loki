@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from pydantic import ValidationError
 
+from loki.core.ledger import CLOSING, MAX_FACTS, Ledger, marks, related
 from loki.core.masks import Mask
 from loki.core.memory import LokiMemory
 from loki.protocol import Beat, Decision, HostAdapter, VerbCall
@@ -27,10 +28,13 @@ MAX_OPEN_THREADS = 6  # 同时开着的线程上限：满了必须先 close/aban
 
 
 class Validator:
-    def __init__(self, adapter: HostAdapter, memory: LokiMemory, mask: Mask):
+    def __init__(self, adapter: HostAdapter, memory: LokiMemory, mask: Mask, ledger: Ledger | None = None):
         self.adapter = adapter
         self.memory = memory
         self.mask = mask
+        self.ledger = ledger  # 有账本 = 记账模式
+        self._now, self._adding = 0, 0
+        self._opening: set[str] = set()  # 这次决定里正要开的线程
         self.specs = {s.name: s for s in adapter.affordances()}
         self.last_whisper_tick = -10**9
 
@@ -59,12 +63,75 @@ class Validator:
             alive = getattr(self.adapter, "solution_alive", None)
             if alive is None or not alive(args.solution):
                 return f"steer_truth.solution={args.solution} 不是存活的候选解"
+        if self.ledger is not None:
+            err = self._check_grounded(call.verb, args)
+            if err:
+                return err
         if call.verb == "place_item":
             if self.adapter.entity_exists(args.item_id, "item"):
                 return f"物品 {args.item_id} 已存在"
             if args.holder == "player" or not (self.adapter.entity_exists(args.holder, "location")
                                                or self.adapter.entity_exists(args.holder, "npc")):
                 return f"place_item.holder={args.holder} 必须是地点或 NPC（不能直接塞给玩家）"
+        return None
+
+    # ---------------------------------------------------------- 记账模式
+    def closing(self, now: int) -> bool:
+        end = self.adapter.deadline()  # type: ignore[attr-defined]
+        return end is not None and end - now <= CLOSING
+
+    def closing_soon(self, now: int) -> bool:
+        return self.ledger is not None and self.closing(now)
+
+    def _check_grounded(self, verb: str, a) -> str | None:
+        led, host = self.ledger, self.adapter
+        assert led is not None
+        if verb == "npc_say":
+            return led.check_line(a.npc, a.line, a.mode, a.basis, host.names())  # type: ignore[attr-defined]
+        if verb == "spread_rumor":
+            if not host.entity_exists(a.about):
+                return f"spread_rumor.about={a.about} 不存在"
+            new = marks(a.content) - marks(led.all_text())
+            return f"spread_rumor：谣言里的{'、'.join(sorted(new))}没有登记过" if new else None
+        if verb == "steer_truth":
+            bad = next((f for f in led.facts.values() if f.clears and f.clears == a.solution.split("/")[0]), None)
+            return f"steer_truth：{bad.id} 已经排除了 {bad.clears}" if bad else None
+        if verb in ("add_fact", "place_item"):
+            if len(led.owing(self.memory.threads, self._now)) + self._adding >= MAX_FACTS:
+                return f"{verb}：已经欠着 {MAX_FACTS} 件新事实，先收掉旧的"
+            if self.closing(self._now):
+                return f"{verb}：快到结尾了，不能再添新东西"
+            self._adding += 1
+        if verb == "add_fact":
+            if a.id in led.facts:
+                return f"add_fact：{a.id} 已经登记过，不能改"
+            th = self.memory.threads.get(a.thread)
+            if a.thread not in self._opening and not (th and th.status == "open"):
+                return f"add_fact.thread={a.thread} 不是开着的线程"
+            if not host.entity_exists(a.known_by, "npc") or a.known_by == "player" or not host.entity_alive(a.known_by):
+                return f"add_fact.known_by={a.known_by} 不是活着的人"
+            culprit = host.truth_culprit()  # type: ignore[attr-defined]
+            if a.clears and a.clears == culprit:
+                return f"add_fact：排除 {a.clears} 和真相冲突"
+            new = marks(a.text) - marks(led.all_text())
+            if culprit and new:
+                return f"add_fact：命案里的物证和人数只能由游戏给（{'、'.join(sorted(new))}）"
+        return None
+
+    def _why_not_closed(self, op) -> str | None:
+        e = next((e for e in self.memory.chronicle if e.id == op.evidence), None)
+        th = self.memory.threads[op.id]
+        if e is None:
+            return f"没有事件 {op.evidence or '（没填 evidence）'}"
+        if "player" not in e.witnesses and e.actor != "player":
+            return f"{e.id} 玩家没有见到"
+        if e.tick < th.opened_tick:
+            return f"{e.id} 发生在开线之前"
+        if e.data.get("mode") in ("lie", "guess") or e.type in ("rumor_heard", "whisper"):
+            return f"{e.id} 只是谎话、猜测或传言"
+        owed = "".join(f.text for f in self.ledger.facts.values() if f.thread == op.id)  # type: ignore[union-attr]
+        if not related(self.adapter.tell(e), th.desc + owed, self.adapter.names()):  # type: ignore[attr-defined]
+            return f"{e.id} 和这条线不相干"
         return None
 
     def _check_beat(self, beat: Beat, now: int, notes: list[str]) -> Beat | None:
@@ -110,10 +177,17 @@ class Validator:
                     opens.append(op)
             elif not exists:
                 notes.append(f"线程 {op.id} 不存在或已关闭，忽略 {op.op}")
+            elif self.ledger is not None and op.op == "close" and (why := self._why_not_closed(op)):
+                notes.append(f"线程 {op.id} 不能 close：{why}")
+            elif self.ledger is not None and op.op == "abandon" and any(f.thread == op.id for f in self.ledger.open_facts()):
+                notes.append(f"线程 {op.id} 不能 abandon：它名下还有登记过的事没收")
             else:
                 ops.append(op)
         freed = sum(1 for op in ops if op.op in ("close", "abandon"))
         room = max(0, MAX_OPEN_THREADS - len(self.memory.open_threads()) + freed)
+        if self.ledger is not None and opens and self.closing(self._now):
+            notes.append("快到结尾了，不能再开新线")
+            opens = []
         for op in opens[room:]:
             notes.append(f"线程 {op.id} 未开：已开 {MAX_OPEN_THREADS} 条（上限），先 close/abandon 旧线")
         return ops + opens[:room]
@@ -121,10 +195,17 @@ class Validator:
     def validate(self, d: Decision, now: int, budget: int) -> tuple[Decision, list[str]]:
         notes: list[str] = []
         kept: list[Beat] = []
+        self._now = now
+        self._opening = {o.id for o in d.thread_ops if o.op == "open" and o.id not in self.memory.threads}
+        if self.closing_soon(now):
+            self._opening = set()
         spent = 0
+        self._adding = 0
         for beat in d.beats:
+            before = self._adding
             b = self._check_beat(beat, now, notes)
             if b is None:
+                self._adding = before
                 continue
             cost = sum(self.specs[c.verb].cost for c in b.verbs)
             if spent + cost > budget:
@@ -134,6 +215,9 @@ class Validator:
             kept.append(b)
         d.beats = kept
 
+        if d.whisper and self.ledger is not None and (new := marks(d.whisper) - marks(self.ledger.all_text())):
+            notes.append(f"低语被压下：{'、'.join(sorted(new))}没有登记过")
+            d.whisper = ""
         if d.whisper:
             gap = int(6 + (1 - self.mask.whisper_rate) * 30)
             if now - self.last_whisper_tick < gap:

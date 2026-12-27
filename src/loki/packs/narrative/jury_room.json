@@ -1,4 +1,5 @@
 {
+ "strict": true,
  "id": "jury_room",
  "family": "jury_room",
  "mechanism": "collective",

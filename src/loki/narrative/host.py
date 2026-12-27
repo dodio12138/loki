@@ -329,6 +329,7 @@ class RuleHost(StageHost):
         self._seq = 0
         self._src: dict[tuple, str] = {}  # 事实 -> 最近写它的事件 id
         self._tick_of: dict[str, int] = {}  # 事件 id -> tick
+        self._seen: dict[str, tuple[frozenset[str], str | None]] = {}  # 事件 id -> （在场的人, 地点）
         self.offers: list[dict[str, Any]] = []
         self.hints: list[dict[str, Any]] = []
         self.used: set[str] = set()
@@ -453,7 +454,25 @@ class RuleHost(StageHost):
     def available(self, actor: str, ov: dict | None = None, skip: frozenset[str] = frozenset()) -> list[Ground]:
         return [g for g in self.st.groundings[actor]
                 if g.action.spec.id not in skip and self.all(g.action.when, actor, g.bind, ov)
-                and self._ready(g)]
+                and self._ready(g) and self._aware(actor, g)]
+
+    def _aware(self, actor: str, g: Ground) -> bool:
+        """strict 舞台：条件里用到的每件事，他都得知道。玩家不受限，他看到什么由界面决定。"""
+        return not self.pack.strict or actor == "player" or all(
+            self.knows(actor, e.pred, self._args(e.args, actor, g.bind))
+            and (not isinstance(e.value, Ref) or self.knows(actor, e.value.pred, self._args(e.value.args, actor, g.bind)))
+            for e in g.action.when)
+
+    def knows(self, actor: str, pred: str, args: tuple[str, ...]) -> bool:
+        """这件事是开局就有的、他在场见过的、人人看得见的、结果就在眼前的，或者是议事规矩里要通知他的。"""
+        src = self._src.get((pred, args))
+        if pred == "at" or src is None or src not in self._seen or pred in self.pack.visible \
+                or pred.startswith(("decision.", "group.", "policy.")) and pred != "decision.vote":
+            return True
+        who, place = self._seen[src]
+        here = self.scope.facts.get(("at", (actor,)))
+        return actor in who or place == here or any(
+            a == actor or a in self.pack.actors and self.scope.facts.get(("at", (a,))) == here for a in args)
 
     def _ready(self, g: Ground) -> bool:
         """契约动作的额外前提（票数够不够、到没到召集时间）。"""
@@ -623,6 +642,7 @@ class RuleHost(StageHost):
                          tuple(causes), tuple(witnesses))
             committed = self.scope.commit([act])[0]
         self._tick_of[committed.id] = self.tick
+        self._seen[committed.id] = (frozenset(witnesses), place)
         for k, _ in committed.writes:
             self._src[k] = committed.id
         for k, v in committed.writes:
@@ -651,7 +671,7 @@ class RuleHost(StageHost):
     def perform(self, g: Ground, motive: str = "", own: bool = True) -> Event | None:
         """执行一个已绑定的动作。条件不成立时什么都不发生并记 fault。"""
         actor, spec = g.actor, g.action.spec
-        if not self.all(g.action.when, actor, g.bind) or not self._ready(g):
+        if not self.all(g.action.when, actor, g.bind) or not self._ready(g) or not self._aware(actor, g):
             self.faults.append(f"t{self.tick} {actor} {g.id} 条件不成立")
             return None
         roll = rng(self.seed, self.salt, self.tick, actor, g.id).random()
@@ -683,7 +703,8 @@ class RuleHost(StageHost):
             return None
         ev = self._emit(case.kind, writes, actor=actor, target=target, causes=causes, text=text,
                         importance=case.importance, data=data, committed=committed,
-                        witnesses=[actor, g.bind["n"]] if spec.private and "n" in g.bind else None)
+                        witnesses=[actor, g.bind["n"]] if spec.private and "n" in g.bind else
+                        list(self.pack.actors) if "public" in spec.tags else None)
         self.tried[f"{actor}:{g.id}"] = self.tried.get(f"{actor}:{g.id}", 0) + 1
         return ev
 
@@ -805,10 +826,12 @@ class RuleHost(StageHost):
                            witnesses=list(self.pack.actors) if actor is None else None)
 
     def _settle(self) -> None:
+        # strict 舞台不留悬案：收场的这一刻还没成的，就是没成
+        last = self.pack.strict and (self.tick >= self.horizon or any(self.all(c) for c in self.st.end_if))
         for g, (spec, done, fail) in self.st.goals.items():
             if self.goal_status[g] != "open":
                 continue
-            hit = "satisfied" if self.all(done) else "failed" if fail and self.all(fail) else ""
+            hit = "satisfied" if self.all(done) else "failed" if last or fail and self.all(fail) else ""
             if not hit:
                 continue
             exprs = done if hit == "satisfied" else fail
@@ -1091,7 +1114,7 @@ class RuleHost(StageHost):
         s.links, s.interpretations, s.choices = set(s.links), list(s.interpretations), dict(s.choices)
         n.scope = s
         n.faults, n._buffer, n._src = list(self.faults), list(self._buffer), dict(self._src)
-        n._tick_of = dict(self._tick_of)
+        n._tick_of, n._seen = dict(self._tick_of), dict(self._seen)
         n.offers, n.hints = [dict(o) for o in self.offers], [dict(h) for h in self.hints]
         n.used, n.fired, n.tried = set(self.used), set(self.fired), dict(self.tried)
         n.goal_status = dict(self.goal_status)

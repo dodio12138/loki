@@ -49,7 +49,7 @@ def test_stages_without_openings_keep_their_old_hash():
     from loki.narrative.stage import PACKS_DIR, stage_hash
     import hashlib
     p = load_stage("archive_room")
-    body = p.model_dump_json(by_alias=True, exclude={"openings"}) + (PACKS_DIR / "_lib.json").read_text(encoding="utf-8")
+    body = p.model_dump_json(by_alias=True, exclude={"openings", "strict", "visible"}) + (PACKS_DIR / "_lib.json").read_text(encoding="utf-8")
     assert stage_hash(p) == hashlib.sha256(body.encode()).hexdigest()[:16] and '"openings"' not in body
 
 

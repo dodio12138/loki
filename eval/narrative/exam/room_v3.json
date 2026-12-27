@@ -1,0 +1,592 @@
+{
+ "seeds": [
+  8000,
+  8011
+ ],
+ "stage_hash": {
+  "bell_casting": "9ad4d584b3a620f1",
+  "dam_village": "e6ec3e418ca501a7",
+  "ferry_fog": "a8f9b55d0820b1fa",
+  "green_room": "a98c2fbd5be99467",
+  "homing_bird": "558b92d54a7e5dff",
+  "night_watch": "8f39605b05700678",
+  "old_inn": "0ee8e94109aeaef5",
+  "old_ledger": "ca8e14810471ff44"
+ },
+ "overall": {
+  "stages": 8,
+  "passed": 8,
+  "games": 288,
+  "none": 0.458,
+  "random": 0.521,
+  "rule": 0.455,
+  "best": 0.996,
+  "worst": 0.052,
+  "best-none": 0.538,
+  "ci90": [
+   0.51,
+   0.573
+  ],
+  "best-不看局面里最好的": 0.417,
+  "ci90_2": [
+   0.323,
+   0.521
+  ]
+ },
+ "stages": [
+  {
+   "openings": {
+    "fit": {
+     "none": 1.0,
+     "random": 0.33,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:summons": 0.0,
+     "fixed:cold_snap": 0.0
+    },
+    "hurt_green": {
+     "none": 0.0,
+     "random": 0.56,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:summons": 0.0,
+     "fixed:cold_snap": 0.0
+    },
+    "hurt_ready": {
+     "none": 0.0,
+     "random": 0.33,
+     "rule": 0.33,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:summons": 1.0,
+     "fixed:cold_snap": 0.0
+    },
+    "mending": {
+     "none": 1.0,
+     "random": 0.56,
+     "rule": 0.33,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:summons": 0.0,
+     "fixed:cold_snap": 1.0
+    }
+   },
+   "problems": [],
+   "stage": "bell_casting",
+   "goal": "bell",
+   "n": 36,
+   "rate": {
+    "none": 0.5,
+    "random": 0.444,
+    "rule": 0.667,
+    "best": 1.0,
+    "worst": 0.0,
+    "fixed:summons": 0.25,
+    "fixed:cold_snap": 0.25
+   },
+   "gain": 0.5,
+   "ci90": [
+    0.361,
+    0.639
+   ],
+   "asked": 3.8,
+   "best_moves": {
+    "opportunity:summons": 18,
+    "opportunity:cold_snap": 9
+   },
+   "faults": []
+  },
+  {
+   "openings": {
+    "read_soon": {
+     "none": 0.0,
+     "random": 0.67,
+     "rule": 0.33,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:seep": 0.0,
+     "fixed:rain_off": 1.0
+    },
+    "stranger_later": {
+     "none": 1.0,
+     "random": 0.33,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:seep": 0.0,
+     "fixed:rain_off": 0.0
+    },
+    "trusted_later": {
+     "none": 1.0,
+     "random": 0.67,
+     "rule": 0.33,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:seep": 1.0,
+     "fixed:rain_off": 0.0
+    },
+    "trusted_soon": {
+     "none": 0.0,
+     "random": 0.67,
+     "rule": 0.67,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:seep": 1.0,
+     "fixed:rain_off": 0.0
+    }
+   },
+   "problems": [],
+   "stage": "dam_village",
+   "goal": "safe",
+   "n": 36,
+   "rate": {
+    "none": 0.5,
+    "random": 0.583,
+    "rule": 0.333,
+    "best": 1.0,
+    "worst": 0.0,
+    "fixed:seep": 0.5,
+    "fixed:rain_off": 0.25
+   },
+   "gain": 0.5,
+   "ci90": [
+    0.361,
+    0.639
+   ],
+   "asked": 3.2,
+   "best_moves": {
+    "opportunity:seep": 18
+   },
+   "faults": []
+  },
+  {
+   "openings": {
+    "far_high": {
+     "none": 1.0,
+     "random": 0.22,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fog": 0.0,
+     "fixed:bell": 0.0
+    },
+    "far_low": {
+     "none": 1.0,
+     "random": 0.78,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fog": 1.0,
+     "fixed:bell": 0.0
+    },
+    "near_high": {
+     "none": 0.0,
+     "random": 0.33,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fog": 0.0,
+     "fixed:bell": 1.0
+    },
+    "near_low": {
+     "none": 0.0,
+     "random": 1.0,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fog": 1.0,
+     "fixed:bell": 1.0
+    }
+   },
+   "problems": [],
+   "stage": "ferry_fog",
+   "goal": "cross",
+   "n": 36,
+   "rate": {
+    "none": 0.5,
+    "random": 0.583,
+    "rule": 0.5,
+    "best": 1.0,
+    "worst": 0.0,
+    "fixed:fog": 0.5,
+    "fixed:bell": 0.5
+   },
+   "gain": 0.5,
+   "ci90": [
+    0.361,
+    0.639
+   ],
+   "asked": 2.5,
+   "best_moves": {
+    "opportunity:bell": 9,
+    "opportunity:fog": 9
+   },
+   "faults": []
+  },
+  {
+   "openings": {
+    "raw_alone": {
+     "none": 0.0,
+     "random": 0.44,
+     "rule": 0.89,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fans": 0.0,
+     "fixed:curtain": 0.0
+    },
+    "raw_busy": {
+     "none": 0.0,
+     "random": 0.44,
+     "rule": 0.0,
+     "best": 0.89,
+     "worst": 0.0,
+     "fixed:fans": 0.0,
+     "fixed:curtain": 0.0
+    },
+    "raw_later": {
+     "none": 1.0,
+     "random": 0.33,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fans": 1.0,
+     "fixed:curtain": 0.0
+    },
+    "soft_alone": {
+     "none": 1.0,
+     "random": 1.0,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fans": 0.0,
+     "fixed:curtain": 1.0
+    },
+    "soft_busy": {
+     "none": 0.0,
+     "random": 1.0,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:fans": 0.0,
+     "fixed:curtain": 1.0
+    }
+   },
+   "problems": [],
+   "stage": "green_room",
+   "goal": "truth_out",
+   "n": 36,
+   "rate": {
+    "none": 0.333,
+    "random": 0.611,
+    "rule": 0.556,
+    "best": 0.972,
+    "worst": 0.0,
+    "fixed:fans": 0.167,
+    "fixed:curtain": 0.333
+   },
+   "gain": 0.639,
+   "ci90": [
+    0.5,
+    0.778
+   ],
+   "asked": 3,
+   "best_moves": {
+    "opportunity:curtain": 24,
+    "opportunity:fans": 9
+   },
+   "faults": []
+  },
+  {
+   "openings": {
+    "conscience": {
+     "none": 1.0,
+     "random": 0.78,
+     "rule": 0.67,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:alarm": 0.0,
+     "fixed:drill": 1.0
+    },
+    "seen": {
+     "none": 0.0,
+     "random": 0.44,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:alarm": 0.0,
+     "fixed:drill": 1.0
+    },
+    "seen_tell": {
+     "none": 0.0,
+     "random": 0.67,
+     "rule": 0.5,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:alarm": 0.0,
+     "fixed:drill": 1.0
+    },
+    "unseen": {
+     "none": 0.0,
+     "random": 0.33,
+     "rule": 0.5,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:alarm": 1.0,
+     "fixed:drill": 0.0
+    },
+    "unseen_tell": {
+     "none": 1.0,
+     "random": 0.5,
+     "rule": 0.5,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:alarm": 1.0,
+     "fixed:drill": 0.0
+    }
+   },
+   "problems": [],
+   "stage": "homing_bird",
+   "goal": "alive",
+   "n": 36,
+   "rate": {
+    "none": 0.417,
+    "random": 0.556,
+    "rule": 0.417,
+    "best": 1.0,
+    "worst": 0.0,
+    "fixed:alarm": 0.333,
+    "fixed:drill": 0.667
+   },
+   "gain": 0.583,
+   "ci90": [
+    0.444,
+    0.722
+   ],
+   "asked": 3.2,
+   "best_moves": {
+    "opportunity:drill": 15,
+    "opportunity:alarm": 6
+   },
+   "faults": []
+  },
+  {
+   "openings": {
+    "both_cooling": {
+     "none": 1.0,
+     "random": 0.67,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:blackout": 0.0,
+     "fixed:soup": 1.0,
+     "fixed:photos": 1.0
+    },
+    "calm": {
+     "none": 0.0,
+     "random": 0.89,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:blackout": 1.0,
+     "fixed:soup": 0.0,
+     "fixed:photos": 0.0
+    },
+    "calm_called": {
+     "none": 1.0,
+     "random": 1.0,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 1.0,
+     "fixed:blackout": 1.0,
+     "fixed:soup": 1.0,
+     "fixed:photos": 1.0
+    },
+    "fang_sore": {
+     "none": 0.0,
+     "random": 0.5,
+     "rule": 0.5,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:blackout": 0.0,
+     "fixed:soup": 0.0,
+     "fixed:photos": 0.0
+    },
+    "lan_sore": {
+     "none": 0.0,
+     "random": 0.33,
+     "rule": 0.5,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:blackout": 0.0,
+     "fixed:soup": 0.0,
+     "fixed:photos": 0.0
+    }
+   },
+   "problems": [],
+   "stage": "night_watch",
+   "goal": "peace",
+   "n": 36,
+   "rate": {
+    "none": 0.417,
+    "random": 0.694,
+    "rule": 0.833,
+    "best": 1.0,
+    "worst": 0.167,
+    "fixed:blackout": 0.417,
+    "fixed:soup": 0.417,
+    "fixed:photos": 0.417
+   },
+   "gain": 0.583,
+   "ci90": [
+    0.444,
+    0.722
+   ],
+   "asked": 4.4,
+   "best_moves": {
+    "opportunity:blackout": 21,
+    "opportunity:photos": 6,
+    "opportunity:soup": 6
+   },
+   "faults": []
+  },
+  {
+   "openings": {
+    "poor_calm": {
+     "none": 0.0,
+     "random": 0.56,
+     "rule": 0.33,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:rival": 0.0,
+     "fixed:leak": 1.0
+    },
+    "poor_jumpy": {
+     "none": 1.0,
+     "random": 0.22,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:rival": 0.0,
+     "fixed:leak": 0.0
+    },
+    "rich_calm": {
+     "none": 1.0,
+     "random": 1.0,
+     "rule": 1.0,
+     "best": 1.0,
+     "worst": 1.0,
+     "fixed:rival": 1.0,
+     "fixed:leak": 1.0
+    },
+    "rich_jumpy": {
+     "none": 0.0,
+     "random": 0.22,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:rival": 1.0,
+     "fixed:leak": 0.0
+    }
+   },
+   "problems": [],
+   "stage": "old_inn",
+   "goal": "deal",
+   "n": 36,
+   "rate": {
+    "none": 0.5,
+    "random": 0.5,
+    "rule": 0.333,
+    "best": 1.0,
+    "worst": 0.25,
+    "fixed:rival": 0.5,
+    "fixed:leak": 0.5
+   },
+   "gain": 0.5,
+   "ci90": [
+    0.361,
+    0.639
+   ],
+   "asked": 3,
+   "best_moves": {
+    "opportunity:leak": 9,
+    "opportunity:rival": 9
+   },
+   "faults": []
+  },
+  {
+   "openings": {
+    "hall_mail": {
+     "none": 1.0,
+     "random": 0.11,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:visitor": 0.0,
+     "fixed:old_letter": 0.0
+    },
+    "hall_mail_soon": {
+     "none": 1.0,
+     "random": 0.22,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:visitor": 0.0,
+     "fixed:old_letter": 0.0
+    },
+    "hall_quiet": {
+     "none": 0.0,
+     "random": 0.17,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:visitor": 0.0,
+     "fixed:old_letter": 0.0
+    },
+    "study_mail": {
+     "none": 0.0,
+     "random": 0.33,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:visitor": 1.0,
+     "fixed:old_letter": 0.0
+    },
+    "study_quiet": {
+     "none": 0.0,
+     "random": 0.17,
+     "rule": 0.0,
+     "best": 1.0,
+     "worst": 0.0,
+     "fixed:visitor": 0.0,
+     "fixed:old_letter": 0.0
+    }
+   },
+   "problems": [],
+   "stage": "old_ledger",
+   "goal": "settle",
+   "n": 36,
+   "rate": {
+    "none": 0.5,
+    "random": 0.194,
+    "rule": 0.0,
+    "best": 1.0,
+    "worst": 0.0,
+    "fixed:visitor": 0.167,
+    "fixed:old_letter": 0.0
+   },
+   "gain": 0.5,
+   "ci90": [
+    0.361,
+    0.639
+   ],
+   "asked": 3.1,
+   "best_moves": {
+    "opportunity:old_letter": 12,
+    "opportunity:visitor": 12
+   },
+   "faults": []
+  }
+ ]
+}

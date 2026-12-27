@@ -41,6 +41,20 @@ CRAFT = """\
    - 已揭示的线索（revealed_clues）是正典，任何台词都不能与之矛盾。
 """
 
+GROUNDED_RULES = """\
+# 记账模式（优先于上面的说法）
+故事先要讲得通。每个 NPC 只知道 memories 里他自己的那几条。
+- npc_say 必须写 mode 和 basis：
+  memory=照自己的一条记忆说，basis 填编号（如 pip.3），内容不能超出那条记忆；
+  lie=故意说谎，会记进他的账，结尾会揭穿；guess=猜测、态度、打岔、反问，不能讲发生过的事，最多 40 个字，basis 留空。
+- 记忆和案情里没有的物件、人数、痕迹，谁也不能提。真要添一件新事，先 add_fact：挂在一条开着的线程上，
+  同时最多欠 2 件（fact_slots 是剩余名额）；命案里不能添物证。登记之后，知道它的人才能说。
+- 台词不能和这个人以前说过的话打架，除非这次或上次是谎话。
+- close 线程必须写 evidence：玩家亲眼见过的、了结这条线的那个事件 id（在“最近发生”里找）。谎话、猜测、传言不算。没有就继续开着。
+- closing=true 表示快到结尾：不开新线、不添新事，只收旧账。
+- rejected_last_time 是上次被退回的提案和理由，别再犯。
+"""
+
 REFLECT = """\
 # 现在是反思时间（玩家入睡）
 回顾 recent_events（自上次反思以来发生的事）：
@@ -110,8 +124,8 @@ def system_prompt_small(mask: Mask, pack: WorldPack) -> str:
             f"世界：{pack.title}。基调：{pack.tone}\n正典：{canon}\n\n{SMALL_RULES}\n{SMALL_EXAMPLE}")
 
 
-def _ev_line(e: dict) -> str:
-    parts = [f"-{e['ago_h']}h", e["type"]]
+def _ev_line(e: dict, ids: bool = False) -> str:
+    parts = ([e["id"]] if ids else []) + [f"-{e['ago_h']}h", e["type"]]
     if e.get("actor") or e.get("target"):
         parts.append(f"{e.get('actor', '')}→{e.get('target', '')}".strip("→"))
     if e.get("location"):
@@ -166,7 +180,7 @@ def user_prompt_small(wake: WakeContext, reflect: bool = False) -> str:
         "stories: " + ("；".join(f"{h.pattern} {h.progress} {h.description} {h.bindings}" for h in wake.sifter_hits) or "无"),
         f"threads_open（剩余名额 {wake.budget.get('thread_slots', '?')}）: " + ("；".join(f"{t['id']}:{t['desc']}(已{t['age_h']}h,债{t['debt']})" for t in wake.threads_open) or "无"),
         "plants_open: " + ("；".join(f"{p['id']}:{p['desc']}(已{p['age_h']}h)" for p in wake.plants_unrevealed) or "无（不能用 reveal/twist）"),
-        "最近发生:\n" + "\n".join(_ev_line(e) for e in (wake.recent_events[-25:] if reflect else wake.recent_events[-8:])),
+        "最近发生:\n" + "\n".join(_ev_line(e, bool(w.get("ledger"))) for e in (wake.recent_events[-25:] if reflect else wake.recent_events[-8:])),
     ]
     if case:
         lines += [
@@ -174,6 +188,13 @@ def user_prompt_small(wake: WakeContext, reflect: bool = False) -> str:
             f"硬证据 {case['hard_evidence']} 条；离死线 {case['hours_to_deadline']}h" + (f"；已指认 {case['accused']}" if case.get("accused") else ""),
             "已揭示线索（正典）: " + ("；".join(case["revealed_clues"]) or "无"),
         ]
+    led = w.get("ledger")
+    if led:
+        lines += ["memories（每人只知道自己的）:"] + [f"  {who}: " + "；".join(ms) for who, ms in led["memories"].items()]
+        lines.append(f"欠着的新事实（剩 {led['fact_slots']} 个名额）: " + ("；".join(f"{f['id']}:{f['text']}" for f in led["open_facts"]) or "无")
+                     + ("  closing=true" if led["closing"] else ""))
+        if led["rejected_last_time"]:
+            lines.append("rejected_last_time: " + "；".join(led["rejected_last_time"]))
     if wake.dossiers:
         lines.append("档案: " + "；".join(f"{k}:{'/'.join(v[-2:])}" for k, v in wake.dossiers.items()))
     if wake.recalled_events and not reflect:

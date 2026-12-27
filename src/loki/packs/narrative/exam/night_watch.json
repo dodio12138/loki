@@ -5,6 +5,7 @@
  "title": "守夜",
  "premise": "父亲撑不到天亮。两个女儿在屋子两头赌气，火气没下去就碰面，只会吵得更凶。",
  "horizon": 14,
+ "strict": true,
  "presentation": ["timeline"],
  "entities": {"place": {"kitchen": "厨房", "porch": "廊下", "bedside": "床边"}},
  "actors": {"player": {"name": "你（护工）", "cares": {"peace": 1}, "warmth": 0.5}, "lan": {"name": "大姐兰", "cares": {"peace": 0.9, "pride": 0.8}, "warmth": 0.5}, "fang": {"name": "小妹芳", "cares": {"peace": 0.9, "pride": 0.8}, "warmth": 0.5}},

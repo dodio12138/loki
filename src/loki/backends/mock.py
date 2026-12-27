@@ -38,7 +38,28 @@ class MockBackend:
                  out_model: type[BaseModel]) -> BaseModel:
         if task == "reflect":
             return self.reflect(wake)
-        return self.decide(wake)
+        d = self.decide(wake)
+        return self.ground(d, wake) if wake.world.get("ledger") else d
+
+    def ground(self, d: Decision, wake: WakeContext) -> Decision:
+        """记账模式：模板台词一律算猜测；有人当面问，就照被问的人自己的记忆答一句。"""
+        why = next((t.event_id for t in wake.triggers if t.event_id), "") or ""
+        for b in d.beats:
+            for c in b.verbs:
+                if c.verb == "npc_say":
+                    c.args |= {"mode": "guess", "basis": ""}
+        for op in d.thread_ops:
+            if op.op == "close":
+                op.evidence = why
+        ask = next((t for t in wake.triggers if t.type == "player_probe" and t.ref and "拒绝了回答" not in t.detail), None)
+        mine = [m for m in wake.world["ledger"]["memories"].get(ask.ref or "", []) if (" 见过" in m or " 听说" in m) and "外乡人问" not in m] if ask else []
+        if ask and mine:
+            m = random.Random(wake.wake_id).choice(mine)
+            head, text = m.split("：", 1)
+            d.beats.append(Beat(id=f"{wake.wake_id}.m", kind="callback", summary="照记忆答一句", verbs=[VerbCall(verb="npc_say", args={
+                "npc": ask.ref, "line": ("我亲眼见的：" if " 见过" in head else "我听来的：") + text, "tone": "低声",
+                "mode": "memory", "basis": m.split(" ", 1)[0]})]))
+        return d
 
     # ------------------------------------------------------------------ 决策
     def decide(self, wake: WakeContext) -> Decision:

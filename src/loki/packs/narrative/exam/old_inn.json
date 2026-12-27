@@ -5,6 +5,7 @@
  "title": "卖老店",
  "premise": "金婆婆要卖老店，周老板想买。价差不小，谁都不肯先让。逼急了，有人会走。",
  "horizon": 13,
+ "strict": true,
  "presentation": ["timeline"],
  "entities": {"place": {"inn": "老店"}},
  "actors": {"player": {"name": "你（中间人）", "cares": {"deal": 1}, "warmth": 0.5}, "jin": {"name": "金婆婆", "cares": {"deal": 0.9, "keep": 0.3}, "warmth": 0.5}, "zhou": {"name": "周老板", "cares": {"deal": 0.9, "thrift": 0.8}, "warmth": 0.5}},

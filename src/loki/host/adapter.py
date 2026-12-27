@@ -9,8 +9,9 @@ from typing import Any, Callable
 
 from loki.host.sim import Simulation
 from loki.host.case import case_for
-from loki.host.verbs import SPECS, STEER_TRUTH, apply_verb
-from loki.protocol import VerbCall, VerbReceipt, VerbSpec
+from loki.host.verbs import SPECS, SPECS_GROUNDED, STEER_TRUTH, apply_verb
+from loki.host.witness import tell
+from loki.protocol import Event, VerbCall, VerbReceipt, VerbSpec
 
 
 class FogHarborAdapter:
@@ -24,10 +25,24 @@ class FogHarborAdapter:
 
     # ---------------------------------------------------------- 读
     def affordances(self) -> list[VerbSpec]:
-        return SPECS + [STEER_TRUTH] if self.w.case else SPECS
+        specs = SPECS_GROUNDED if self.sim.strict else SPECS
+        return specs + [STEER_TRUTH] if self.w.case else specs
 
     def solution_alive(self, sol: str) -> bool:
         return self.w.case is not None and sol in case_for(self.w).alive()
+
+    # 记账模式用
+    def tell(self, e: Event) -> str:
+        return tell(self.w, e)
+
+    def names(self) -> list[str]:
+        return [n.name for n in self.w.npcs.values()]
+
+    def deadline(self) -> int | None:
+        return case_for(self.w).d.deadline_tick if self.w.case else None
+
+    def truth_culprit(self) -> str:
+        return self.w.case.favorite.split("/")[0] if self.w.case else ""
 
     def snapshot(self, focus: list[str]) -> dict[str, Any]:
         w, pl = self.w, self.w.player

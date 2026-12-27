@@ -41,7 +41,7 @@ class GameHost:
             seed = a.seed if seed is None else seed
             mask = mask if mask in MASKS else a.mask
             cfg = RunConfig(seed=seed, mask=mask, pack=a.pack, backend=a.backend, player="web",
-                            case=getattr(a, "case", "") or "")
+                            case=getattr(a, "case", "") or "", grounded=True)
             out = Path(a.out) / f"{time.strftime('%Y%m%d-%H%M%S')}-{mask}-s{seed}"
             self.game = WebGame(cfg, out, self.make_backends(a.backend), ticks=a.ticks,
                                 director=not a.no_director)

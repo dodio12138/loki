@@ -5,6 +5,7 @@
  "title": "铸钟",
  "premise": "七天内要铸好一口钟。师傅的手、徒弟的火候，决定了该让谁碰炉子。",
  "horizon": 14,
+ "strict": true,
  "presentation": ["timeline"],
  "entities": {"place": {"yard": "炉场"}},
  "actors": {"player": {"name": "你（师姐）", "cares": {"bell": 1}, "warmth": 0.5}, "master": {"name": "师傅", "cares": {"bell": 1}, "warmth": 0.5}, "boy": {"name": "小徒弟", "cares": {"bell": 1}, "warmth": 0.5}},

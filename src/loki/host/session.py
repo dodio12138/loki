@@ -9,11 +9,13 @@ from pydantic import BaseModel
 
 from loki.backends.base import Backend
 from loki.core.journal import Divergence, Journal, ReplaySource, digest
+from loki.core.ledger import epilogue
 from loki.core.runtime import Loki
 from loki.core.worldpack import WorldPack
 from loki.host.adapter import FogHarborAdapter
 from loki.host.player import InteractivePlayer, ScriptedPlayer
 from loki.host.sim import PlayerPolicy, Simulation
+from loki.host.witness import start_ledger
 from loki.host.world import NPC, World, make_fog_harbor
 from loki.protocol import Event
 
@@ -36,6 +38,7 @@ class RunConfig(BaseModel):
     player: str = "scripted"  # 初始玩家：scripted / interactive
     switches: list[Switch] = []
     forked_from: str = ""
+    grounded: bool = False  # 记账模式；旧存档没有这一项，按旧规则重放
     case: str = ""  # 命案范本 id（如 lighthouse）；空 = 自由沙盒
 
 
@@ -116,8 +119,11 @@ class Session:
         self.journal.write("header", version=JOURNAL_VERSION, **cfg.model_dump())
         self.policy = JournaledPolicy(self.journal, replay, replay_inner, live_inner, verify_until)
         self.sim = Simulation(self.world, self.policy)
+        self.sim.strict = cfg.grounded
         self.adapter = FogHarborAdapter(self.sim)
-        self.loki = Loki(self.adapter, WorldPack.load(cfg.pack), mask=cfg.mask, backends=backends or {},
+        pack = WorldPack.load(cfg.pack)
+        ledger = start_ledger(self.world, pack.canon) if cfg.grounded else None
+        self.loki = Loki(self.adapter, pack, ledger=ledger, mask=cfg.mask, backends=backends or {},
                          log_dir=self.out_dir, journal=self.journal, replay=replay)
         self.divergences: list[tuple[int, str]] = []
 
@@ -160,6 +166,15 @@ class Session:
                 bad = [k for k, v in (("world", wd), ("loki", ld)) if exp[k] != v]
                 if bad:
                     self.divergences.append((w.tick, "摘要不一致：" + "、".join(bad)))
+
+    def epilogue(self) -> list[str]:
+        """收场时还欠着的账，逐条交代。只在记账模式下有。"""
+        loki, w = self.loki, self.world
+        if loki.ledger is None:
+            return []
+        lies = [(e.actor or "", str(e.data.get("line"))) for e in loki.memory.chronicle
+                if e.type == "npc_line" and e.data.get("mode") == "lie" and "player" in e.witnesses]
+        return epilogue(loki.ledger, list(loki.memory.threads.values()), lies, w.name_of).lines
 
     def finish(self) -> None:
         self.loki.save(self.out_dir / "loki_state.json")

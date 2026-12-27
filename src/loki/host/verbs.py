@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from loki.core.ledger import LINE_LIFE
 from loki.host.sim import Simulation
 from loki.host.world import Item, PendingHappening
 from loki.protocol import VerbCall, VerbReceipt, VerbSpec
@@ -75,6 +76,21 @@ class SteerTruth(BaseModel):
     solution: str = Field(description="case.solutions_alive 里的一个候选解，形如 vex/M1；之后的线索会朝它收窄")
 
 
+class NpcSayGrounded(NpcSay):
+    mode: Literal["memory", "lie", "guess"] = Field(
+        description="memory=照自己的记忆说（basis 必填）；lie=故意说谎；guess=猜测、态度、打岔，不能讲发生过的事")
+    basis: str = Field(description="mode=memory 时填这个 NPC 自己的一条记忆编号，如 pip.3；否则留空")
+
+
+class AddFact(BaseModel):
+    model_config = _strict
+    id: str = Field(description="新事实编号，如 fact.pip_saw")
+    text: str = Field(description="一句话写清这件事。登记了就是真的，不能再改")
+    known_by: str = Field(description="哪个 NPC 知道它（他会多一条记忆，之后才能说出来）")
+    thread: str = Field(description="它欠在哪条开着的线程上；那条线凭证据 close 时，这件事才算收了")
+    clears: str = Field(description="它若为真，会排除哪个嫌疑人；没有就留空")
+
+
 class SetFlag(BaseModel):
     model_config = _strict
     key: str
@@ -103,10 +119,19 @@ STEER_TRUTH = VerbSpec(name="steer_truth", params=SteerTruth, cost=0,
                        description="命案：选定/改变真相倾向（只能选仍存活的候选解）")
 
 
+# 记账模式（RunConfig.grounded）：台词要有依据，新事实要登记
+GROUNDED = [
+    VerbSpec(name="npc_say", params=NpcSayGrounded,
+             description="让 NPC 说一句话（在场就当场说，不在场就等下次见面，12 小时没机会就作废）"),
+    VerbSpec(name="add_fact", params=AddFact, description="登记一件故事里新多出来的事"),
+]
+SPECS_GROUNDED = [*(s for s in SPECS if s.name != "npc_say"), *GROUNDED]
+
+
 def apply_verb(sim: Simulation, call: VerbCall, cause: str = "") -> VerbReceipt:
     """执行一个已通过校验的动词。这里仍做防御性检查：游戏永远是最后一道关。"""
     w = sim.w
-    spec = {s.name: s for s in SPECS + [STEER_TRUTH]}.get(call.verb)
+    spec = {s.name: s for s in (SPECS_GROUNDED if sim.strict else SPECS) + [STEER_TRUTH]}.get(call.verb)
     if spec is None:
         return VerbReceipt(verb=call.verb, ok=False, message="未注册的动词")
     a = spec.params.model_validate(call.args)
@@ -119,7 +144,12 @@ def apply_verb(sim: Simulation, call: VerbCall, cause: str = "") -> VerbReceipt:
         n = w.npcs.get(a.npc)
         if not n or not n.alive:
             return fail("NPC 不存在或已死亡")
-        n.pending_lines.append({"line": a.line, "tone": a.tone, "cause": cause})
+        line = {"line": a.line, "tone": a.tone, "cause": cause}
+        if sim.strict:
+            line |= {"mode": a.mode, "basis": a.basis, "until": str(w.tick + LINE_LIFE)}
+        n.pending_lines.append(line)
+    elif v == "add_fact":
+        pass  # 事实记在 Loki 的账本里，游戏世界不变
     elif v == "spread_rumor":
         n = w.npcs.get(a.npc)
         if not n or not n.alive:

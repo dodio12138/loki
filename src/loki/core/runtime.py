@@ -13,6 +13,7 @@ from typing import Any
 from loki.backends.base import Backend
 from loki.core.brain import Brain, BrainResult
 from loki.core.journal import Journal, ReplaySource, digest
+from loki.core.ledger import MAX_FACTS, Fact, Ledger
 from loki.core.masks import MASKS
 from loki.core.memory import Legend, LokiMemory, Plant, Thread
 from loki.core.pacing import Pacing
@@ -44,17 +45,18 @@ class Loki:
     def __init__(self, adapter: HostAdapter, pack: WorldPack, mask: str = "trickster",
                  backends: dict[str, Backend] | None = None, memory: LokiMemory | None = None,
                  log_dir: str | Path | None = None, journal: Journal | None = None,
-                 replay: ReplaySource | None = None):
+                 replay: ReplaySource | None = None, ledger: Ledger | None = None):
         self.adapter = adapter
+        self.ledger = ledger  # 有账本 = 记账模式：人物有记忆，台词要依据
         self.pack = pack
         self.mask = MASKS[mask]
         self.memory = memory or LokiMemory()
         self.sifter = Sifter(patterns_from_pack(pack.sifter_patterns))
         self.pacing = Pacing(cycle=self.mask.cycle)
         self.triggers = TriggerEngine(self.mask)
-        self.validator = Validator(adapter, self.memory, self.mask)
+        self.validator = Validator(adapter, self.memory, self.mask, ledger)
         self.brain = Brain(backends or {}, pack, self.mask, build_llm_decision_model(adapter.affordances()),
-                           journal=journal, replay=replay)
+                           journal=journal, replay=replay, grounded=ledger is not None)
         self.wake_seq = 0
         self.log_dir = Path(log_dir) if log_dir else None
         if self.log_dir:
@@ -66,6 +68,7 @@ class Loki:
     # ------------------------------------------------------------------ 主循环
     def observe(self, events: list[Event], now: int, hour: int, weather: str) -> dict[str, Any] | None:
         self.memory.record(events)
+        self._remember(events)
         self.pacing.update(events, weather, now)
         hits = self.sifter.feed(events)
         facts = self.adapter.facts()
@@ -78,8 +81,13 @@ class Loki:
     def absorb(self, events: list[Event], now: int, weather: str) -> None:
         """只记账、不唤醒：用于唤醒之后同一 tick 里补上的事件（如当场送达的台词）。"""
         self.memory.record(events)
+        self._remember(events)
         self.pacing.update(events, weather, now)
         self.sifter.feed(events)
+
+    def _remember(self, events: list[Event]) -> None:
+        if self.ledger is not None:
+            self.ledger.absorb(events, self.adapter.tell)  # type: ignore[attr-defined]
 
     def wake(self, trig: list[Trigger], hits: list[SifterHit], now: int, facts: dict[str, Any],
              pv: dict[str, Any]) -> dict[str, Any]:
@@ -102,6 +110,8 @@ class Loki:
             record["reflection"] = res.reflection.model_dump()
         elif res.decision is not None:
             decision, notes = self.validator.validate(res.decision, now, wake.budget["verbs"])
+            if self.ledger is not None:
+                self.ledger.rejected = notes[:4]
             receipts = self.commit(decision, now, wake.wake_id)
             record.update(decision=decision.model_dump(), rejections=notes,
                           receipts=[r for r in receipts])
@@ -133,6 +143,8 @@ class Loki:
             focus.update(x for x in (e.actor, e.target) if x)
         snap = self.adapter.snapshot(sorted(focus))
         focus.update(snap["here"]["present"])
+        if self.ledger is not None:
+            snap["ledger"] = self._ledger_view(focus, now)
         recalled = mem.retrieve(now, focus, k=6, exclude={e.id for e in recent})
         lore_keys = focus | {snap["player"]["location"]}
         return WakeContext(
@@ -160,6 +172,18 @@ class Loki:
                    for s in self.adapter.affordances()],
         )
 
+    def _ledger_view(self, focus: set[str], now: int) -> dict[str, Any]:
+        led = self.ledger
+        assert led is not None
+        return {
+            "memories": {who: led.view(who, now) for who in sorted(led.people)
+                         if who in focus and self.adapter.entity_alive(who)},
+            "open_facts": [{"id": f.id, "text": f.text, "thread": f.thread} for f in led.open_facts()],
+            "fact_slots": max(0, MAX_FACTS - len(led.owing(self.memory.threads, now))),
+            "closing": self.validator.closing(now),
+            "rejected_last_time": led.rejected,
+        }
+
     # ------------------------------------------------------------------ 提交
     def commit(self, d: Decision, now: int, wake_id: str = "") -> list[dict[str, Any]]:
         mem = self.memory
@@ -167,6 +191,8 @@ class Loki:
         for beat in d.beats:
             for call in beat.verbs:
                 receipts.append(self.adapter.apply(call, cause=beat.id).model_dump())
+                if self.ledger is not None and receipts[-1]["ok"]:
+                    self._register(call, now)
             for p in beat.plants:
                 mem.plants[p.id] = Plant(id=p.id, desc=p.desc, tick=now, beat_id=beat.id, item_id=p.item_id)
             for pid in beat.uses_plants:
@@ -189,11 +215,27 @@ class Loki:
             mem.legends.append(Legend(text=lg.text, about=lg.about, sources=lg.source_event_ids,
                                       tick=now, distortion=lg.distortion))
         self.apply_notes(r.dossier_notes, now)
-        self.apply_threads([op for op in r.thread_ops
-                            if op.id in mem.threads and mem.threads[op.id].status == "open"], now)
+        ops = [op for op in r.thread_ops if op.id in mem.threads and mem.threads[op.id].status == "open"]
+        if self.ledger is not None:
+            self.validator._now = now
+            ops = self.validator.check_thread_ops(ops, self.ledger.rejected)
+        self.apply_threads(ops, now)
         if r.agenda:
             mem.agenda = r.agenda[:5]
         mem.reflected_until = now
+
+    def _register(self, call: Any, now: int) -> None:
+        """新事实入账：知道它的人多一条记忆；放下的物品也算欠着，直到被找到。"""
+        led, a = self.ledger, call.args
+        assert led is not None
+        if call.verb == "add_fact":
+            led.facts[a["id"]] = Fact(id=a["id"], text=a["text"].rstrip("。"), known_by=a["known_by"], thread=a["thread"],
+                                      clears=a["clears"], tick=now)
+            led.remember(a["known_by"], "knew", a["text"], now)
+        elif call.verb == "place_item":
+            led.facts[a["item_id"]] = Fact(id=a["item_id"], text=a["desc"].rstrip("。"), item=a["item_id"], tick=now)
+        elif call.verb == "spread_rumor":
+            led.remember(a["npc"], "heard", f"听人说：{a['content']}", now)
 
     def apply_threads(self, ops: list[ThreadOp], now: int) -> None:
         for op in ops:
@@ -206,6 +248,11 @@ class Loki:
                 th.progress.append(f"[t{now}] {op.op}: {op.desc}")
                 if op.op == "close":
                     th.status = "closed"
+                    if self.ledger is not None:
+                        th.progress[-1] += f"（凭 {op.evidence}）"
+                        for f in self.ledger.facts.values():
+                            if f.thread == op.id and not f.settled:
+                                f.settled = op.evidence
                 elif op.op == "abandon":
                     th.status = "abandoned"
 
@@ -233,6 +280,7 @@ class Loki:
             "wake_seq": self.wake_seq,
             "last_whisper_tick": self.validator.last_whisper_tick,
             "mask": self.mask.id,
+            **({"ledger": json.loads(self.ledger.model_dump_json())} if self.ledger is not None else {}),
         }
 
     def state_digest(self) -> str:
@@ -250,6 +298,8 @@ class Loki:
         state = json.loads(Path(path).read_text(encoding="utf-8"))
         self.memory = LokiMemory.model_validate(state["memory"])
         self.validator.memory = self.memory
+        if state.get("ledger"):
+            self.ledger = self.validator.ledger = Ledger.model_validate(state["ledger"])
         self._chron_hash, self._chron_n = hashlib.sha256(), 0
         self.sifter.restore(state["sifter"])
         self.pacing = Pacing.model_validate(state["pacing"])

@@ -10,7 +10,7 @@ from loki.backends.base import Backend, BackendError
 from loki.backends.mock import MockBackend
 from loki.core.journal import Journal, ReplaySource
 from loki.core.masks import Mask
-from loki.core.prompts import system_prompt, system_prompt_small, user_prompt, user_prompt_small
+from loki.core.prompts import GROUNDED_RULES, system_prompt, system_prompt_small, user_prompt, user_prompt_small
 from loki.core.rules import match_rule
 from loki.core.worldpack import WorldPack
 from loki.protocol import Beat, Decision, Reflection, VerbCall, WakeContext, llm_to_decision
@@ -28,19 +28,21 @@ class BrainResult(BaseModel):
 class Brain:
     def __init__(self, backends: dict[str, Backend], pack: WorldPack, mask: Mask,
                  llm_decision_model: type[BaseModel], journal: Journal | None = None,
-                 replay: ReplaySource | None = None):
+                 replay: ReplaySource | None = None, grounded: bool = False):
         self.backends = backends
         self.pack = pack
         self.llm_model = llm_decision_model
         self.mock = MockBackend()
         self.journal = journal
         self.replay = replay
+        self.grounded = grounded
         self.set_mask(mask)
 
     def set_mask(self, mask: Mask) -> None:
         self.mask = mask
-        self.system = system_prompt(mask, self.pack)
-        self.system_small = system_prompt_small(mask, self.pack)
+        extra = "\n" + GROUNDED_RULES if self.grounded else ""
+        self.system = system_prompt(mask, self.pack) + extra
+        self.system_small = system_prompt_small(mask, self.pack) + extra
 
     def _backend(self, tier: str) -> Backend:
         return self.backends.get(tier) or self.mock

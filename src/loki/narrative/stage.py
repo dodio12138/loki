@@ -223,6 +223,8 @@ class StagePack(_M):
     patterns: list[dict[str, Any]] = Field(default_factory=list)
     end_if: list[list[str]] = Field(default_factory=list)
     waits: dict[str, dict[str, Any]] = Field(default_factory=dict)  # 目标 -> 有意等待 {until, reason}
+    strict: bool = False  # 人物只能照自己知道的事行动；收场时还悬着的目标由引擎明确了结
+    visible: list[str] = Field(default_factory=list)  # strict 时：这些谓词人人看得见（船里的水位、街上的人流）
 
     @property
     def types(self) -> dict[str, str]:
@@ -318,13 +320,14 @@ def stage_hash(pack: StagePack) -> str:
     """舞台内容 + 动作库的哈希：回放时用来判断是不是同一个世界。"""
     lib = (PACKS_DIR / "_lib.json").read_text(encoding="utf-8")
     # 没有多种开局的舞台，哈希要和加这一项之前一样，旧记录才能重放
-    body = pack.model_dump_json(by_alias=True, exclude=None if pack.openings else {"openings"}) + lib
+    skip = {k for k in ("openings", "strict", "visible") if not getattr(pack, k)}
+    body = pack.model_dump_json(by_alias=True, exclude=skip or None) + lib
     return hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
 
 
 def lint(pack: StagePack) -> list[str]:
     """加载时检查：引用、类型、权限。有问题就不让上台。"""
-    bad: list[str] = []
+    bad: list[str] = [f"visible：没有谓词 {p}" for p in pack.visible if p not in pack.predicates]
     lib, types = library(), pack.types
     contract = contract_predicates()
     preds = {**predicate_table(pack), **contract}

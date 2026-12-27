@@ -150,6 +150,7 @@ class ThreadOp(BaseModel):
     payoff_in_hours: int | None = Field(
         default=None, description="open 时：预计多少小时内回收"
     )
+    evidence: str = Field(default="", description="记账模式 close 时必填：玩家见过的、了结这条线的那个事件 id，如 e00042；否则留空")
 
 
 class DossierNote(BaseModel):

@@ -5,6 +5,7 @@
  "title": "罗家的旧账",
  "premise": "罗英想在书房里找出父亲藏的账本。找到之前惊动他，账本就烧了；找到之后不让他看见母亲的信，他又不会认。",
  "horizon": 13,
+ "strict": true,
  "presentation": ["timeline"],
  "entities": {"place": {"hall": "前厅", "study": "书房"}},
  "actors": {"player": {"name": "你（陈舟）", "cares": {"settle": 1}, "warmth": 0.5}, "ying": {"name": "罗英", "cares": {"settle": 1}, "warmth": 0.5}, "luo": {"name": "罗成", "cares": {"settle": 0.2, "face": 1}, "warmth": 0.5}},

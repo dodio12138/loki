@@ -69,7 +69,9 @@ def check(env: NarrativeEnv) -> list[Issue]:
                 src = by.get(c)
                 if src is None or e.actor in src.witnesses or src.actor == e.actor:
                     continue
-                facts = sorted({k[0] for k, _ in h.scope.events[c].writes if k[0] in preds}) if c in h.scope.events else []
+                facts = sorted({k[0] for k, _ in h.scope.events[c].writes if k[0] in preds and k[0] not in h.pack.visible
+                                and (k[0] == "decision.vote" or not k[0].startswith(("decision.", "group.")))  # 开会、表决结果，规矩上要通知到人
+                                and not (set(k[1]) & set(e.witnesses))}) if c in h.scope.events else []  # 说的是眼前这个人，看得出来
                 if facts and src.location != e.location:
                     out.append(Issue("不该知道", e.tick, e.actor, act, f"{'、'.join(facts)} ← {src.type}@{src.location}"))
         n = e.data.get("args", {}).get("n")

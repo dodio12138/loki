@@ -135,7 +135,7 @@ def new_dir(base: str, tag: str) -> Path:
 
 def cmd_run(args: argparse.Namespace, interactive: bool) -> None:
     cfg = RunConfig(seed=args.seed, mask=args.mask, pack=args.pack, backend=args.backend,
-                    player="interactive" if interactive else "scripted", case=args.case or "")
+                    player="interactive" if interactive else "scripted", case=args.case or "", grounded=not args.ungrounded)
     out = new_dir(args.out, f"{args.mask}-s{args.seed}")
     s = Session(cfg, out, backends=build_backends(args.backend, args))
     pr = Printer(args.quiet, args.director)
@@ -270,6 +270,7 @@ def main(argv: list[str] | None = None) -> None:
         s.add_argument("--mask", choices=sorted(MASKS), default="trickster")
         s.add_argument("--pack", default="fog_harbor")
         s.add_argument("--case", help="命案范本，如 lighthouse（灯塔密室）")
+        s.add_argument("--ungrounded", action="store_true", help="关掉记账模式（台词不要求依据，旧玩法）")
         add_backend_args(s)
         add_view_args(s)
 

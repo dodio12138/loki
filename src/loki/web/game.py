@@ -180,6 +180,9 @@ class WebGame:
         legends = [lg.text for lg in self.session.loki.memory.legends if lg.tick >= w.tick - 1]
         if legends:
             self.emit("menu", "多年以后，雾港的人这样讲这件事：\n" + "\n".join(f"  · {t}" for t in legends))
+        loose = self.session.epilogue()
+        if loose:
+            self.emit("menu", "还有些事，到这里交代清楚：\n" + "\n".join(f"  · {t}" for t in loose))
         steer = w.case.steered
         self.emit("sys", f"（幕后：开局倾向按种子定为一个解；Loki 改过 {len(steer)} 次倾向"
                          + (f"：{'、'.join(steer)}" if steer else "") + "。输入「新游戏」再来一局。）")

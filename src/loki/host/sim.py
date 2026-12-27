@@ -39,6 +39,7 @@ class Simulation:
         self._buffer: list[Event] = []
         self.visitor_count = 0
         self.r = random.Random(world.seed)
+        self.strict = False  # 记账模式：死人不开口、过期的台词作废。旧存档按旧规则重放，所以是开关
         self._causes: list[list[str]] = []  # 因果栈：emit 时栈顶就是这个事件的直接原因
 
     @contextmanager
@@ -171,6 +172,8 @@ class Simulation:
                       + (["player"] if pl.location in ("harbor", "lighthouse", "tavern") else []))
         elif p.kind == "secret_surfaced":
             gb = w.npcs["greybeard"]
+            if self.strict and not gb.alive:
+                return
             ev = self.emit("secret_surfaced", actor="greybeard", witnesses=[], by_loki=p.by_loki,
                            data={"secret": gb.secret})
             gb.pending_lines.append({"line": "那晚灯塔不是自己熄的……是我熄的。有人付了钱。", "tone": "沙哑",
@@ -316,6 +319,8 @@ class Simulation:
             while n.pending_lines:
                 line = dict(n.pending_lines.pop(0))
                 cause = line.pop("cause", "")
+                if self.w.tick > int(line.pop("until", self.w.tick)):
+                    continue
                 self.emit("npc_line", actor=n.id, target="player", location=n.location,
                           data=line, by_loki=bool(cause and not cause.startswith("e")),
                           causes=[cause] if cause else [])
