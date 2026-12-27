@@ -14,7 +14,7 @@ from loki.narrative.director import NO_OP
 from loki.narrative.env import NarrativeEnv, replay
 from loki.narrative.metrics import agency_probe, measure
 from loki.narrative.policies import POLICIES, rollout_values
-from loki.narrative.stage import list_stages, load_stage
+from loki.narrative.stage import list_stages, load_stage, stage_hash
 
 
 # ---------------------------------------------------------------- 表现：只读，可换
@@ -234,6 +234,18 @@ def cmd_check(a: argparse.Namespace) -> None:
     sys.exit(0 if all(r["ok"] for r in rows) else 1)
 
 
+def cmd_room(a: argparse.Namespace) -> None:
+    from loki.narrative import room
+    stages = a.stages.split(",") if a.stages else list_stages(exam=True)
+    rows = room.summary(room.run(stages, a.seeds, a.seed0, a.workers))
+    whole = room.overall(rows)
+    print(room.show(rows), json.dumps(whole, ensure_ascii=False), sep="\n")
+    if a.out:
+        Path(a.out).write_text(json.dumps({"seeds": [a.seed0, a.seed0 + a.seeds - 1], "stage_hash": {s: stage_hash(load_stage(s)) for s in stages},
+                                           "overall": whole, "stages": rows}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    sys.exit(0 if not any(r["problems"] for r in rows) else 1)
+
+
 def cmd_review(a: argparse.Namespace) -> None:
     from loki.training.review import write
     print(f"{write(a.path, a.out, a.n)} 个局面 → {a.out}")
@@ -311,6 +323,13 @@ def main(argv: list[str]) -> None:
     s.add_argument("--samples", help="另写一份给人读的小样")
     s.add_argument("--workers", type=int, default=8)
     s.set_defaults(fn=cmd_sft)
+    s = sub.add_parser("room", help="考场合格没有：看结局，选对选错差多少")
+    s.add_argument("stages", nargs="?", default="", help="逗号隔开；不写就是全部考场舞台")
+    s.add_argument("--seeds", type=int, default=6)
+    s.add_argument("--seed0", type=int, default=300, help="300 起是调试种子，1000 起留给验收")
+    s.add_argument("--workers", type=int, default=5)
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_room)
     s = sub.add_parser("check", help="舞台质检：可解、不重复、留给导演的空间")
     s.add_argument("stages", nargs="?", help="逗号分隔；省略则查全部")
     s.add_argument("--blind", action="store_true", help="查封存的盲测舞台")

@@ -1,0 +1,20 @@
+{
+ "id": "old_inn",
+ "family": "old_inn",
+ "mechanism": "reciprocity",
+ "title": "卖老店",
+ "premise": "金婆婆要卖老店，周老板想买。价差不小，谁都不肯先让。逼急了，有人会走。",
+ "horizon": 13,
+ "presentation": ["timeline"],
+ "entities": {"place": {"inn": "老店"}},
+ "actors": {"player": {"name": "你（中间人）", "cares": {"deal": 1}, "warmth": 0.5}, "jin": {"name": "金婆婆", "cares": {"deal": 0.9, "keep": 0.3}, "warmth": 0.5}, "zhou": {"name": "周老板", "cares": {"deal": 0.9, "thrift": 0.8}, "warmth": 0.5}},
+ "predicates": {"asks": ["int"], "bid": ["int"], "purse": ["int"], "nerves": ["int"], "weary": ["bool"], "rival": ["bool"], "leak": ["bool"], "cut": ["bool"], "firm": ["bool"], "sold": ["bool"], "gone": ["bool"]},
+ "circumstance": ["rival", "leak"],
+ "init": ["at(player)=inn", "at(jin)=inn", "at(zhou)=inn", "asks()=10", "bid()=4"],
+ "openings": {"rich_jumpy": ["purse()=12", "nerves()=2", "weary()=false"], "poor_calm": ["purse()=7", "nerves()=0", "weary()=false"], "poor_jumpy": ["purse()=7", "nerves()=2", "weary()=true"], "rich_calm": ["purse()=12", "nerves()=0", "weary()=true"]},
+ "goals": {"deal": {"owner": "player", "done": ["sold()=true"], "fail": ["gone()=true"], "stakes": 0.9, "text": "让两边谈成"}, "thrift": {"owner": "zhou", "done": ["left()<=1"], "fail": ["bid()>=11"], "stakes": 0.3, "text": "周老板不想多花钱"}, "keep": {"owner": "jin", "done": ["left()<=1"], "fail": ["asks()<=5"], "stakes": 0.3, "text": "金婆婆舍不得贱卖"}},
+ "actions": [{"id": "shake", "by": "player", "params": {}, "if": ["bid()>=@asks()", "gone()!=true"], "cost": 0.15, "importance": 0.95, "serves": {"deal": 1.8}, "do": ["sold()=true"], "text": "{self}把两个人的手拉到一起，成交"}, {"id": "talk_price", "by": "player", "params": {}, "if": ["asks()>@bid()"], "cost": 0.15, "importance": 0.3, "serves": {"deal": 0.5}, "do": [], "text": "{self}两头传话，劝各让一步"}, {"id": "raise_little", "by": ["zhou"], "params": {}, "if": ["bid()<7", "bid()<@asks()", "rival()!=true"], "cost": 0.15, "importance": 0.35, "tags": ["work"], "serves": {"deal": 0.8}, "do": ["bid()+=1"], "text": "{self}慢吞吞加了一点"}, {"id": "raise_big", "by": ["zhou"], "params": {}, "if": ["bid()<@asks()", "rival()=true", "bid()<@purse()"], "cost": 0.15, "importance": 0.6, "tags": ["work"], "serves": {"deal": 1.1}, "do": ["bid()+=2"], "text": "{self}怕被抢走，一口气加了两成"}, {"id": "walk_poor", "by": ["zhou"], "params": {}, "if": ["rival()=true", "bid()>=@purse()", "bid()<@asks()"], "cost": 0.15, "importance": 0.95, "serves": {"thrift": 1.4}, "do": ["gone()=true"], "text": "{self}说争不过别人，起身走了"}, {"id": "walk_jumpy", "by": ["zhou"], "params": {}, "if": ["leak()=true", "nerves()>=2"], "cost": 0.15, "importance": 0.95, "serves": {"thrift": 1.6}, "do": ["gone()=true"], "text": "{self}看着滴水的屋顶，摆摆手走了"}, {"id": "harden", "by": ["jin"], "params": {}, "if": ["rival()=true", "firm()!=true"], "cost": 0.15, "importance": 0.5, "serves": {"keep": 3}, "do": ["asks()+=1", "firm()=true"], "text": "{self}见有人抢，又把价往上提了提"}, {"id": "cut_price", "by": ["jin"], "params": {}, "if": ["leak()=true", "cut()!=true"], "cost": 0.15, "importance": 0.6, "serves": {"deal": 1.2}, "do": ["asks()-=3", "cut()=true"], "text": "{self}看着漏雨的屋顶，叹口气把价降了一截"}, {"id": "give_way", "by": ["jin"], "params": {}, "if": ["weary()=true", "asks()>@bid()", "asks()>7"], "cost": 0.15, "importance": 0.35, "tags": ["work"], "serves": {"deal": 0.8}, "do": ["asks()-=1"], "text": "{self}说人老了，不想再耗，让了一点"}],
+ "rules": [{"id": "beat1", "do": [], "text": "伙计续了一壶茶", "importance": 0.3, "kind": "time", "at": 1}, {"id": "beat3", "do": [], "text": "街上传来叫卖声", "importance": 0.3, "kind": "time", "at": 3}, {"id": "beat5", "do": [], "text": "太阳照进了堂屋", "importance": 0.3, "kind": "time", "at": 5}, {"id": "beat8", "do": [], "text": "茶凉了", "importance": 0.3, "kind": "time", "at": 8}, {"id": "dusk", "do": ["gone()=true"], "text": "天黑了，周老板告辞", "importance": 0.8, "kind": "dusk", "at": 12}],
+ "opportunities": [{"id": "rival", "beat": "complication", "do": ["rival()=true"], "text": "又有人来打听这间店"}, {"id": "leak", "beat": "omen", "do": ["leak()=true"], "text": "屋顶忽然漏起雨来"}],
+ "end_if": [["sold()=true"], ["gone()=true"]]
+}

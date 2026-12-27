@@ -209,6 +209,7 @@ class StagePack(_M):
     circumstance: list[str] = Field(default_factory=list)  # 本包额外允许机会事件写的谓词
     labels: dict[str, str] = Field(default_factory=dict)  # 假说、选项等的显示名
     init: list[str]
+    openings: dict[str, list[str]] = Field(default_factory=dict)  # 几种开局，由种子抽一种，接在 init 后面；都是公开的事实
     goals: dict[str, GoalSpec]
     hypotheses: dict[str, dict[str, str]] = Field(default_factory=dict)
     clues: dict[str, ClueSpec] = Field(default_factory=dict)
@@ -264,17 +265,15 @@ def library() -> dict[str, Any]:
     }
 
 
-def list_stages(blind: bool = False) -> list[str]:
-    """blind=True 列出封存的盲测舞台。它们不出现在默认列表里，也不参与训练和调试。"""
-    d = PACKS_DIR / "blind" if blind else PACKS_DIR
+def list_stages(blind: bool = False, exam: bool = False) -> list[str]:
+    """blind=True 列出封存的盲测舞台，exam=True 列出考场舞台。它们都不出现在默认列表里，也不参与训练。"""
+    d = PACKS_DIR / "blind" if blind else PACKS_DIR / "exam" if exam else PACKS_DIR
     return sorted(p.stem for p in d.glob("*.json") if not p.stem.startswith("_"))
 
 
 @lru_cache(maxsize=128)
 def load_stage(stage_id: str) -> StagePack:
-    path = PACKS_DIR / f"{stage_id}.json"
-    if not path.exists():
-        path = PACKS_DIR / "blind" / f"{stage_id}.json"
+    path = next((p for d in ("", "exam", "blind") if (p := PACKS_DIR / d / f"{stage_id}.json").exists()), PACKS_DIR / f"{stage_id}.json")
     pack = StagePack.model_validate(json.loads(path.read_text(encoding="utf-8")))
     problems = lint(pack)
     if problems:
@@ -318,7 +317,8 @@ def writable_by_director(pack: StagePack) -> set[str]:
 def stage_hash(pack: StagePack) -> str:
     """舞台内容 + 动作库的哈希：回放时用来判断是不是同一个世界。"""
     lib = (PACKS_DIR / "_lib.json").read_text(encoding="utf-8")
-    body = pack.model_dump_json(by_alias=True) + lib
+    # 没有多种开局的舞台，哈希要和加这一项之前一样，旧记录才能重放
+    body = pack.model_dump_json(by_alias=True, exclude=None if pack.openings else {"openings"}) + lib
     return hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
 
 
@@ -367,7 +367,7 @@ def lint(pack: StagePack) -> list[str]:
             bad.append(f"{where}：条件里不能用 {e.op}")
         return e
 
-    for t in pack.init:
+    for t in [*pack.init, *(x for v in pack.openings.values() for x in v)]:
         e = check(t, "init", {}, False)
         if e and e.pred in IMMUTABLE:
             bad.append(f"init：{e.pred} 由种子抽取，不能手写")
@@ -494,7 +494,7 @@ def shape(pack: StagePack) -> set[tuple[Any, ...]]:
         return e.pred, tuple(map(t, e.args)), e.op, v
 
     out: set[tuple[Any, ...]] = {("use", u) for u in pack.use}
-    out |= {("init", *f(x)) for x in pack.init}
+    out |= {("init", *f(x)) for x in [*pack.init, *(y for v in pack.openings.values() for y in v)]}
     for g in pack.goals.values():
         out.add(("goal", types[g.owner], tuple(sorted(map(str, map(f, g.done)))), tuple(sorted(map(str, map(f, g.fail))))))
     for r in pack.rules:

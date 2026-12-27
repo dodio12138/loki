@@ -358,7 +358,8 @@ class RuleHost(StageHost):
             truth = rng(self.seed, pack.family, "truth").choice(sorted(pack.hypotheses))
             s.seed(("truth", ()), truth)
         seeds: dict[tuple, Any] = {}
-        for t in pack.init:
+        self.opening = rng(self.seed, pack.family, "opening").choice(sorted(pack.openings)) if pack.openings else ""
+        for t in [*pack.init, *pack.openings.get(self.opening, [])]:
             e = parse(t)
             seeds[(e.pred, e.args)] = e.value
         for c, spec in pack.clues.items():
