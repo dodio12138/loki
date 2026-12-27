@@ -15,7 +15,7 @@ Open      Can Fan Zeng still get rid of Liu Bang at this feast?
 Director  Give Zhang Liang a chance to step outside. What he does there is up to him.
 ```
 
-45 stories so far. The model has not been trained yet.
+63 stories so far. A first training round is done (one seed, validation set only): the model picked up the rules of the test world, but improved only slightly on story structure.
 
 ## Run
 

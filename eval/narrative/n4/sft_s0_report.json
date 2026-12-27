@@ -1,0 +1,353 @@
+{
+ "note": "第一轮正式训练，每组只有种子 0，只在验证集上答题。数字从 Kaggle 页面抄录；挑检查点也用同一个验证集，成绩略偏高。",
+ "date": "2026-12-27",
+ "setup": {
+  "base": "Qwen3-0.6B",
+  "lora_r": 16,
+  "steps": 2000,
+  "batch": "2x8",
+  "lr": 0.0002,
+  "story_share": 0.4,
+  "data": "sft_v4",
+  "checkpoint": "验证损失最低的一个"
+ },
+ "overall": {
+  "majority": 0.332,
+  "surface": 0.515,
+  "zero": 0.221,
+  "understand": 0.429,
+  "predict": 0.374,
+  "core": 0.535,
+  "core_search": 0.621
+ },
+ "by_source": {
+  "majority": {
+   "host": 0.305,
+   "search": 0.496,
+   "story": 0.287
+  },
+  "surface": {
+   "host": 0.347,
+   "search": 0.775,
+   "story": 0.545
+  },
+  "zero": {
+   "host": 0.264,
+   "search": 0.108,
+   "story": 0.231
+  },
+  "understand": {
+   "host": 0.34,
+   "search": 0.224,
+   "story": 0.582
+  },
+  "predict": {
+   "host": 0.56,
+   "search": 0.162,
+   "story": 0.31
+  },
+  "core": {
+   "host": 0.607,
+   "search": 0.287,
+   "story": 0.577
+  },
+  "core_search": {
+   "host": 0.637,
+   "search": 0.683,
+   "story": 0.584
+  }
+ },
+ "tasks": {
+  "majority": {
+   "host.effect": 0.453,
+   "host.legal": 0.467,
+   "host.qa": 0.167,
+   "host.transition": 0.135,
+   "search.choose": 0.22,
+   "search.propose": 0.773,
+   "story.belief": 0.54,
+   "story.causes": 0.081,
+   "story.delta": 0.285,
+   "story.open": 0.455,
+   "story.order": 0.075
+  },
+  "surface": {
+   "host.effect": 0.494,
+   "host.legal": 0.467,
+   "host.qa": 0.293,
+   "host.transition": 0.135,
+   "search.choose": 0.777,
+   "search.propose": 0.773,
+   "story.belief": 0.54,
+   "story.causes": 0.591,
+   "story.delta": 0.457,
+   "story.open": 0.639,
+   "story.order": 0.5
+  },
+  "zero": {
+   "host.effect": 0.285,
+   "host.legal": 0.463,
+   "host.qa": 0.277,
+   "host.transition": 0.031,
+   "search.choose": 0.217,
+   "search.propose": 0.0,
+   "story.belief": 0.473,
+   "story.causes": 0.065,
+   "story.delta": 0.292,
+   "story.open": 0.0,
+   "story.order": 0.325
+  },
+  "understand": {
+   "host.effect": 0.006,
+   "host.legal": 0.467,
+   "host.qa": 0.867,
+   "host.transition": 0.02,
+   "search.choose": 0.448,
+   "search.propose": 0.0,
+   "story.belief": 0.793,
+   "story.causes": 0.589,
+   "story.delta": 0.309,
+   "story.open": 0.567,
+   "story.order": 0.65
+  },
+  "predict": {
+   "host.effect": 0.703,
+   "host.legal": 0.463,
+   "host.qa": 0.49,
+   "host.transition": 0.586,
+   "search.choose": 0.115,
+   "search.propose": 0.208,
+   "story.belief": 0.54,
+   "story.causes": 0.055,
+   "story.delta": 0.428,
+   "story.open": 0.0,
+   "story.order": 0.525
+  },
+  "core": {
+   "host.effect": 0.648,
+   "host.legal": 0.517,
+   "host.qa": 0.757,
+   "host.transition": 0.506,
+   "search.choose": 0.25,
+   "search.propose": 0.324,
+   "story.belief": 0.717,
+   "story.causes": 0.597,
+   "story.delta": 0.38,
+   "story.open": 0.639,
+   "story.order": 0.55
+  },
+  "core_search": {
+   "host.effect": 0.718,
+   "host.legal": 0.521,
+   "host.qa": 0.783,
+   "host.transition": 0.526,
+   "search.choose": 0.765,
+   "search.propose": 0.601,
+   "story.belief": 0.763,
+   "story.causes": 0.579,
+   "story.delta": 0.441,
+   "story.open": 0.589,
+   "story.order": 0.55
+  }
+ },
+ "trained_tasks_only": {
+  "understand": {
+   "model": 0.693,
+   "surface": 0.513,
+   "zero": 0.228
+  },
+  "predict": {
+   "model": 0.572,
+   "surface": 0.362,
+   "zero": 0.203
+  },
+  "core": {
+   "model": 0.59,
+   "surface": 0.457,
+   "zero": 0.246
+  },
+  "core_search": {
+   "model": 0.621,
+   "surface": 0.515,
+   "zero": 0.221
+  }
+ },
+ "families": {
+  "captain_change": {
+   "surface": 0.54,
+   "zero": 0.218,
+   "understand": 0.343,
+   "predict": 0.338,
+   "core": 0.47,
+   "core_search": 0.568
+  },
+  "echo_chamber": {
+   "surface": 0.457,
+   "zero": 0.192,
+   "understand": 0.228,
+   "predict": 0.484,
+   "core": 0.587,
+   "core_search": 0.682
+  },
+  "ferry_wait": {
+   "surface": 0.478,
+   "zero": 0.241,
+   "understand": 0.346,
+   "predict": 0.391,
+   "core": 0.496,
+   "core_search": 0.633
+  },
+  "lantern_fair": {
+   "surface": 0.133,
+   "zero": 0.159,
+   "understand": 0.45,
+   "predict": 0.562,
+   "core": 0.612,
+   "core_search": 0.647
+  },
+  "long_haul": {
+   "surface": 0.512,
+   "zero": 0.196,
+   "understand": 0.286,
+   "predict": 0.489,
+   "core": 0.454,
+   "core_search": 0.73
+  },
+  "story.birthday_gifts_heist": {
+   "surface": 0.555,
+   "zero": 0.196,
+   "understand": 0.627,
+   "predict": 0.382,
+   "core": 0.585,
+   "core_search": 0.606
+  },
+  "story.blue_carbuncle": {
+   "surface": 0.601,
+   "zero": 0.231,
+   "understand": 0.702,
+   "predict": 0.338,
+   "core": 0.603,
+   "core_search": 0.714
+  },
+  "story.emperors_new_clothes": {
+   "surface": 0.448,
+   "zero": 0.162,
+   "understand": 0.484,
+   "predict": 0.151,
+   "core": 0.488,
+   "core_search": 0.507
+  },
+  "story.station_master": {
+   "surface": 0.537,
+   "zero": 0.251,
+   "understand": 0.581,
+   "predict": 0.279,
+   "core": 0.605,
+   "core_search": 0.569
+  },
+  "story.the_bet": {
+   "surface": 0.554,
+   "zero": 0.22,
+   "understand": 0.57,
+   "predict": 0.293,
+   "core": 0.568,
+   "core_search": 0.533
+  },
+  "story.white_bone_demon": {
+   "surface": 0.573,
+   "zero": 0.301,
+   "understand": 0.559,
+   "predict": 0.315,
+   "core": 0.651,
+   "core_search": 0.57
+  },
+  "story.zhongshan_wolf": {
+   "surface": 0.549,
+   "zero": 0.199,
+   "understand": 0.483,
+   "predict": 0.287,
+   "core": 0.515,
+   "core_search": 0.591
+  }
+ },
+ "val_loss_mean": {
+  "steps": [
+   400,
+   800,
+   1200,
+   1600,
+   2000
+  ],
+  "core": [
+   0.8437,
+   0.8548,
+   0.8672,
+   0.9245,
+   0.968
+  ],
+  "core_search": [
+   0.6263,
+   0.6164,
+   0.6348,
+   0.6753,
+   0.7097
+  ],
+  "understand": [
+   0.139,
+   0.1314,
+   0.1527,
+   0.2243,
+   0.2751
+  ],
+  "predict": [
+   1.0661,
+   1.1628,
+   1.3764,
+   1.6283,
+   null
+  ]
+ },
+ "best_step": {
+  "core": 400,
+  "core_search": 800,
+  "understand": 800,
+  "predict": 400
+ },
+ "core_search_errors": {
+  "host.legal": {
+   "right": 125,
+   "n": 240,
+   "可执行却说不行": 77,
+   "不可执行却说行": 38
+  },
+  "search.propose": {
+   "该介入": 43,
+   "介入了": 4,
+   "动词选对": 0,
+   "不该介入": 158,
+   "却介入了": 41
+  },
+  "story.belief 误信": {
+   "n": 22,
+   "答对": 5
+  }
+ },
+ "format_only": {
+  "story.next": {
+   "zero": 0.081,
+   "understand": 0.705,
+   "predict": 1.0,
+   "core": 1.0,
+   "core_search": 1.0
+  },
+  "story.direct": {
+   "zero": 0.714,
+   "understand": 0.071,
+   "predict": 0.0,
+   "core": 1.0,
+   "core_search": 1.0
+  }
+ },
+ "interrupted": "01:46 会话被 Kaggle 取消，原因未查明；predict 从第 1600 步存档续跑到 2000",
+ "quota_hours_total": 6.47
+}
