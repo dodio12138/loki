@@ -53,6 +53,14 @@ class Testimony(BaseModel):
         return [self.npc] if isinstance(self.npc, str) else self.npc
 
 
+class Doubt(BaseModel):
+    """看到某条线索以后自然会冒出来的问题。只写玩家自己也想得到的，不剧透。"""
+
+    after: str  # 揭示了哪条观察以后出现
+    ask: str
+    until: list[str] = Field(default_factory=list)  # 再揭示其中任何一条，就算弄清了
+
+
 class CaseBeat(BaseModel):
     at: int
     kind: str = "trigger"  # trigger / discovery / line
@@ -85,6 +93,7 @@ class CaseData(BaseModel):
     testimony: list[Testimony]
     lines: dict[str, dict[str, str]] = Field(default_factory=dict)
     beats: list[CaseBeat]
+    doubts: list[Doubt] = Field(default_factory=list)
     endings: dict[str, dict[str, str]]
 
     @property
@@ -173,6 +182,9 @@ class Case:
             self.s.favorite = sol
             self.s.steered.append(f"t{tick}:{sol}")
         return None
+
+    def doubts(self) -> list[dict[str, Any]]:
+        return [{"text": d.ask, "done": any(u in self.s.revealed for u in d.until)} for d in self.d.doubts if d.after in self.s.revealed]
 
     # ---------------------------------------------------------- 判定
     def judge(self, culprit: str, method: str) -> str:

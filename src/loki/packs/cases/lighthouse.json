@@ -633,5 +633,95 @@
       "title": "悬案",
       "text": "船开了。没有人被指认。\n多年以后，雾港的人还在讲那一夜：灯塔亮了，守灯人死在锁着的门后。\n只有 Loki 知道：{culprit_name}——{method_truth}"
     }
-  }
+  },
+  "doubts": [
+    {
+      "after": "bolt.string",
+      "ask": "门闩上怎么会有麻线"
+    },
+    {
+      "after": "bolt.clean",
+      "ask": "门闩上带血的指印是谁的",
+      "until": [
+        "stairs.blood",
+        "body.edge"
+      ]
+    },
+    {
+      "after": "body.still",
+      "ask": "他倒下就没再动过，门是谁闩上的",
+      "until": [
+        "bolt.string",
+        "lamp.hiding"
+      ]
+    },
+    {
+      "after": "body.walked",
+      "ask": "他带着伤走了很远，是在哪挨的打",
+      "until": [
+        "base.staff",
+        "base.club",
+        "base.censer"
+      ]
+    },
+    {
+      "after": "body.edge",
+      "ask": "撞上灯台，是跌的还是被推的",
+      "until": [
+        "lamp.timed",
+        "pip.letter"
+      ]
+    },
+    {
+      "after": "stairs.two",
+      "ask": "急着下楼的那个人是谁"
+    },
+    {
+      "after": "stairs.one",
+      "ask": "只有他自己上楼的脚印，别人怎么进来的",
+      "until": [
+        "lamp.hiding",
+        "lamp.timed"
+      ]
+    },
+    {
+      "after": "lamp.hiding",
+      "ask": "谁在灯罩后面蹲着"
+    },
+    {
+      "after": "lamp.timed",
+      "ask": "谁算好了灯油只烧到天亮",
+      "until": [
+        "pip.letter"
+      ]
+    },
+    {
+      "after": "base.staff",
+      "ask": "港务所的铁头杖怎么到了塔下"
+    },
+    {
+      "after": "base.club",
+      "ask": "公会的短棍怎么到了塔下"
+    },
+    {
+      "after": "base.censer",
+      "ask": "神殿的香炉怎么到了塔下"
+    },
+    {
+      "after": "pip.woman",
+      "ask": "半夜从塔里出来的女人是谁"
+    },
+    {
+      "after": "pip.man",
+      "ask": "一瘸一拐走掉的年轻男人是谁"
+    },
+    {
+      "after": "pip.nobody",
+      "ask": "一整夜没人进出，凶手去哪了",
+      "until": [
+        "lamp.hiding",
+        "lamp.timed"
+      ]
+    }
+  ]
 }

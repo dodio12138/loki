@@ -64,6 +64,11 @@ class TriggerEngine:
             elif e.type == "body_found":
                 t.append(Trigger(type="body_found", tier="T2", ref=e.target, event_id=e.id,
                                  detail=f"命案：{e.data.get('question')}"))
+            elif e.type == "ask" and e.data.get("probe"):
+                must = {"confront": "他必须正面回应这一条：解释、改口、反咬或露怯，不能装没听见，也不能直接认罪",
+                        "press": "他要接住这句：坚持、补一点自己真知道的，或者露出为难"}.get(e.data.get("how", ""), "要让人听得出是在回答这句话")
+                t.append(Trigger(type="player_probe", tier="T1", ref=e.target, event_id=e.id,
+                                 detail=f"玩家当面对 {e.target} 说：「{e.data.get('spoken')}」。用 npc_say 让他当场回答，只写他这一句；{must}"))
             elif (e.type == "testimony" and e.data.get("probe")) or e.type == "show":
                 what = e.data.get("topic") or e.data.get("desc", "")
                 who = e.actor if e.type == "testimony" else e.target

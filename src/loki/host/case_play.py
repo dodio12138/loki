@@ -72,23 +72,8 @@ def case_action(sim: "Simulation", action: str, target: str | None) -> None:
             sim.emit("wait", actor="player", location=here)
             return
         ask = sim.emit("ask", actor="player", target=npc_id, location=here, data={"topic": topic})
-        for i, t in enumerate(c.d.testimony):
-            if npc_id in t.npcs() and match_topic(topic, t.topics):
-                if n.attitude("player") < t.min_attitude:
-                    _say(sim, npc_id, t.refuse, causes=[ask.id], probe=True, topic=topic, refused=True)
-                    return
-                obs = c.reveal(f"t{i}", t.obs)
-                text = obs.text
-                if sim.strict and isinstance(t.npc, list) and not text.startswith(n.name):
-                    text = text.replace(n.name, "我")  # 几个人都能说的证词，说到自己头上要用“我”
-                _say(sim, npc_id, text, causes=[ask.id], topic=topic, clue=obs.id)
-                if obs.item:
-                    _give_item(sim, obs.item)
-                return
-        for key, line in c.d.lines.get(npc_id, {}).items():
-            if match_topic(topic, [key]):
-                _say(sim, npc_id, line, causes=[ask.id], topic=topic)
-                return
+        if say_known(sim, n, topic, ask.id):
+            return
         # 没写过的话题：交给 Loki 即兴（player_probe 触发），宿主先给一句含糊的
         _say(sim, npc_id, f"（{n.name}想了想）……这个，我说不好。", causes=[ask.id], probe=True, topic=topic)
 
@@ -124,6 +109,37 @@ def case_action(sim: "Simulation", action: str, target: str | None) -> None:
                        data={"culprit": culprit, "method": method, "method_name": c.d.methods[method].name})
         with sim.caused_by(acc.id):
             sim.emit("case_closed", witnesses=["player"], importance=1.0, data={"ending": ending})
+
+
+def say_known(sim: "Simulation", n, topic: str, cause: str, talking: bool = False) -> bool:
+    """写好的证词和说法：话题对得上就由宿主回答。返回答没答。
+
+    talking：玩家说的是整句话。单字关键词不算（“你信不信”不是在问那封信），答过的也不再背一遍，交给导演。
+    """
+    c, npc_id = case_for(sim.w), n.id
+
+    def hit(keys: list[str]) -> bool:
+        return any(k in topic for k in keys if len(k) > 1) if talking else match_topic(topic, keys)
+    for i, t in enumerate(c.d.testimony):
+        if npc_id in t.npcs() and hit(t.topics) and not (talking and (npc_id, f"t{i}") in sim.told):
+            if n.attitude("player") < t.min_attitude:
+                _say(sim, npc_id, t.refuse, causes=[cause], probe=True, topic=topic, refused=True)
+                return True
+            obs = c.reveal(f"t{i}", t.obs)
+            text = obs.text
+            if sim.strict and isinstance(t.npc, list) and not text.startswith(n.name):
+                text = text.replace(n.name, "我")  # 几个人都能说的证词，说到自己头上要用“我”
+            sim.told.add((npc_id, f"t{i}"))
+            _say(sim, npc_id, text, causes=[cause], topic=topic, clue=obs.id)
+            if obs.item:
+                _give_item(sim, obs.item)
+            return True
+    for key, line in c.d.lines.get(npc_id, {}).items():
+        if hit([key]) and not (talking and (npc_id, key) in sim.told):
+            sim.told.add((npc_id, key))
+            _say(sim, npc_id, line, causes=[cause], topic=topic)
+            return True
+    return False
 
 
 def _clue(sim: "Simulation", text: str, obs, key: str) -> None:

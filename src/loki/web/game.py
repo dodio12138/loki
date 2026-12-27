@@ -21,7 +21,7 @@ from loki.core.masks import MASKS
 from loki.host.render import render
 from loki.host.session import RunConfig, Session
 from loki.host.world import NPC, World
-from loki.web.art import LETTER, ORDER, scene, town_map
+from loki.web.art import FACES, LETTER, ORDER, scene, town_map
 
 # 命令别名：长的放前面，方便"去酒馆"这种不带空格的写法做前缀匹配
 ALIASES: dict[str, list[str]] = {
@@ -81,6 +81,21 @@ MENU = """\
 
 DANGER = {"attacked", "ambush", "fight", "wounded", "player_down", "kill", "caught_stealing", "theft"}
 SPEECH = {"npc_line", "rumor_heard", "testimony"}
+# 大事：单独占住画面，等玩家看完
+MOMENT = {"clue", "discover", "attacked", "ambush", "player_down", "kill", "spare", "theft", "visitor", "lighthouse_lit",
+          "secret_surfaced", "body_found", "door_broken", "caught_stealing", "wounded", "talk_over"}
+
+
+def moment(w: World, e: Any, line: str) -> dict[str, Any]:
+    """这件事值不值得占住画面。返回前端排版要的几样东西；小事返回空。"""
+    if e.type in SPEECH:
+        text = str(e.data.get("line") or e.data.get("rumor") or "")
+        if text.startswith("（") or text.startswith(w.name_of(e.actor)):  # 神情、动作，不是台词
+            stock = e.data.get("probe") and not e.data.get("refused")
+            return {} if stock else {"big": 1, "text": text.strip("（）")}
+        tone = str(e.data.get("tone") or ("压低声音" if e.type == "rumor_heard" else ""))
+        return {"big": 1, "who": w.name_of(e.actor), "npc": e.actor, "tone": tone, "say": text}
+    return {"big": 1, "text": line} if e.type in MOMENT else {}
 
 
 def attitude_word(v: float) -> str:
@@ -102,6 +117,10 @@ class WebPlayer:
     def choose(self, w: World) -> tuple[str, str | None]:
         return self.game.await_input({"mode": "action"})
 
+    def converse(self, w: World, npc: NPC, left: int) -> dict[str, Any] | None:
+        x = self.game.await_input({"mode": "talk", "npc": npc.id, "name": npc.name, "left": left})
+        return None if x.get("end") else x
+
     def spare_or_kill(self, w: World, npc: NPC) -> str:
         return self.game.await_input({"mode": "spare", "npc": npc.id, "name": npc.name})
 
@@ -114,13 +133,14 @@ class WebGame:
         self.ticks = ticks
         self.director = director
         self.session = Session(cfg, out_dir, backends=backends, player=WebPlayer(self))
+        self.session.on_events = self._render_tick
         self.w = self.session.world
         self.inbox: "queue.Queue[Any]" = queue.Queue()
         self.ready = threading.Event()
         self.lock = threading.Lock()
         self.waiting: dict[str, Any] = {}
-        self.out: list[dict[str, str]] = []  # 这次命令期间新产生的输出
-        self.transcript: list[dict[str, str]] = []  # 整局输出（刷新页面后恢复）
+        self.out: list[dict[str, Any]] = []  # 这次命令期间新产生的输出
+        self.transcript: list[dict[str, Any]] = []  # 整局输出（刷新页面后恢复）
         self.notes: list[str] = []
         self.story: list[str] = []
         self.last_day = 0
@@ -141,7 +161,7 @@ class WebGame:
             for line in d.intro:
                 self.emit("ev", line)
             self.emit("sys", f"问题：{d.question}  开船之前（第 4 天 18:00）要给出答案。")
-            self.emit("sys", "怎么玩：先点底部「勘查」一行把现场查一遍，再找人问话（点人名展开）。"
+            self.emit("sys", "画里带下划线的都能点：查东西，找人谈。谈话时可以追问说过的话，拿线索对质，也可以直接打字。" if self.cfg.grounded else "怎么玩：先点底部「勘查」一行把现场查一遍，再找人问话（点人名展开）。"
                              "卡住了点「提示」，随时用「线索本」复盘，想清楚了「指认」。")
         else:
             self.emit("sys", "你乘早潮的船来到雾港。输入「帮助」查看命令，「观察」看看四周。")
@@ -180,7 +200,7 @@ class WebGame:
         c = Case(w.case)
         names = {k: n.name for k, n in w.npcs.items()}
         title, text = c.ending_text(w.case.ending, names)
-        self.emit("ending", f"【{title}】\n\n{text}")
+        self.emit("ending", f"【{title}】\n\n{text}", big=1, who=title, text=text)
         legends = [lg.text for lg in self.session.loki.memory.legends if lg.tick >= w.tick - 1]
         if legends:
             self.emit("menu", "多年以后，雾港的人这样讲这件事：\n" + "\n".join(f"  · {t}" for t in legends))
@@ -214,7 +234,7 @@ class WebGame:
                     else "danger" if e.type in DANGER else "good" if e.type == "discover"
                     else "clue" if e.type in ("clue", "body_found") else "ev")
             text = f"[{w.hour:02d}:00] {line}"
-            self.emit(kind, text)
+            self.emit(kind, text, **moment(w, e, line))
             self.story.append(text)
             if kind in ("whisper", "say", "good", "clue"):
                 self.notes.append(f"第{w.day}天 {w.hour:02d}:00 · {w.locations[w.player.location].name}  {line}")
@@ -226,8 +246,8 @@ class WebGame:
             self.emit("loki", "\n".join(show_wake(rec, color=False)).strip("\n"))
 
     # ------------------------------------------------------------ 输出
-    def emit(self, kind: str, text: str) -> None:
-        item = {"k": kind, "t": text}
+    def emit(self, kind: str, t: str, **more: Any) -> None:
+        item = {"k": kind, "t": t, **more}
         self.out.append(item)
         if kind != "art" or len(self.transcript) < 2000:
             self.transcript.append(item)
@@ -258,6 +278,7 @@ class WebGame:
         people = [{"id": n.id, "name": n.name, "letter": LETTER.get(n.id, "?"), "role": n.role,
                    "att": attitude_word(n.attitude("player"))}
                   for n in sorted(w.npcs_at(pl.location), key=lambda n: n.id)]
+        art, legend = scene(w)
         exits = [{"id": k, "name": w.locations[k].name, "n": ORDER.index(k) + 1}
                  for k in ORDER if k != pl.location]
         return {
@@ -270,9 +291,38 @@ class WebGame:
             "words": self._words(),
             "inventory": [{"n": i + 1, "id": it, "desc": w.items[it].desc}
                           for i, it in enumerate(pl.inventory) if it in w.items],
+            "scene": {"art": art, "desc": w.locations[pl.location].desc, "items": [x[2:] for x in legend if x.startswith("* ")]},
+            "talk": self._talk_ctx(),
             "case": self._case_ctx(),
             "confirm": self.pending_accuse is not None,
         }
+
+    def _talk_ctx(self) -> dict[str, Any] | None:
+        if self.waiting.get("mode") != "talk":
+            return None
+        n = self.w.npcs[self.waiting["npc"]]
+        return {"npc": n.id, "name": n.name, "role": n.role, "att": attitude_word(n.attitude("player")), "left": self.waiting["left"],
+                "face": FACES.get(n.id, "  ___\n(  - - )\n \\ _ /\n  /|\\")}
+
+    def _statements(self) -> dict[str, list[dict[str, str]]]:
+        """玩家亲耳听到每个人说过的话。追问和对质都从这里选。"""
+        out: dict[str, list[dict[str, str]]] = {}
+        for e in self.session.loki.memory.chronicle:
+            m = moment(self.w, e, "") if e.type in SPEECH and "player" in e.witnesses else {}
+            if m.get("say") and all(m["say"] != x["text"] for x in out.get(e.actor or "", [])):
+                out.setdefault(e.actor or "", []).append({"id": e.id, "text": m["say"], "when": f"第 {e.tick // 24 + 1} 天 {e.tick % 24:02d}:00"})
+        return out
+
+    def _found(self, c: Any) -> list[dict[str, str]]:
+        """手里的线索：勘查到的、别人作证的、捡到的东西。"""
+        obs, back = c.d.all_obs(), {v: k for k, v in self.w.case.resolved.items()}
+        out = []
+        for i in self.w.case.revealed:
+            t = c.d.examine.get(back.get(i, ""))
+            if t is not None:
+                out.append({"id": i, "name": t.name, "text": obs[i].text})
+        inv = [{"id": it, "name": "身上", "text": self.w.items[it].desc} for it in self.w.player.inventory if it in self.w.items]
+        return out + inv
 
     def _case_ctx(self) -> dict[str, Any] | None:
         w = self.w
@@ -281,7 +331,8 @@ class WebGame:
         from loki.host.case import Case
         c = Case(w.case)
         return {
-            "title": c.d.title,
+            "title": c.d.title, "question": c.d.question, "doubts": c.doubts(), "statements": self._statements(),
+            "found": self._found(c),
             "hours_left": max(0, c.d.deadline_tick - w.tick),
             "clues": len(w.case.revealed),
             "targets": [{"key": k, "name": t.name, "done": k in w.case.resolved}
@@ -302,13 +353,15 @@ class WebGame:
         return sorted(set(words), key=len)
 
     # ------------------------------------------------------------ 命令
-    def command(self, line: str) -> dict[str, Any]:
+    def command(self, line: str, said: str = "", clue: str = "") -> dict[str, Any]:
         with self.lock:
             line = line.strip()
             if self._parse(line)[0] == "flag" if line else False:
                 self._flag(self._parse(line)[1])
             elif self.over:
                 self.emit("sys", "这局已经结束。输入「新游戏」再来一局。")
+            elif self.waiting.get("mode") == "talk":
+                self._converse(line, said, clue)
             elif not line:
                 pass
             elif self.waiting.get("mode") == "spare":
@@ -316,6 +369,19 @@ class WebGame:
             else:
                 self._dispatch(line)
             return {"out": self.flush(), "ctx": self.context()}
+
+    def _converse(self, line: str, said: str, clue: str) -> None:
+        """谈话里的一句：说话、追问、摆线索、对质。编号由前端给，内容以服务器这边的为准。"""
+        npc = self.waiting["npc"]
+        if line in ("离开", "再见", "走了", "不聊了"):
+            self._advance({"end": True})
+            return
+        a = next((x["text"] for x in self._statements().get(npc, []) if x["id"] == said), "")
+        b = next((x for x in self._found(self._case()) if x["id"] == clue), None) if self.w.case else None
+        if not (line or a or b):
+            self.emit("err", "先说点什么，或者选一句话、一条线索。")
+            return
+        self._advance({"text": line[:200], "said": a, "clue": b["text"] if b else "", "item": clue if b and b["name"] == "身上" else ""})
 
     def _flag(self, why: str) -> None:
         """玩家觉得哪里说不通：记下原因和前面几行，留着回头看。"""
@@ -414,7 +480,7 @@ class WebGame:
             if cmd == "give" and w.player.gold < 5:
                 self.emit("err", "你身上不到 5 枚铜币。")
                 return
-            self._act((cmd, npc))
+            self._act(("meet" if cmd == "talk" and self.cfg.grounded else cmd, npc))
         elif cmd == "wait":
             n = int(arg) if arg.isdigit() else 1
             self._wait(max(1, min(n, 12)))

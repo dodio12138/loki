@@ -54,7 +54,7 @@ class MockBackend:
             if op.op == "close":
                 op.evidence = why
         ask = next((t for t in wake.triggers if t.type == "player_probe" and t.ref and "拒绝了回答" not in t.detail), None)
-        mine = [m for m in wake.world["ledger"]["memories"].get(ask.ref or "", []) if (" 见过" in m or " 听说" in m) and "外乡人问" not in m] if ask else []
+        mine = [m for m in wake.world["ledger"]["memories"].get(ask.ref or "", []) if (" 见过" in m or " 听说" in m) and "外乡人" not in m] if ask else []
         if ask and mine:
             m = random.Random(wake.wake_id).choice(mine)
             head, text = m.split("：", 1)

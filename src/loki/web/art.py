@@ -98,6 +98,36 @@ SCENES: dict[str, str] = {
 }
 
 
+# 命案现场：字符画里直接写着能查的东西，前端把这些词变成可以点的
+CASE_SCENE = r"""
+             _/\_
+         ___|    |___
+        |     灯     |
+   窗  [ ]  1    2   |
+        |    尸体    |   ~
+        |___门闩_____|
+    ~     |  楼梯  |        ~
+          |    0   |
+          |  3   4 |    ~
+     ~   /__________\        ~
+   ___/\/\/ 5   塔下  \/\/\____  7
+  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
+"""
+
+
+# 每个人一张脸，问话时用
+FACES: dict[str, str] = {
+    "helga": " _____\n|_____|\n( o o )\n |  - |\n/|=*==|\\",
+    "vex": "  ___\n /~~~\\\n( - o )\n \\ ~ /\n /| |\\",
+    "rook": "  ,,,\n (___)\n( ¬ ¬ )\n \\ _ /\n  /|\\",
+    "orsa": "   ^\n  /_\\\n( - - )\n |___|\n / + \\",
+    "mira": "  @@@\n @   @\n( o o )\n \\ u /\n  )_(",
+    "dorran": "  ___\n [___]\n( . . )\n  {=}\n (___)",
+    "pip": "\n  ,^,\n ( O O )\n  \\ o /\n   |_|",
+    "greybeard": "  ___\n ( - - )\n  {{{\n  {{{\n   v",
+}
+
+
 def dw(s: str) -> int:
     """显示宽度：全角/宽字符算 2。"""
     return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in s)
@@ -110,7 +140,7 @@ def pad(s: str, width: int) -> str:
 def scene(w: World) -> tuple[str, list[str]]:
     """当前地点的场景字符画 + 图例行。"""
     here = w.player.location
-    tpl = SCENES.get(here, "\n   0\n").strip("\n")
+    tpl = (CASE_SCENE if w.case is not None and here == "lighthouse" else SCENES.get(here, "\n   0\n")).strip("\n")
     people = sorted(w.npcs_at(here), key=lambda n: n.id)
     items = [i for i in w.items.values() if i.holder == here and not i.hidden]
     fill = {"0": "@"}

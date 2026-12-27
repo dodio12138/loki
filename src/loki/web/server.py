@@ -48,19 +48,20 @@ class GameHost:
             out_lines = self.game.start()
             return {"out": out_lines, "ctx": self.game.context()}
 
-    def command(self, line: str) -> dict[str, Any]:
+    def command(self, line: str, said: str = "", clue: str = "") -> dict[str, Any]:
         stripped = line.strip()
         if stripped.startswith(("新游戏", "new")) or self.game is None:
             parts = stripped.split()
             seed = next((int(p) for p in parts[1:] if p.isdigit()), None)
             mask = next((p for p in parts[1:] if p in MASKS), None)
             return self.new(seed, mask)
-        return self.game.command(line)
+        return self.game.command(line, said, clue)
 
     def state(self) -> dict[str, Any]:
         if self.game is None:
             return {"out": [], "ctx": None}
-        return {"out": self.game.transcript[-600:], "ctx": self.game.context()}
+        g = self.game  # 导演视角关着时，后台记录不能发给页面：里面有真相
+        return {"out": [o for o in g.transcript if g.director or o["k"] != "loki"][-600:], "ctx": g.context()}
 
 
 def make_handler(host: GameHost):
@@ -96,7 +97,7 @@ def make_handler(host: GameHost):
                 return
             try:
                 if self.path == "/api/cmd":
-                    self._json(host.command(str(body.get("line", ""))))
+                    self._json(host.command(str(body.get("line", "")), str(body.get("said") or ""), str(body.get("clue") or "")))
                 elif self.path == "/api/new":
                     self._json(host.new(body.get("seed"), body.get("mask")))
                 else:

@@ -83,6 +83,9 @@ class JournaledPolicy:
     def spare_or_kill(self, w: World, npc: NPC) -> str:
         return self._do("spare_or_kill", w.tick, lambda p: p.spare_or_kill(w, npc))
 
+    def converse(self, w: World, npc: NPC, left: int) -> dict[str, Any] | None:
+        return self._do("converse", w.tick, lambda p: p.converse(w, npc, left))
+
 
 class Session:
     def __init__(
@@ -117,9 +120,11 @@ class Session:
 
         self.journal = Journal(self.out_dir / "journal.jsonl")
         self.journal.write("header", version=JOURNAL_VERSION, **cfg.model_dump())
+        self.on_events: Callable[[list[Event], dict[str, Any] | None], None] | None = None  # 谈话中途也要让界面看到
         self.policy = JournaledPolicy(self.journal, replay, replay_inner, live_inner, verify_until)
         self.sim = Simulation(self.world, self.policy)
         self.sim.strict = cfg.grounded
+        self.sim.exchange = self.exchange
         self.adapter = FogHarborAdapter(self.sim)
         pack = WorldPack.load(cfg.pack)
         ledger = start_ledger(self.world, pack.canon) if cfg.grounded else None
@@ -135,6 +140,19 @@ class Session:
     def over(self) -> bool:
         """命案结了（指认或死线到了）。"""
         return self.world.case is not None and bool(self.world.case.ending)
+
+    def exchange(self) -> list[Event]:
+        """一小时之内的一个来回：把刚发生的事给导演看，让他当场反应。时间不动。"""
+        w = self.world
+        events = self.sim.drain()
+        rec = self.loki.observe(events, w.tick, w.hour, w.weather)
+        self.sim.deliver_lines()
+        extra = self.sim.drain()
+        if extra:
+            self.loki.absorb(extra, w.tick, w.weather)
+        if self.on_events:
+            self.on_events(events + extra, rec)
+        return events + extra
 
     def step(self) -> tuple[list[Event], dict[str, Any] | None]:
         w = self.world

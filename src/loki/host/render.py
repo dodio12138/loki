@@ -67,6 +67,10 @@ def render(w: World, e: Event) -> str | None:
         if line.startswith(("（", n(e.actor))):  # 叙述（动作、神情），不是台词
             return line
         return f"{n(e.actor)}：「{line}」"
+    if t == "ask" and e.data.get("spoken"):
+        return f"你：「{e.data['spoken']}」"
+    if t == "talk_over":
+        return e.data.get("text")
     if t == "ask":
         return f"你问{n(e.target)}关于「{e.data.get('topic')}」的事。"
     if t == "show":

@@ -16,7 +16,7 @@ def tell(w: World, e: Event) -> str:
         return "" if d.get("probe") or line.startswith("（") else f"{a}说：「{line}」"
     return {
         "rumor_heard": f"{a}说：「{d.get('rumor')}」",
-        "ask": f"外乡人问{b}「{d.get('topic')}」",
+        "ask": str(d.get("deed") or f"外乡人问{b}「{d.get('topic')}」"),
         "show": f"外乡人拿{d.get('desc')}给{b}看",
         "clue": str(d.get("text", "")),
         "discover": f"外乡人找到了{d.get('desc')}",

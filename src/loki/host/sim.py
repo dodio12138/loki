@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import random
 from contextlib import contextmanager
-from typing import Iterator, Protocol
+from typing import Any, Callable, Iterator, Protocol
 
 from loki.host.case_play import CASE_ACTIONS, case_action, case_tick
 from loki.host.world import NPC, PendingHappening, World
@@ -30,6 +30,7 @@ COMBAT_POWER = {"rook": 0.45, "vex": 0.7, "helga": 0.65}
 class PlayerPolicy(Protocol):
     def choose(self, world: World) -> tuple[str, str | None]: ...
     def spare_or_kill(self, world: World, npc: NPC) -> str: ...
+    def converse(self, world: World, npc: NPC, left: int) -> dict[str, Any] | None: ...  # 谈话里的下一句；None = 走开
 
 
 class Simulation:
@@ -39,7 +40,9 @@ class Simulation:
         self._buffer: list[Event] = []
         self.visitor_count = 0
         self.r = random.Random(world.seed)
+        self.told: set[tuple[str, str]] = set()  # 谁已经答过哪个写好的话题
         self.strict = False  # 记账模式：死人不开口、过期的台词作废。旧存档按旧规则重放，所以是开关
+        self.exchange: Callable[[], list[Event]] = self.drain  # 谈话中途让导演当场反应；由 Session 接上
         self._causes: list[list[str]] = []  # 因果栈：emit 时栈顶就是这个事件的直接原因
 
     @contextmanager
@@ -246,7 +249,10 @@ class Simulation:
         if npc is not None and (not npc.alive or npc.location != here):
             action, npc = "wait", None
 
-        if action in CASE_ACTIONS:
+        if action == "meet" and npc:
+            from loki.host.talk import meet
+            meet(self, npc)
+        elif action in CASE_ACTIONS:
             case_action(self, action, target)
         elif action == "move" and target in w.locations and target != here:
             pl.location = target
@@ -261,16 +267,7 @@ class Simulation:
             pl.hp = min(1.0, pl.hp + 0.1)
             self.emit("rest", actor="player", location=here)
         elif action == "talk" and npc:
-            talk = self.emit("talk", actor="player", target=npc.id, location=here)
-            if npc.beliefs:
-                rumor = npc.beliefs.pop(0)
-                src = npc.belief_causes.pop(rumor, "")
-                self.emit("rumor_heard", actor=npc.id, target="player", location=here,
-                          data={"rumor": rumor}, witnesses=["player", npc.id], causes=[talk.id] + ([src] if src else []))
-            if npc.id == "greybeard" and w.flags.get("_gb_talk") != str(w.day):
-                w.flags["_gb_talk"] = str(w.day)
-                with self.caused_by(talk.id):
-                    self.advance_clock("lighthouse_secret", 1, reason="与灰须交谈")
+            self.talk(npc)
         elif action == "help" and npc:
             npc.relations["player"] = min(1.0, npc.attitude("player") + 0.15)
             self.emit("help", actor="player", target=npc.id, location=here)
@@ -313,6 +310,20 @@ class Simulation:
                           data={"note": what, "topic": target or ""})
         else:
             self.emit("wait", actor="player", location=here)
+
+    def talk(self, npc: NPC) -> None:
+        """闲聊：听到对方最近信的一条传闻。"""
+        w, here = self.w, self.w.player.location
+        talk = self.emit("talk", actor="player", target=npc.id, location=here)
+        if npc.beliefs:
+            rumor = npc.beliefs.pop(0)
+            src = npc.belief_causes.pop(rumor, "")
+            self.emit("rumor_heard", actor=npc.id, target="player", location=here,
+                      data={"rumor": rumor}, witnesses=["player", npc.id], causes=[talk.id] + ([src] if src else []))
+        if npc.id == "greybeard" and w.flags.get("_gb_talk") != str(w.day):
+            w.flags["_gb_talk"] = str(w.day)
+            with self.caused_by(talk.id):
+                self.advance_clock("lighthouse_secret", 1, reason="与灰须交谈")
 
     def deliver_lines(self) -> None:
         for n in self.w.npcs_at(self.w.player.location):
